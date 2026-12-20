@@ -1,0 +1,15 @@
+.godot/
+.import/
+*.translation
+build/
+export/
+*.apk
+*.aab
+*.idsig
+*.keystore
+*.jks
+export_presets.cfg
+export_credentials.cfg
+.DS_Store
+*.tmp
+saves/

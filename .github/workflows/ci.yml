@@ -1,0 +1,24 @@
+name: ci
+on:
+  push:
+  pull_request:
+
+env:
+  GODOT_VERSION: 4.4.1-stable
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot (headless)
+        run: |
+          curl -sL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          unzip -q godot.zip
+          sudo mv "Godot_v${GODOT_VERSION}_linux.x86_64" /usr/local/bin/godot
+      - name: Import project
+        run: godot --headless --import || true
+      - name: Unit, invariant, replay and recovery tests
+        run: godot --headless --script res://tests/run_tests.gd
+      - name: Batch-simulation smoke (invariants must hold)
+        run: godot --headless --script res://tools/sim_runner.gd -- --matches 200 --seed 1

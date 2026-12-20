@@ -1,0 +1,31 @@
+# Match engine (M1)
+
+Authoritative, UI-independent. Source: `engine/`. Rules: `data/rules/t20_v1.json`. Resolution weights: `data/models/resolution_v1.json`.
+
+## Flow
+`do_toss(winner, choice)` → `start_innings()` → per over `set_bowler(id)` → per ball `play_ball(delivery, intent, field)` → events. Invalid input returns `{"error": ...}` and changes nothing.
+
+Allowed choices come from the engine, never the UI: `legal_bowlers()`, `legal_deliveries(bowler)`, `legal_field_presets()`. Intents are exactly 1, 2, 3, 4, 6.
+
+## Delivery pipeline (`engine/resolve/resolver.gd`)
+1. **Execution** (good/average/poor) from bowler accuracy × delivery difficulty.
+2. **Extras:** wide, no-ball (poor execution raises wide odds). A wide ends the resolution.
+3. **Batter response:** weights for dot/1/2/3/4/6/wicket = intent base × delivery × execution × field preset, then skill adjustments (batter power/timing/technique vs the bowler's skill and accuracy, plus form).
+4. **Dismissal:** kind weighted by delivery (bowled, lbw, caught, caught-behind, stumped, run-out, hit-wicket); run-out risk scales with intent. Catches can be dropped (fielder catching). No-ball/free hit: only run-out.
+5. **Byes / leg-byes** on otherwise dead legal balls.
+An intent is never a promised outcome; every outcome has non-zero probability only where the table allows it.
+
+## Event (one dictionary per delivery)
+`innings, over, ball_in_over, phase, legal, bowler, striker, non_striker, delivery, intent, field, execution, extra, bat_runs, extra_runs, total_runs, boundary, free_hit, wicket{kind,batter,fielder}, dropped_catch, score_after{runs,wkts,balls}, innings_end`. Scoreboard, commentary, stats and animation read events; none can change them.
+
+## Determinism and recovery
+Match = seed + `decisions` log. `MatchEngine.replay()` rebuilds it exactly. `to_dict()/from_dict()` snapshots resolve to the last fully applied delivery; `engine/persistence/checkpoint.gd` writes atomically with checksum and `.bak` fallback.
+
+## Implemented rules
+Legal-ball counting, strike change (odd runs, over end, run-outs), over/bowler limits (4 overs, no consecutive), powerplay/death phases with field-preset restrictions, free hit, all-out, overs complete, chase completion, win by runs/wickets, tie recorded.
+
+## Known limitations (do not treat as done)
+- Probabilities are **uncalibrated placeholders**. Sample output (300 sims, baseline policy): ~160 avg total, ~8.4 rpo, ~5.5% wickets/ball, 36% dots. These are diagnostics, not evidence of realism. Target ranges still need sourced, licensed data (M4).
+- Not yet: super over, penalty runs, overthrows, wides with extra runs, leg-side stumpings on wides, retired/substitute, DLS (never to be faked), line input, bowler fatigue/conditions, real AI (the baseline policy is a harness tool only).
+- Run-out always dismisses the striker; non-crossing catches are not modelled.
+- Cross-platform float determinism unverified on ARM hardware.

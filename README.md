@@ -3,7 +3,7 @@
 An offline-first Android cricket game focused on credible match simulation, tactical decision-making, intelligent opposition AI, and polished 2D sports-broadcast presentation.
 
 ## Current project stage
-Repository initialised. Product direction and Claude Code working principles are documented. The first engineering milestone is a repository and environment audit followed by an approved single source of truth and a playable T20 vertical slice.
+**M1 complete (engine skeleton):** deterministic T20 match engine, rules/model data, event log, replay, crash-safe checkpoints and a test suite, all running headless. No UI, AI or calibration yet. See `docs/match-engine.md` for exactly what exists and what does not.
 
 ## Product direction
 - Android; offline-first; single-player against AI at launch.
@@ -14,7 +14,18 @@ Repository initialised. Product direction and Claude Code working principles are
 - Match engine is authoritative and independent of presentation.
 
 ## Getting started
-This repository is at the documentation/bootstrap stage. Setup and run instructions will be added after the actual engine, toolchain, and project structure are selected and verified. Do not assume a stack before inspecting the repository.
+Stack: Godot 4.4.1 + GDScript ([ADR 0001](docs/decisions/0001-stack.md)). Install Godot 4.4.1, then from the repo root:
+
+```
+godot --headless --import
+godot --headless --script res://tests/run_tests.gd
+godot --headless --script res://tools/sim_runner.gd -- --matches 200 --seed 1
+```
+
+Sample squads are fictional (`python3 tools/gen_sample_data.py`).
+
+## Roadmap
+M1 engine skeleton (done) → M2 player model and fuller batting/bowling resolution → M3 fielding, dismissals, AI v1 → M4 batch calibration against sourced data → M5 greybox playable match (toss, XI, intents, delivery picker, scorecard) + web playtest build → M6 Android build, save/recovery on device → M7 animation, audio, polish → M8 leagues, seasons, challenges.
 
 ## Project instructions
 Read [CLAUDE.md](CLAUDE.md) before making changes. Approved product decisions belong in [SSOT.md](SSOT.md).
@@ -23,4 +34,4 @@ Read [CLAUDE.md](CLAUDE.md) before making changes. Approved product decisions be
 Real player identities, likenesses, team/league marks, competition branding, kits, and other protected material require an appropriate rights assessment before commercial release. Public availability is not equivalent to permission.
 
 ## Status
-No gameplay implementation or tests are claimed at this stage.
+Engine tests pass locally (headless). Nothing has been run on an Android device. Match probabilities are uncalibrated placeholders; no realism is claimed.
