@@ -1,0 +1,759 @@
+class_name CricketMatch
+extends RefCounted
+## Authoritative match state machine. All state lives in `s` (plain data, serialisable with var_to_bytes).
+## UI, animation and audio only read this state and the events returned by play_ball().
+
+var s: Dictionary = {}
+
+# ---------------------------------------------------------------------------------- creation
+static func create(o: Dictionary) -> CricketMatch:
+	var m := CricketMatch.new()
+	var teams: Array = []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(o.seed) ^ 0x5bd1e995
+	var form: Array = []
+	for side in 2:
+		var t: Dictionary = o.teams[side]
+		var xi: Array = []
+		var f: Array = []
+		for i in o.xi[side]:
+			xi.append(t.squad[i].duplicate(true))
+			f.append(clampf(rng.randfn(0.0, 3.2), -7.0, 7.0))
+		teams.append({"id": t.id, "name": t.name, "abbr": t.abbr, "c1": t.c1, "c2": t.c2, "xi": xi,
+			"captain": int(o.captain[side]), "keeper": int(o.keeper[side])})
+		form.append(f)
+	m.s = {"v": 1, "seed": int(o.seed), "rules": o.rules, "diff": int(o.get("diff", 1)), "user": int(o.get("user", 0)),
+		"teams": teams, "venue": o.venue, "toss": {}, "inn": [], "cur": -1, "phase": "toss", "result": {},
+		"ball_counter": 0, "form": form, "hist": {"intents": []}, "scenario": String(o.get("scenario", "")),
+		"meta": o.get("meta", {}), "super_n": 0, "main_rules": o.rules}
+	return m
+
+static func from_save(d: Dictionary) -> CricketMatch:
+	var m := CricketMatch.new()
+	m.s = d
+	return m
+
+func _new_innings(bat: int, bowl: int, rules: Dictionary, target: int) -> Dictionary:
+	var bc: Array = []
+	var wc: Array = []
+	for i in 11:
+		bc.append({"runs": 0, "balls": 0, "fours": 0, "sixes": 0, "state": "yet", "how": "", "conf": 0.0})
+		wc.append({"balls": 0, "runs": 0, "wkts": 0, "maidens": 0, "wides": 0, "nb": 0, "dots": 0, "fours": 0, "sixes": 0})
+	bc[0].state = "in"
+	bc[1].state = "in"
+	return {"bat": bat, "bowl": bowl, "runs": 0, "wkts": 0, "balls": 0, "extras": {"w": 0, "nb": 0, "b": 0, "lb": 0, "pre": 0},
+		"striker": 0, "non": 1, "next": 2, "bowler": -1, "last_bowler": -1, "bc": bc, "wc": wc, "fow": [], "part": {"a": 0, "b": 1, "runs": 0, "balls": 0},
+		"parts": [], "overs": [[]], "log": [], "target": target, "rules": rules, "free_hit": false, "dot_streak": 0,
+		"field": "balanced", "field_stale": true, "over_runs": 0, "over_bouncers": 0, "hist": [], "done": false, "end_reason": "",
+		"fstats": {}, "synthetic": false, "so": rules.overs == 1, "idx": s.inn.size()}
+
+# ---------------------------------------------------------------------------------- accessors
+func cur() -> Dictionary:
+	return s.inn[s.cur]
+
+func team(side: int) -> Dictionary:
+	return s.teams[side]
+
+func rules() -> Dictionary:
+	return cur().rules
+
+func user_is_batting() -> bool:
+	return s.user >= 0 and cur().bat == s.user
+
+func user_is_bowling() -> bool:
+	return s.user >= 0 and cur().bowl == s.user
+
+func batter(i: int, inn: Dictionary = {}) -> Dictionary:
+	var n: Dictionary = cur() if inn.is_empty() else inn
+	return s.teams[n.bat].xi[i]
+
+func bowler_p(i: int, inn: Dictionary = {}) -> Dictionary:
+	var n: Dictionary = cur() if inn.is_empty() else inn
+	return s.teams[n.bowl].xi[i]
+
+func over_of(inn: Dictionary) -> int:
+	return inn.balls / 6
+
+func in_powerplay(inn: Dictionary = {}) -> bool:
+	var n: Dictionary = cur() if inn.is_empty() else inn
+	return n.balls / 6 < n.rules.powerplay_overs
+
+func balls_total() -> int:
+	var t := 0
+	for n in s.inn:
+		t += n.balls
+	return t
+
+func over_text(balls: int) -> String:
+	return "%d.%d" % [balls / 6, balls % 6]
+
+func is_over() -> bool:
+	return s.phase == "done"
+
+# ---------------------------------------------------------------------------------- toss & innings flow
+func toss(user_calls_heads: bool) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(s.seed) ^ 0x2545F491
+	var heads := rng.randf() < 0.5
+	var user_wins: bool = (heads == user_calls_heads)
+	var winner: int = s.user if user_wins else 1 - s.user
+	if s.user < 0:
+		winner = 0 if heads else 1
+	s.toss = {"winner": winner, "coin": "Heads" if heads else "Tails", "call": "Heads" if user_calls_heads else "Tails", "elected": ""}
+	if winner != s.user:
+		var v: Dictionary = s.venue
+		var bowl_first: bool = (v.dew or v.swing > 0.8 or v.pitch == "green")
+		if v.pitch == "dusty" or v.pitch == "slow":
+			bowl_first = false
+		elect("bowl" if bowl_first else "bat")
+	return s.toss
+
+func elect(choice: String) -> void:
+	s.toss.elected = choice
+	var winner: int = s.toss.winner
+	var bat_first: int = winner if choice == "bat" else 1 - winner
+	s.inn.append(_new_innings(bat_first, 1 - bat_first, s.rules, 0))
+	s.cur = 0
+	s.phase = "play"
+
+func start_next_innings() -> void:
+	## Called from the innings break (or after a tied match goes to a super over).
+	var prev: Dictionary = cur()
+	var r: Dictionary = prev.rules
+	var target: int = prev.runs + 1
+	s.inn.append(_new_innings(prev.bowl, prev.bat, r, target))
+	s.cur += 1
+	s.phase = "play"
+
+func _start_super_over() -> void:
+	s.super_n += 1
+	var base: Dictionary = s.main_rules
+	var r: Dictionary = Rules.super_over(base)
+	var first: int = cur().bat  # the team that batted second bats first in the super over
+	s.inn.append(_new_innings(first, 1 - first, r, 0))
+	s.cur = s.inn.size() - 1
+	s.phase = "play"
+
+# ---------------------------------------------------------------------------------- bowlers & field
+func available_bowlers() -> Array:
+	var inn := cur()
+	var out: Array = []
+	var maxb: int = inn.rules.max_bowler_overs * 6
+	for relax in 3:
+		out.clear()
+		for i in 11:
+			var p: Dictionary = s.teams[inn.bowl].xi[i]
+			if not Pl.can_bowl(p):
+				continue
+			var c: Dictionary = inn.wc[i]
+			var left: int = maxb + (6 if relax == 2 else 0) - c.balls
+			var reason := ""
+			if left <= 0:
+				reason = "Quota complete"
+			elif i == inn.last_bowler and relax == 0:
+				reason = "Bowled last over"
+			out.append({"i": i, "p": p, "left": left, "ok": reason == "", "reason": reason, "card": c})
+		var any := false
+		for b in out:
+			if b.ok:
+				any = true
+		if any:
+			break
+	return out
+
+func set_bowler(i: int) -> bool:
+	var inn := cur()
+	for b in available_bowlers():
+		if b.i == i and b.ok:
+			if inn.bowler != i:
+				inn.field_stale = true
+			inn.bowler = i
+			inn.over_bouncers = 0
+			return true
+	return false
+
+func set_field(preset: String) -> void:
+	var inn := cur()
+	inn.field = preset
+	inn.field_stale = false
+
+func field_positions(inn: Dictionary = {}, preset: String = "") -> Array:
+	var n: Dictionary = cur() if inn.is_empty() else inn
+	return Field.positions(preset if preset != "" else n.field, in_powerplay(n), n.rules)
+
+func fielders(inn: Dictionary = {}, preset: String = "") -> Array:
+	## [{name, pos_name, angle, r, xi}] for the 9 outfield positions (+ keeper and bowler handled by UI)
+	var n: Dictionary = cur() if inn.is_empty() else inn
+	var pos := field_positions(n, preset)
+	var xi: Array = s.teams[n.bowl].xi
+	var kp: int = s.teams[n.bowl].keeper
+	var asg := Field.assign(pos, xi, kp, maxi(n.bowler, 0))
+	var out: Array = []
+	for k in pos.size():
+		out.append({"pos_name": pos[k][0], "angle": pos[k][1], "r": pos[k][2], "xi": asg[k], "name": xi[asg[k]].name})
+	return out
+
+func deliveries(bowler_i: int) -> Array:
+	var inn := cur()
+	var p: Dictionary = s.teams[inn.bowl].xi[bowler_i]
+	var out: Array = []
+	for d in Pl.repertoire(p):
+		var ok := true
+		var why := ""
+		if d == "bouncer" and inn.over_bouncers >= inn.rules.bouncers_per_over:
+			ok = false
+			why = "Bouncer limit this over"
+		out.append({"type": d, "label": Pl.DELIVERY_LABEL[d], "ok": ok, "reason": why})
+	return out
+
+func valid_delivery(dv: Dictionary) -> bool:
+	for d in deliveries(cur().bowler):
+		if d.type == dv.type and d.ok:
+			return true
+	return false
+
+# ---------------------------------------------------------------------------------- context
+func info() -> Dictionary:
+	var inn := cur()
+	var max_balls: int = inn.rules.overs * 6
+	var left: int = max_balls - inn.balls
+	var crr: float = inn.runs * 6.0 / maxi(inn.balls, 1)
+	var d := {"runs": inn.runs, "wkts": inn.wkts, "balls": inn.balls, "overs": over_text(inn.balls), "left": left, "crr": crr,
+		"target": inn.target, "need": 0, "rrr": 0.0, "chasing": inn.target > 0, "powerplay": in_powerplay(inn),
+		"pp_over": inn.balls / 6 + 1, "pp_total": inn.rules.powerplay_overs, "max_overs": inn.rules.overs, "inn_no": s.cur + 1, "so": inn.so}
+	if inn.target > 0:
+		d.need = maxi(inn.target - inn.runs, 0)
+		d.rrr = d.need * 6.0 / maxi(left, 1)
+	return d
+
+func _pressure(inn: Dictionary, card: Dictionary) -> float:
+	var p: float = minf(float(inn.dot_streak), 6.0) / 6.0 * 0.45
+	if inn.target > 0:
+		var left: int = inn.rules.overs * 6 - inn.balls
+		if left > 0:
+			var rrr: float = (inn.target - inn.runs) * 6.0 / left
+			var crr: float = inn.runs * 6.0 / maxi(inn.balls, 1)
+			p += clampf((rrr - maxf(crr, 6.0)) / 10.0, 0.0, 0.35) + (0.1 if rrr > 12.0 else 0.0)
+	if inn.wkts >= 6:
+		p += 0.08
+	if card.balls < 4:
+		p += 0.08
+	return clampf(p, 0.0, 0.9)
+
+func ball_ctx(intent: int, dv: Dictionary, preset: String = "") -> Dictionary:
+	var inn := cur()
+	var bt: Dictionary = s.teams[inn.bat]
+	var wt: Dictionary = s.teams[inn.bowl]
+	var card: Dictionary = inn.bc[inn.striker]
+	var bw: Dictionary = wt.xi[inn.bowler]
+	var wcard: Dictionary = inn.wc[inn.bowler]
+	var over: int = inn.balls / 6
+	var pos := field_positions(inn, preset)
+	var fsum := 0.0
+	for p in wt.xi:
+		fsum += Pl.field_ovr(p)
+	var fq := clampf(fsum / 11.0 / 66.0, 0.85, 1.2)
+	# familiarity: repeating a delivery at the same batter lets the batter adapt
+	var rep := 0
+	var h: Array = inn.hist
+	for k in range(h.size() - 1, maxi(h.size() - 5, -1), -1):
+		if h[k].b == inn.bowler and h[k].bt == inn.striker and h[k].d == dv.type:
+			rep += 1
+		else:
+			break
+	var rep_pen: float = 3.8 * maxi(rep - 1, 0) * (0.5 if dv.get("tactic", "") == "variation" else 1.0)
+	var recent := 0
+	for k in range(h.size() - 1, maxi(h.size() - 7, -1), -1):
+		if h[k].b == inn.bowler and h[k].bd >= 4:
+			recent += 1
+	var fat: float = 0.0
+	if wcard.balls > 6:
+		fat = 6.0 * (wcard.balls / 24.0) * (1.15 - float(bw.a.stamina) / 100.0)
+	var ai_bowls: bool = s.user != inn.bowl
+	var lv := Difficulty.get_level(s.diff)
+	var c := {
+		"batter": bt.xi[inn.striker], "non": bt.xi[inn.non], "bowler": bw, "intent": intent,
+		"dtype": dv.type, "line": dv.get("line", "stumps"), "tactic": dv.get("tactic", "none"),
+		"bat_form": s.form[inn.bat][inn.striker], "bat_conf": card.conf, "bat_balls": card.balls,
+		"pressure": _pressure(inn, card), "bowl_fat": maxf(fat, 0.0), "bowl_morale": -minf(4.0, recent * 1.5),
+		"rep_pen": rep_pen, "rep_n": rep, "venue": s.venue, "over": over, "wear": clampf(balls_total() / (2.0 * s.main_rules.overs * 6.0), 0.0, 1.0),
+		"inn_no": inn.idx, "cov": Field.coverage(pos), "pos": pos, "fq": fq, "fq_over": 1.0 - fq, "free_hit": inn.free_hit,
+		"exec_mult": lv.exec if ai_bowls else 1.0,
+	}
+	return c
+
+# ---------------------------------------------------------------------------------- playing a ball
+func _rng_for_ball() -> RandomNumberGenerator:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = (int(s.seed) * 1000003 + int(s.cur) * 7919 + int(s.ball_counter) * 104729 + 12345) & 0x7fffffffffff
+	return rng
+
+func play_ball(intent: int, dv: Dictionary) -> Dictionary:
+	var inn := cur()
+	assert(s.phase == "play" and inn.bowler >= 0)
+	if not valid_delivery(dv):
+		dv = {"type": Pl.repertoire(bowler_p(inn.bowler))[0], "line": dv.get("line", "stumps"), "tactic": dv.get("tactic", "none")}
+	if not dv.has("line"): dv["line"] = "stumps"
+	if not dv.has("tactic"): dv["tactic"] = "none"
+	s.ball_counter += 1
+	var rng := _rng_for_ball()
+	var c := ball_ctx(intent, dv)
+	if s.user != inn.bat:
+		var lv := Difficulty.get_level(s.diff)
+		c.bat_form += rng.randfn(0.0, 3.0 * lv.exec)  # AI batter execution consistency
+	var r := Resolver.resolve(c, rng)
+	var ev := _apply(r, c, intent, dv)
+	if s.user == inn.bat:
+		var hi: Array = s.hist.intents
+		hi.append(intent)
+		if hi.size() > 14:
+			hi.pop_front()
+	return ev
+
+func _apply(r: Dictionary, c: Dictionary, intent: int, dv: Dictionary) -> Dictionary:
+	var inn := cur()
+	var bt: Dictionary = s.teams[inn.bat]
+	var wt: Dictionary = s.teams[inn.bowl]
+	var si: int = inn.striker
+	var ni: int = inn.non
+	var bi: int = inn.bowler
+	var card: Dictionary = inn.bc[si]
+	var wcard: Dictionary = inn.wc[bi]
+	var was_fh: bool = inn.free_hit
+	var legal: bool = r.legal
+	var over_idx: int = inn.balls / 6
+	var ev := {"inn": s.cur, "over": over_idx, "label": "%d.%d" % [over_idx, inn.balls % 6 + 1],
+		"bowler": wt.xi[bi].name, "bowler_i": bi, "batter": bt.xi[si].name, "batter_i": si, "non_i": ni, "intent": intent,
+		"dtype": dv.type, "line": dv.line, "tactic": dv.tactic, "quality": r.quality, "extra": r.extra, "runs": 0, "bat_runs": 0,
+		"boundary": 0, "wicket": {}, "sector": r.sector, "angle": r.angle, "dist": r.dist, "free_hit": was_fh, "milestone": "",
+		"over_end": false, "maiden": false, "innings_end": "", "legal": legal, "bye": r.bye, "legbye": r.legbye, "overthrow": r.overthrow, "kind": "dot", "sym": "0"}
+	var bowler_runs := 0
+	var running := 0  # runs that change ends
+	var total := 0
+	if r.extra == "wide":
+		var w: int = 1 + r.extra_runs
+		inn.extras.w += w
+		wcard.runs += w
+		wcard.wides += 1
+		total = w
+		bowler_runs = w
+		running = r.extra_runs
+		inn.over_runs += w
+		ev.kind = "wide"
+		ev.sym = "Wd" if w == 1 else "Wd%d" % (w - 1)
+	else:
+		if r.extra == "noball":
+			inn.extras.nb += 1
+			wcard.nb += 1
+			wcard.runs += 1
+			total += 1
+			bowler_runs += 1
+			inn.over_runs += 1
+			ev.kind = "noball"
+		var br: int = r.bat_runs
+		var ot: int = r.overthrow
+		var batted := br + ot
+		if r.boundary > 0:
+			ot = 0
+			batted = br
+		card.runs += batted
+		card.balls += 1
+		ev.bat_runs = batted
+		total += batted + r.bye + r.legbye
+		bowler_runs += batted
+		inn.over_runs += batted
+		wcard.runs += batted
+		if r.bye > 0:
+			inn.extras.b += 1
+			total += 0
+		if r.legbye > 0:
+			inn.extras.lb += 1
+		if r.boundary > 0:
+			ev.boundary = r.boundary
+			if r.boundary == 4: card.fours += 1; wcard.fours += 1
+			else: card.sixes += 1; wcard.sixes += 1
+		else:
+			running = br + r.bye + r.legbye + (ot if ot != 4 else 0)
+		if legal:
+			inn.balls += 1
+			wcard.balls += 1
+		if r.extra == "noball":
+			inn.free_hit = true
+		elif legal:
+			inn.free_hit = false
+		# dot / streak bookkeeping
+		var scored: int = batted + r.bye + r.legbye + (1 if r.extra == "noball" else 0)
+		if scored == 0 and r.wicket.is_empty():
+			wcard.dots += 1
+			inn.dot_streak += 1
+			card.conf = maxf(card.conf - 0.3, -4.0)
+			ev.kind = "dot"
+		elif batted > 0 or r.extra == "noball":
+			if r.boundary > 0:
+				inn.dot_streak = 0
+				card.conf = minf(card.conf + 1.6, 7.0)
+			elif batted > 0:
+				inn.dot_streak = 0
+				card.conf = minf(card.conf + 0.5, 7.0)
+			if ev.kind != "noball":
+				ev.kind = "four" if r.boundary == 4 else ("six" if r.boundary == 6 else "run")
+		elif r.bye + r.legbye > 0:
+			ev.kind = "bye"
+		inn.runs += total
+		ev.runs = total
+		var sym := ""
+		if r.extra == "noball":
+			sym = "Nb" if batted == 0 else "Nb%d" % batted
+		elif r.bye > 0:
+			sym = "B"
+		elif r.legbye > 0:
+			sym = "Lb"
+		else:
+			sym = str(batted)
+		ev.sym = sym
+		# milestone
+		if card.runs >= 50 and card.runs - batted < 50:
+			ev.milestone = "50"
+		if card.runs >= 100 and card.runs - batted < 100:
+			ev.milestone = "100"
+	if r.extra == "wide":
+		inn.runs += total
+		ev.runs = total
+	inn.part.runs += total
+	if legal:
+		inn.part.balls += 1
+	# wicket
+	if not r.wicket.is_empty():
+		_wicket(inn, r, ev, c, bi, si, ni)
+		ev.sym = "W"
+		ev.kind = "wicket"
+		if legal and r.bat_runs == 0 and r.bye + r.legbye == 0:
+			wcard.dots += 1
+		running = 0 if r.wicket.kind != "run_out" else r.wicket.get("runs", 0)
+		card = inn.bc[ev.wicket.out_i]
+		inn.dot_streak = 0
+		inn.field_stale = true
+	# strike change on odd running
+	if running % 2 == 1:
+		var t: int = inn.striker
+		inn.striker = inn.non
+		inn.non = t
+	# bookkeeping: delivery history, bouncers
+	inn.hist.append({"b": bi, "bt": si, "d": dv.type, "bd": r.boundary})
+	if inn.hist.size() > 40:
+		inn.hist.pop_front()
+	if dv.type == "bouncer" and legal or (dv.type == "bouncer" and r.extra == "noball"):
+		inn.over_bouncers += 1
+	# over complete?
+	if legal and inn.balls % 6 == 0:
+		ev.over_end = true
+		if inn.over_runs == 0:
+			wcard.maidens += 1
+			ev.maiden = true
+		inn.over_runs = 0
+		if inn.striker != inn.non:
+			var t2: int = inn.striker
+			inn.striker = inn.non
+			inn.non = t2
+		inn.last_bowler = bi
+		inn.bowler = -1
+		inn.field_stale = true
+		inn.overs.append([])
+	# log
+	var entry := {"label": ev.label, "sym": ev.sym, "kind": ev.kind, "runs": ev.runs, "w": not ev.wicket.is_empty(), "bowler": ev.bowler,
+		"batter": ev.batter, "text": ""}
+	if legal or r.extra != "":
+		var ol: Array = inn.overs[inn.overs.size() - (2 if ev.over_end else 1)]
+		ol.append({"sym": ev.sym, "kind": ev.kind, "runs": ev.runs, "legal": legal})
+	ev["score"] = [inn.runs, inn.wkts, inn.balls]
+	_check_end(inn, ev)
+	ev["text"] = Commentary.line(self, ev)
+	entry.text = ev.text
+	inn.log.append(entry)
+	return ev
+
+func _wicket(inn: Dictionary, r: Dictionary, ev: Dictionary, c: Dictionary, bi: int, si: int, ni: int) -> void:
+	var w: Dictionary = r.wicket
+	var wt: Dictionary = s.teams[inn.bowl]
+	var bt: Dictionary = s.teams[inn.bat]
+	var out_i: int = si
+	if w.kind == "run_out" and w.get("who", "striker") == "non":
+		out_i = ni
+	var bname: String = wt.xi[bi].name
+	var how := ""
+	var fielder_i := -1
+	var fielder_name := ""
+	var pos_name := ""
+	match w.kind:
+		"bowled": how = "b " + bname
+		"lbw": how = "lbw b " + bname
+		"hit_wicket": how = "hit wicket b " + bname
+		"caught_behind":
+			fielder_i = wt.keeper
+			how = "c †%s b %s" % [wt.xi[fielder_i].name, bname]
+		"stumped":
+			fielder_i = wt.keeper
+			how = "st †%s b %s" % [wt.xi[fielder_i].name, bname]
+		"caught":
+			var asg := Field.assign(c.pos, wt.xi, wt.keeper, bi)
+			var pi: int = w.get("pos_i", 0)
+			fielder_i = asg[pi]
+			pos_name = c.pos[pi][0]
+			if fielder_i == bi:
+				how = "c & b " + bname
+			else:
+				how = "c %s b %s" % [wt.xi[fielder_i].name, bname]
+		"run_out":
+			var asg2 := Field.assign(c.pos, wt.xi, wt.keeper, bi)
+			var ring: Array = []
+			for k in c.pos.size():
+				if c.pos[k][2] < 0.5:
+					ring.append(k)
+			var pick: int = ring[(int(s.ball_counter) * 7) % ring.size()] if not ring.is_empty() else 0
+			fielder_i = asg2[pick]
+			pos_name = c.pos[pick][0]
+			how = "run out (%s)" % wt.xi[fielder_i].name
+	if fielder_i >= 0:
+		fielder_name = wt.xi[fielder_i].name
+		var fs: Dictionary = inn.fstats
+		if not fs.has(fielder_i):
+			fs[fielder_i] = {"ct": 0, "ro": 0, "st": 0}
+		var key: String = "ro" if w.kind == "run_out" else ("st" if w.kind == "stumped" else "ct")
+		fs[fielder_i][key] += 1
+	var ocard: Dictionary = inn.bc[out_i]
+	ocard.state = "out"
+	ocard.how = how
+	inn.wkts += 1
+	var credit: bool = w.kind != "run_out"
+	if credit:
+		inn.wc[bi].wkts += 1
+	inn.fow.append({"runs": inn.runs, "wkts": inn.wkts, "i": out_i, "over": over_text(inn.balls + (1 if r.legal else 0))})
+	inn.parts.append(inn.part.duplicate())
+	var survivor: int = ni if out_i == si else si
+	ev.wicket = {"kind": w.kind, "out_i": out_i, "out_name": bt.xi[out_i].name, "how": how, "fielder": fielder_name, "fielder_i": fielder_i,
+		"pos_name": pos_name, "bowler_credit": credit}
+	if inn.wkts < inn.rules.max_wickets and inn.next < 11:
+		var nb: int = inn.next
+		inn.next += 1
+		inn.bc[nb].state = "in"
+		if out_i == si:
+			inn.striker = nb
+		else:
+			inn.non = nb
+		inn.part = {"a": survivor, "b": nb, "runs": 0, "balls": 0}
+	else:
+		inn.part = {"a": survivor, "b": -1, "runs": 0, "balls": 0}
+
+func _check_end(inn: Dictionary, ev: Dictionary) -> void:
+	var reason := ""
+	if inn.wkts >= inn.rules.max_wickets:
+		reason = "all_out"
+	elif inn.target > 0 and inn.runs >= inn.target:
+		reason = "target"
+	elif inn.balls >= inn.rules.overs * 6:
+		reason = "overs"
+	if reason == "":
+		return
+	inn.done = true
+	inn.end_reason = reason
+	ev.innings_end = reason
+	inn.bowler = -1
+	_finish_innings(inn, ev)
+
+func _finish_innings(inn: Dictionary, ev: Dictionary) -> void:
+	if inn.target == 0:
+		s.phase = "break"
+		return
+	var res := {}
+	var chaser: int = inn.bat
+	var defender: int = inn.bowl
+	if inn.runs >= inn.target:
+		var left: int = inn.rules.overs * 6 - inn.balls
+		res = {"type": "win", "winner": chaser, "by": "wickets", "margin": inn.rules.max_wickets - inn.wkts, "balls_left": left}
+	elif inn.runs == inn.target - 1:
+		res = {"type": "tie"}
+	else:
+		res = {"type": "win", "winner": defender, "by": "runs", "margin": inn.target - 1 - inn.runs}
+	if res.type == "tie":
+		if s.main_rules.super_over and s.super_n < 3:
+			s.phase = "break"
+			s.result = {}
+			s.pending_super = true
+			return
+		res["text"] = "MATCH TIED"
+	else:
+		res["text"] = _result_text(res)
+	res["super"] = s.super_n > 0
+	if res.get("super", false) and res.type == "win":
+		res["text"] += " (SUPER OVER)"
+	res["mom"] = _pom(res)
+	s.result = res
+	s.phase = "done"
+
+func continue_after_break() -> void:
+	if s.get("pending_super", false):
+		s.erase("pending_super")
+		_start_super_over()
+	else:
+		start_next_innings()
+
+func _result_text(res: Dictionary) -> String:
+	var nm: String = String(s.teams[res.winner].name).to_upper()
+	if res.by == "runs":
+		return "%s WIN BY %d RUN%s" % [nm, res.margin, "" if res.margin == 1 else "S"]
+	return "%s WIN BY %d WICKET%s" % [nm, res.margin, "" if res.margin == 1 else "S"]
+
+func _pom(res: Dictionary) -> Dictionary:
+	var pts := {}  # "side|i" -> points
+	var add := func(side: int, i: int, v: float) -> void:
+		var k := "%d|%d" % [side, i]
+		pts[k] = pts.get(k, 0.0) + v
+	for n in s.inn:
+		if n.so or n.synthetic:
+			continue
+		for i in 11:
+			var bc: Dictionary = n.bc[i]
+			if bc.balls > 0:
+				var v: float = bc.runs + bc.fours * 0.5 + bc.sixes
+				if bc.balls >= 10 and bc.runs * 100.0 / bc.balls >= 150.0:
+					v += 5.0
+				if bc.runs >= 50:
+					v += 8.0
+				add.call(n.bat, i, v)
+			var wc: Dictionary = n.wc[i]
+			if wc.balls > 0:
+				add.call(n.bowl, i, wc.wkts * 22.0 + wc.dots * 0.4 + wc.maidens * 8.0 - wc.runs * 0.12)
+		for k in n.fstats:
+			var f: Dictionary = n.fstats[k]
+			add.call(n.bowl, int(k), f.ct * 6.0 + f.ro * 9.0 + f.st * 8.0)
+	var winner: int = res.get("winner", -1)
+	var best := {}
+	var best_pts := -1e9
+	for k in pts:
+		var sp: PackedStringArray = String(k).split("|")
+		var side := int(sp[0])
+		var total: float = pts[k] + (6.0 if side == winner else 0.0)
+		if total > best_pts:
+			best_pts = total
+			var p: Dictionary = s.teams[side].xi[int(sp[1])]
+			best = {"side": side, "i": int(sp[1]), "name": p.name, "team": s.teams[side].abbr, "pts": total}
+	return best
+
+# ---------------------------------------------------------------------------------- AI plumbing
+func ai_prepare() -> void:
+	## Lets the AI make any decisions it owns before the next ball: bowler choice and field.
+	var inn := cur()
+	if s.phase != "play" or inn.done:
+		return
+	if s.user != inn.bowl:
+		if inn.bowler < 0:
+			set_bowler(AI.choose_bowler(self))
+		if inn.field_stale:
+			set_field(AI.choose_field(self))
+
+func step_user_bat(intent: int) -> Dictionary:
+	ai_prepare()
+	var dv := AI.choose_delivery(self)
+	return play_ball(intent, dv)
+
+func step_user_bowl(dv: Dictionary) -> Dictionary:
+	ai_prepare()
+	var intent := AI.choose_intent(self)
+	return play_ball(intent, dv)
+
+func step_ai(fast: bool = false) -> Dictionary:
+	if fast:
+		return step_quick()
+	ai_prepare()
+	var inn := cur()
+	var intent := AI.choose_intent(self)
+	var dv := AI.choose_delivery(self)
+	return play_ball(intent, dv)
+
+func save_dict() -> Dictionary:
+	return s
+
+func step_quick() -> Dictionary:
+	## Heuristic AI-vs-AI step (no look-ahead) for background fixtures.
+	var inn := cur()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = (int(s.seed) * 17 + int(s.ball_counter) * 313 + 7) & 0x7fffffffffff
+	if inn.bowler < 0:
+		set_bowler(AI.quick_bowler(self, rng))
+	if inn.field_stale:
+		set_field(AI.quick_field(self))
+	return play_ball(AI.quick_intent(self, rng), AI.quick_delivery(self, rng))
+
+# ---------------------------------------------------------------------------------- scenarios
+func setup_scenario(sc: Dictionary) -> void:
+	## Challenge scenarios start mid-match. Pre-scenario runs are carried forward as a labelled bucket
+	## ("pre") so scorecard invariants still hold and nothing is fabricated at batter level.
+	var user: int = s.user
+	var rules: Dictionary = s.rules
+	s.scenario = sc.id
+	s.inn.clear()
+	s.toss = {"winner": user, "coin": "-", "call": "-", "elected": "scenario"}
+	if sc.mode == "super":
+		var syn0 := _synthetic(1 - user, user, 150, 6, rules)
+		var syn1 := _synthetic(user, 1 - user, 150, 7, rules)
+		syn1.target = 151
+		s.inn.append(syn0)
+		s.inn.append(syn1)
+		s.cur = 1
+		s.main_rules = rules
+		s.phase = "break"
+		s.pending_super = true
+		s.result = {}
+		# Make the user bat first in the super over regardless of side: team batting second bats first.
+		s.inn[1].bat = user
+		s.inn[1].bowl = 1 - user
+		s.inn[0].bat = 1 - user
+		s.inn[0].bowl = user
+		continue_after_break()
+		return
+	var need: int = sc.target_runs
+	var balls_left: int = sc.balls_left
+	var maxb: int = rules.overs * 6
+	var elapsed: int = maxb - balls_left
+	var done_runs: int = sc.get("runs_done", int(round(7.6 * elapsed / 6.0)))
+	var target: int = done_runs + need
+	var chaser: int = user if sc.mode == "chase" else 1 - user
+	var setter: int = 1 - chaser
+	var first := _synthetic(setter, chaser, target - 1, 7, rules)
+	s.inn.append(first)
+	var inn := _new_innings(chaser, setter, rules, target)
+	s.inn.append(inn)
+	s.cur = 1
+	var wd: int = sc.wk_down
+	for i in wd:
+		inn.bc[i].state = "out"
+		inn.bc[i].how = "out earlier"
+	for i in range(wd, wd + 2):
+		inn.bc[i].state = "in"
+	inn.striker = wd
+	inn.non = wd + 1
+	inn.next = wd + 2
+	inn.wkts = wd
+	inn.runs = done_runs
+	inn.extras.pre = done_runs
+	inn.balls = elapsed
+	inn.part = {"a": wd, "b": wd + 1, "runs": 0, "balls": 0}
+	inn.fow = []
+	for i in wd:
+		inn.fow.append({"runs": int(done_runs * (i + 1) / float(wd + 2)), "wkts": i + 1, "i": i, "over": "-"})
+	inn.overs = []
+	for i in elapsed / 6 + 1:
+		inn.overs.append([])
+	inn.last_bowler = -1
+	s.phase = "play"
+
+func _synthetic(bat: int, bowl: int, runs: int, wkts: int, rules: Dictionary) -> Dictionary:
+	var n := _new_innings(bat, bowl, rules, 0)
+	n.runs = runs
+	n.wkts = wkts
+	n.balls = rules.overs * 6
+	n.done = true
+	n.synthetic = true
+	n.end_reason = "overs"
+	n.extras.pre = runs
+	return n

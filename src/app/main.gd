@@ -1,0 +1,130 @@
+extends Control
+## Root: owns the active screen, transitions, toasts, safe-area handling and Android lifecycle.
+
+var current_name := ""
+var current_args: Dictionary = {}
+var holder: MarginContainer
+var screen: Control = null
+var _toast_box: VBoxContainer
+var _busy := false
+
+func _ready() -> void:
+	theme = Tok.make_theme()
+	Game.main = self
+	var bg := ColorRect.new()
+	bg.color = Tok.BG
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	holder = MarginContainer.new()
+	holder.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(holder)
+	_toast_box = VBoxContainer.new()
+	_toast_box.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_toast_box.position.y = 14
+	_toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast_box.z_index = 100
+	add_child(_toast_box)
+	Game.toast.connect(_toast)
+	get_tree().root.size_changed.connect(_apply_safe_area)
+	get_tree().set_auto_accept_quit(false)
+	_apply_safe_area()
+	var dev := _dev_args()
+	if dev.has("shot"):
+		_dev_shot(dev)
+	else:
+		show_screen("splash")
+
+func _dev_args() -> Dictionary:
+	## Developer-only screenshot hook: godot -- --shot=menu --out=/path.png --wait=1.0 --args='{"k":1}'
+	var d := {}
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--") and a.contains("="):
+			var kv: PackedStringArray = a.substr(2).split("=", true, 1)
+			d[kv[0]] = kv[1]
+	return d
+
+func _dev_shot(dev: Dictionary) -> void:
+	Sfx.ready_flag = true
+	var args: Dictionary = JSON.parse_string(dev.get("args", "{}"))
+	if dev.has("devsetup"):
+		DevSetup.run(dev.devsetup, args)
+	Game.go(dev.shot, args, false)
+	await get_tree().create_timer(float(dev.get("wait", "1.0"))).timeout
+	if dev.has("after"):
+		await DevSetup.after(dev.after, self)
+	await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_png(dev.out)
+	print("saved ", dev.out)
+	get_tree().quit()
+
+func _apply_safe_area() -> void:
+	var safe := DisplayServer.get_display_safe_area()
+	var win := DisplayServer.window_get_size()
+	var vp := get_viewport().get_visible_rect().size
+	var l := 0.0
+	var t := 0.0
+	var r := 0.0
+	var b := 0.0
+	if safe.size.x > 0 and win.x > 0 and (safe.size.x < win.x or safe.size.y < win.y):
+		var k := vp.x / float(win.x)
+		l = safe.position.x * k
+		t = safe.position.y * k
+		r = (win.x - safe.end.x) * k
+		b = (win.y - safe.end.y) * k
+	for side in [["margin_left", l], ["margin_top", t], ["margin_right", r], ["margin_bottom", b]]:
+		holder.add_theme_constant_override(side[0], int(maxf(side[1], 0.0)))
+
+func show_screen(name: String, args: Dictionary = {}) -> void:
+	if _busy:
+		return
+	_busy = true
+	current_name = name
+	current_args = args
+	if screen != null:
+		var old := screen
+		var tw := create_tween()
+		tw.tween_property(old, "modulate:a", 0.0, 0.12)
+		await tw.finished
+		old.queue_free()
+	var s: Control = load(Game.SCREENS[name]).new()
+	s.set_anchors_preset(Control.PRESET_FULL_RECT)
+	s.modulate.a = 0.0
+	holder.add_child(s)
+	screen = s
+	if s.has_method("setup"):
+		s.setup(args)
+	var tw2 := create_tween()
+	tw2.tween_property(s, "modulate:a", 1.0, 0.18)
+	_busy = false
+
+func _toast(text: String, kind: String) -> void:
+	var p := PanelContainer.new()
+	var col := Tok.GOLD if kind == "gold" else (Tok.DANGER if kind == "error" else (Tok.SUCCESS if kind == "good" else Tok.TEXT_2))
+	p.add_theme_stylebox_override("panel", Tok.box(Tok.ELEVATED, 10, col, 2, 8, 12))
+	var l := UI.label(text, 22, Tok.TEXT, "bold")
+	p.add_child(l)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast_box.add_child(p)
+	p.modulate.a = 0.0
+	var tw := create_tween()
+	tw.tween_property(p, "modulate:a", 1.0, 0.2)
+	tw.tween_interval(2.6)
+	tw.tween_property(p, "modulate:a", 0.0, 0.3)
+	tw.tween_callback(p.queue_free)
+
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_WM_GO_BACK_REQUEST:
+			if screen and screen.has_method("on_back"):
+				screen.on_back()
+			else:
+				Game.back()
+		NOTIFICATION_WM_CLOSE_REQUEST:
+			if Game.cm and not Game.cm.is_over():
+				Game.save_match()
+			get_tree().quit()
+		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT:
+			if Game.cm and not Game.cm.is_over() and current_name == "match":
+				Game.save_match()
+				if screen and screen.has_method("on_app_pause"):
+					screen.on_app_pause()

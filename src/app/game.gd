@@ -1,0 +1,356 @@
+extends Node
+## Global app state: profile/settings, navigation, active match, persistence, career stats.
+
+signal toast(text: String, kind: String)
+
+const SCREENS := {
+	"splash": "res://src/ui/screens/splash_screen.gd", "menu": "res://src/ui/screens/menu_screen.gd",
+	"modes": "res://src/ui/screens/modes_screen.gd", "setup": "res://src/ui/screens/setup_screen.gd",
+	"match": "res://src/ui/screens/match_screen.gd", "result": "res://src/ui/screens/result_screen.gd",
+	"teams": "res://src/ui/screens/teams_screen.gd", "stats": "res://src/ui/screens/stats_screen.gd",
+	"settings": "res://src/ui/screens/settings_screen.gd", "tournament": "res://src/ui/screens/tournament_screen.gd",
+	"challenges": "res://src/ui/screens/challenges_screen.gd",
+}
+const ACHIEVEMENTS := {
+	"first_win": ["First Victory", "Win your first match."],
+	"century": ["Century!", "Score 100 in an innings."],
+	"fifty": ["Half-century", "Score 50 in an innings."],
+	"sixes10": ["Six Machine", "Hit 8+ sixes in a match."],
+	"fifer": ["Fifer", "Take 4+ wickets with one bowler."],
+	"vet_win": ["Veteran Slayer", "Beat the Veteran AI."],
+	"legend_win": ["Legend Slayer", "Beat the Legend AI."],
+	"defend_low": ["Defender", "Defend a total of 140 or fewer."],
+	"super_win": ["Super Over Hero", "Win a match in a super over."],
+	"cup": ["Tactix Cup Champions", "Win the tournament."],
+	"stars5": ["Challenge Hunter", "Earn 10 challenge stars."],
+}
+
+var world: Array = []
+var profile: Dictionary = {}
+var cm: CricketMatch = null          # active match
+var cm_ctx: Dictionary = {}          # how the active match was launched (mode, tournament fixture, scenario)
+var main: Control
+var _stack: Array = []
+
+func _ready() -> void:
+	world = Content.world()
+	profile = _default_profile()
+	var saved := SaveStore.read("profile")
+	if not saved.is_empty():
+		_merge(profile, saved)
+	Sfx.apply(profile.settings)
+
+func _default_profile() -> Dictionary:
+	return {"v": 1, "settings": {"master": 0.9, "sfx": 0.9, "crowd": 0.5, "mute": false, "anim": 1, "hints": true, "vibrate": true, "diff": 1, "team": 0, "overs": 20},
+		"stats": {"matches": 0, "wins": 0, "runs": 0, "wickets": 0, "fours": 0, "sixes": 0, "best": 0, "best_name": "", "best_fig": ""},
+		"history": [], "stars": {}, "ach": {}, "cups": 0, "tournament": {}}
+
+func _merge(dst: Dictionary, src: Dictionary) -> void:
+	for k in src:
+		if dst.has(k) and typeof(dst[k]) == TYPE_DICTIONARY and typeof(src[k]) == TYPE_DICTIONARY:
+			_merge(dst[k], src[k])
+		else:
+			dst[k] = src[k]
+
+func save_profile() -> void:
+	SaveStore.write("profile", profile)
+
+func set_setting(k: String, v: Variant) -> void:
+	profile.settings[k] = v
+	Sfx.apply(profile.settings)
+	save_profile()
+
+func setting(k: String) -> Variant:
+	return profile.settings[k]
+
+# ------------------------------------------------------------------------------ navigation
+func go(name: String, args: Dictionary = {}, push: bool = true) -> void:
+	if push and main.current_name != "" and main.current_name != "splash":
+		_stack.append({"name": main.current_name, "args": main.current_args})
+	main.show_screen(name, args)
+
+func back() -> void:
+	if _stack.is_empty():
+		go("menu", {}, false)
+		return
+	var p: Dictionary = _stack.pop_back()
+	main.show_screen(p.name, p.args)
+
+func clear_stack() -> void:
+	_stack.clear()
+
+func notify(text: String, kind: String = "info") -> void:
+	toast.emit(text, kind)
+
+# ------------------------------------------------------------------------------ match lifecycle
+func has_saved_match() -> bool:
+	var d := SaveStore.read("match")
+	return not d.is_empty() and d.has("m") and d.m.get("phase", "") != "done"
+
+func saved_match_summary() -> Dictionary:
+	var d := SaveStore.read("match")
+	if d.is_empty() or not d.has("m"):
+		return {}
+	var m := CricketMatch.from_save(d.m)
+	var inn: Dictionary = m.cur() if m.s.cur >= 0 else {}
+	if inn.is_empty():
+		return {"teams": "%s v %s" % [m.s.teams[0].abbr, m.s.teams[1].abbr], "line": "Toss pending"}
+	return {"teams": "%s v %s" % [m.s.teams[0].abbr, m.s.teams[1].abbr], "line": "%s %d/%d (%s ov)" % [m.s.teams[inn.bat].abbr, inn.runs, inn.wkts, m.over_text(inn.balls)],
+		"innings": m.s.cur + 1}
+
+func save_match() -> bool:
+	if cm == null:
+		return false
+	return SaveStore.write("match", {"m": cm.s, "ctx": cm_ctx})
+
+func load_match() -> bool:
+	var d := SaveStore.read("match")
+	if d.is_empty() or not d.has("m"):
+		return false
+	cm = CricketMatch.from_save(d.m)
+	cm_ctx = d.get("ctx", {})
+	return true
+
+func clear_match() -> void:
+	SaveStore.remove("match")
+
+func start_match(m: CricketMatch, ctx: Dictionary) -> void:
+	cm = m
+	cm_ctx = ctx
+	save_match()
+	_stack.clear()
+	go("match", {}, false)
+
+func discard_match() -> void:
+	clear_match()
+	cm = null
+	cm_ctx = {}
+
+# ------------------------------------------------------------------------------ results & career
+func finish_match() -> Dictionary:
+	## Records a completed match into the profile. Returns summary data for the result screen.
+	var m := cm
+	var r: Dictionary = m.s.result
+	var user: int = m.s.user
+	var st: Dictionary = profile.stats
+	var won: bool = r.get("winner", -1) == user and r.type == "win"
+	var newly: Array = []
+	var best_runs := 0
+	var sixes := 0
+	var fours := 0
+	var runs := 0
+	var top_wk := 0
+	for n in m.s.inn:
+		if n.synthetic or n.so:
+			continue
+		if n.bat == user:
+			for i in 11:
+				var bc: Dictionary = n.bc[i]
+				runs += bc.runs
+				fours += bc.fours
+				sixes += bc.sixes
+				if bc.runs > best_runs:
+					best_runs = bc.runs
+					if bc.runs > st.best:
+						st.best = bc.runs
+						st.best_name = m.s.teams[user].xi[i].name
+		else:
+			for i in 11:
+				top_wk = maxi(top_wk, n.wc[i].wkts)
+	var wk := 0
+	for n in m.s.inn:
+		if not n.synthetic and not n.so and n.bowl == user:
+			wk += n.wkts
+	var first_user_total := 0
+	for n in m.s.inn:
+		if not n.synthetic and n.bat == user and n.target == 0:
+			first_user_total = n.runs
+	if m.s.scenario == "":
+		st.matches += 1
+		st.wins += 1 if won else 0
+		st.runs += runs
+		st.wickets += wk
+		st.fours += fours
+		st.sixes += sixes
+		var line := {"date": Time.get_datetime_string_from_system(false, true), "a": m.s.teams[0].abbr, "b": m.s.teams[1].abbr, "user": user,
+			"text": r.text, "won": won, "mode": cm_ctx.get("mode", "quick"), "diff": m.s.diff,
+			"s0": _score_text(m, 0), "s1": _score_text(m, 1), "mom": r.get("mom", {}).get("name", "")}
+		profile.history.push_front(line)
+		if profile.history.size() > 40:
+			profile.history.resize(40)
+	var unlock := func(id: String) -> void:
+		if not profile.ach.has(id):
+			profile.ach[id] = Time.get_unix_time_from_system()
+			newly.append(id)
+	if won:
+		unlock.call("first_win")
+		if m.s.diff >= 2: unlock.call("vet_win")
+		if m.s.diff >= 3: unlock.call("legend_win")
+		if r.get("super", false): unlock.call("super_win")
+		if first_user_total > 0 and first_user_total <= 140 and m.s.inn[0].bat == user and m.s.scenario == "":
+			unlock.call("defend_low")
+	if best_runs >= 100: unlock.call("century")
+	if best_runs >= 50: unlock.call("fifty")
+	if sixes >= 8: unlock.call("sixes10")
+	if top_wk >= 4: unlock.call("fifer")
+	save_profile()
+	clear_match()
+	return {"won": won, "newly": newly, "runs": runs, "wk": wk}
+
+func _score_text(m: CricketMatch, side: int) -> String:
+	var parts: Array = []
+	for n in m.s.inn:
+		if n.so:
+			continue
+		if n.bat == side:
+			parts.append("%d/%d" % [n.runs, n.wkts])
+	return " & ".join(parts)
+
+func scenario_stars(sc: Dictionary, m: CricketMatch) -> int:
+	var r: Dictionary = m.s.result
+	if r.get("winner", -1) != m.s.user:
+		return 0
+	var inn: Dictionary = m.s.inn[m.s.inn.size() - 1]
+	var stars := 1
+	if r.by == "wickets":
+		if r.margin >= 3: stars += 1
+		if r.balls_left >= 6 or r.margin >= 6: stars += 1
+	else:
+		if r.margin >= 8: stars += 1
+		if r.margin >= 20: stars += 1
+	return stars
+
+func award_stars(id: String, stars: int) -> void:
+	var cur: int = profile.stars.get(id, 0)
+	if stars > cur:
+		profile.stars[id] = stars
+	var total := 0
+	for k in profile.stars:
+		total += profile.stars[k]
+	if total >= 10 and not profile.ach.has("stars5"):
+		profile.ach["stars5"] = Time.get_unix_time_from_system()
+		notify("Achievement: Challenge Hunter", "gold")
+	save_profile()
+
+func total_stars() -> int:
+	var t := 0
+	for k in profile.stars:
+		t += profile.stars[k]
+	return t
+
+# ------------------------------------------------------------------------------ launching matches
+func start_scenario(sc: Dictionary) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var mine: int = profile.settings.team
+	var opp: int = (mine + 1 + rng.randi() % 7) % 8
+	var vd: Dictionary = Content.VENUES[rng.randi() % Content.VENUES.size()].duplicate(true)
+	if sc.has("pitch"):
+		vd["pitch"] = sc.pitch
+	var m := new_match_for(mine, opp, {"overs": sc.overs, "diff": sc.diff, "venue": Content.make_venue(vd, rng)})
+	m.setup_scenario(sc)
+	start_match(m, {"mode": "scenario", "scenario": sc.id})
+
+func tournament() -> Dictionary:
+	return profile.tournament
+
+func start_tournament_match(opts: Dictionary) -> void:
+	## opts carries the user's XI choices from the setup screen.
+	var t: Dictionary = profile.tournament
+	var f := Tournament.user_fixture(t)
+	if f.is_empty():
+		notify("No fixture to play.", "error")
+		return
+	var opp: int = f[1] if f[0] == t.user else f[0]
+	var o := opts.duplicate()
+	o["diff"] = t.diff
+	var m := new_match_for(t.user, opp, o)
+	start_match(m, {"mode": "tournament", "a": f[0], "b": f[1], "tag": _fixture_tag(t, f)})
+
+func _fixture_tag(t: Dictionary, f: Array) -> String:
+	if t.stage == "league":
+		return "L"
+	for p in t.playoffs:
+		if p[0] == f[0] and p[1] == f[1]:
+			return p[2]
+	return "F"
+
+func complete_match() -> Dictionary:
+	var m := cm
+	var ctx := cm_ctx
+	var summary := finish_match()
+	summary["ctx"] = ctx
+	summary["stars"] = 0
+	if ctx.get("mode", "") == "scenario":
+		for sc in Content.SCENARIOS:
+			if sc.id == ctx.get("scenario", ""):
+				var st := scenario_stars(sc, m)
+				award_stars(sc.id, st)
+				summary["stars"] = st
+				summary["scenario"] = sc
+	elif ctx.get("mode", "") == "tournament":
+		_record_tournament(m, ctx, false)
+		summary["cup"] = profile.tournament.get("stage", "") == "done"
+	return summary
+
+func forfeit_tournament_match() -> void:
+	if cm_ctx.get("mode", "") == "tournament":
+		_record_tournament(cm, cm_ctx, true)
+
+func _record_tournament(m: CricketMatch, ctx: Dictionary, forfeit: bool) -> void:
+	var t: Dictionary = profile.tournament
+	if t.is_empty() or t.stage == "done":
+		return
+	var a: int = ctx.a
+	var b: int = ctx.b
+	var tag: String = ctx.tag
+	var res: Dictionary
+	if forfeit:
+		var opp: int = b if a == t.user else a
+		res = {"a": a, "b": b, "winner": opp, "ra_runs": 0, "ra_balls": 120, "rb_runs": 0, "rb_balls": 120, "text": "FORFEIT"}
+	else:
+		res = Tournament.result_from_match(m, a, b, 0 if a == t.user else 1)
+	if tag != "L" and res.winner < 0:
+		res.winner = a
+	Tournament.record(t, tag, a, b, res)
+	Tournament.advance(t, world)
+	var guard := 0
+	while t.stage in ["semi", "final"] and not Tournament.user_alive(t) and guard < 4:
+		guard += 1
+		Tournament.advance(t, world)
+	if t.stage == "done" and t.champion == t.user and not profile.ach.has("cup"):
+		profile.ach["cup"] = Time.get_unix_time_from_system()
+		profile.cups += 1
+		notify("Achievement: Tactix Cup Champions", "gold")
+	save_profile()
+
+# ------------------------------------------------------------------------------ helpers
+func new_match_for(user_team: int, opp_team: int, o: Dictionary) -> CricketMatch:
+	var ta: Dictionary = world[user_team]
+	var tb: Dictionary = world[opp_team]
+	var xi_a: Array = o.get("xi_user", Content.default_xi(ta))
+	var xi_b: Array = Content.default_xi(tb)
+	var kp_a: int = o.get("keeper_user", -1)
+	if kp_a < 0:
+		kp_a = _find_keeper(ta, xi_a)
+	var kp_b := _find_keeper(tb, xi_b)
+	var cap_a: int = o.get("captain_user", 0)
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var sd: int = o.get("seed", rng.randi() & 0x7fffffff)
+	var venue: Dictionary = o.get("venue", Content.pick_venue(rng))
+	return CricketMatch.create({"teams": [ta, tb], "xi": [xi_a, xi_b], "captain": [cap_a, 0], "keeper": [kp_a, kp_b], "user": 0,
+		"diff": o.get("diff", profile.settings.diff), "rules": Rules.t20(o.get("overs", 20)), "venue": venue, "seed": sd,
+		"meta": o.get("meta", {})})
+
+func _find_keeper(team: Dictionary, xi: Array) -> int:
+	var best := 0
+	var bs := -1
+	for j in xi.size():
+		var k: int = team.squad[xi[j]].a.keeping
+		if team.squad[xi[j]].role == "WK":
+			k += 100
+		if k > bs:
+			bs = k
+			best = j
+	return best

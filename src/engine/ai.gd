@@ -1,0 +1,325 @@
+class_name AI
+extends RefCounted
+## Opposition AI + coach hints. Uses only public information: match state, the human's observed
+## history, conditions and the field. Difficulty changes decision noise and history-reading, never outcomes.
+
+const INTENTS := [1, 2, 3, 4, 6]
+const DRES := [1.0, .936, .851, .749, .627, .49, .349, .22, .119, .047, 0.0]  # resource-by-wickets-lost shape (approximate, NOT official DLS)
+const LINES := ["stumps", "off", "leg"]
+
+static func lvl(m: CricketMatch) -> Dictionary:
+	return Difficulty.get_level(m.s.diff)
+
+# ---- value model: projected final score / win chance --------------------------------------
+static func resources(f: float, wl: int, max_w: int) -> float:
+	var idx := clampi(roundi(float(wl) * 10.0 / float(max_w)), 0, 10)
+	var fw: float = 1.0 - (1.0 - DRES[idx]) * pow(f, 0.6)
+	return pow(f, 0.9) * fw
+
+static func state_value(m: CricketMatch, inn: Dictionary, runs: int, wl: int, balls: int) -> float:
+	var maxb: int = inn.rules.overs * 6
+	var left := maxb - balls
+	var f := float(left) / float(maxb)
+	var par: float = float(m.s.venue.par) * inn.rules.overs / 20.0 * 0.97
+	if inn.so:
+		par = 12.0
+	var res := resources(f, wl, inn.rules.max_wickets)
+	var proj := float(runs) + par * res
+	if inn.target <= 0:
+		return proj
+	if runs >= inn.target:
+		return 40.0
+	if wl >= inn.rules.max_wickets or left <= 0:
+		return 0.0
+	var sigma: float = 2.4 * sqrt(float(left)) + 3.0
+	var z: float = (proj - inn.target + 0.5) / sigma
+	return 40.0 / (1.0 + exp(-1.7 * z))
+
+static func outcome_value(m: CricketMatch, inn: Dictionary, pr: Dictionary) -> float:
+	## Expected batter-side value after one delivery with outcome probabilities `pr`.
+	var v := 0.0
+	var b: int = inn.balls + 1
+	for k in ["dot", "1", "2", "3", "4", "6"]:
+		var runs: int = 0 if k == "dot" else int(k)
+		v += pr[k] * state_value(m, inn, inn.runs + runs, inn.wkts, b)
+	v += pr["W"] * state_value(m, inn, inn.runs, inn.wkts + 1, b)
+	return v
+
+static func _softmax_pick(vals: Array, tau: float, rng: RandomNumberGenerator, blunder: float) -> int:
+	if blunder > 0.0 and rng.randf() < blunder:
+		return rng.randi() % vals.size()
+	var mx: float = vals.max()
+	var w: Array = []
+	for v in vals:
+		w.append(exp((v - mx) / maxf(tau, 0.001)))
+	return Resolver.sample_weights(w, rng)
+
+static func _rng(m: CricketMatch, salt: int) -> RandomNumberGenerator:
+	var r := RandomNumberGenerator.new()
+	r.seed = (int(m.s.seed) * 31 + int(m.s.ball_counter) * 977 + salt * 131) & 0x7fffffffffff
+	return r
+
+# ---- priors -------------------------------------------------------------------------------------
+static func delivery_prior(m: CricketMatch, human_bowler: bool) -> Array:
+	## [[delivery, weight]...] what the batter expects from this bowler.
+	var inn := m.cur()
+	var reps := Pl.repertoire(m.bowler_p(inn.bowler))
+	var cnt := {}
+	for d in reps:
+		cnt[d] = 1.0
+	if human_bowler:
+		var seen := 0
+		for k in range(inn.hist.size() - 1, -1, -1):
+			if inn.hist[k].b == inn.bowler and seen < 12 and cnt.has(inn.hist[k].d):
+				cnt[inn.hist[k].d] += 1.0 + (1.0 if seen < 4 else 0.0)
+				seen += 1
+	var out: Array = []
+	var t := 0.0
+	for d in reps:
+		t += cnt[d]
+	for d in reps:
+		out.append([d, cnt[d] / t])
+	return out
+
+static func _ctx_for(m: CricketMatch, intent: int, d: String, line: String, tactic: String, preset: String = "") -> Dictionary:
+	return m.ball_ctx(intent, {"type": d, "line": line, "tactic": tactic}, preset)
+
+static func intent_values(m: CricketMatch, prior: Array) -> Array:
+	var inn := m.cur()
+	var out: Array = []
+	for i in INTENTS:
+		var v := 0.0
+		for pd in prior:
+			var pr := Resolver.probs(_ctx_for(m, i, pd[0], "stumps", "none"))
+			v += pd[1] * outcome_value(m, inn, pr)
+		out.append(v)
+	return out
+
+static func choose_intent(m: CricketMatch, best_only: bool = false) -> int:
+	var inn := m.cur()
+	var human_bowler: bool = m.s.user == inn.bowl
+	var vals := intent_values(m, delivery_prior(m, human_bowler))
+	if best_only:
+		return INTENTS[vals.find(vals.max())]
+	var L := lvl(m)
+	var rng := _rng(m, 1)
+	# free hits: AI knows it can swing hard
+	return INTENTS[_softmax_pick(vals, L.tau * 4.0, rng, L.blunder)]
+
+static func _intent_dist(m: CricketMatch, human_batter: bool) -> Array:
+	## What the bowler expects the batter to do: rational prior blended with observed habits.
+	var inn := m.cur()
+	var vals: Array = intent_values(m, delivery_prior(m, false))
+	var mx: float = vals.max()
+	var p: Array = []
+	var t := 0.0
+	for v in vals:
+		var e := exp((v - mx) / 1.6)
+		p.append(e)
+		t += e
+	for k in p.size():
+		p[k] /= t
+	if human_batter:
+		var h: Array = m.s.hist.intents
+		var n := h.size()
+		if n > 0:
+			var read: float = lvl(m).read * float(n) / (float(n) + 4.0)
+			var f: Array = [0.5, 0.5, 0.5, 0.5, 0.5]
+			for x in h:
+				f[INTENTS.find(x)] += 1.0
+			var ft := 0.0
+			for x in f:
+				ft += x
+			for k in p.size():
+				p[k] = (1.0 - read) * p[k] + read * f[k] / ft
+	return p
+
+static func _candidates(m: CricketMatch, fast: bool) -> Array:
+	var inn := m.cur()
+	var out: Array = []
+	var bowler: Dictionary = m.bowler_p(inn.bowler)
+	var pp: bool = m.in_powerplay(inn)
+	var want_wkts: bool = pp or (inn.target == 0 and inn.balls / 6 < 14)
+	for dd in m.deliveries(inn.bowler):
+		if not dd.ok:
+			continue
+		for ln in (["stumps", "off"] if fast else LINES):
+			out.append({"type": dd.type, "line": ln, "tactic": "attack" if want_wkts else "control"})
+	return out
+
+static func choose_delivery(m: CricketMatch, best_only: bool = false, fast: bool = false) -> Dictionary:
+	var inn := m.cur()
+	var human_batter: bool = m.s.user == inn.bat
+	var cands := _candidates(m, fast)
+	var p := _intent_dist(m, human_batter)
+	var vals: Array = []
+	for c in cands:
+		var v := 0.0
+		for k in INTENTS.size():
+			var pr := Resolver.probs(_ctx_for(m, INTENTS[k], c.type, c.line, c.tactic))
+			v += p[k] * outcome_value(m, inn, pr)
+		vals.append(-v)  # bowler minimises batter value
+	if best_only:
+		return cands[vals.find(vals.max())]
+	var L := lvl(m)
+	return cands[_softmax_pick(vals, L.tau * 4.0, _rng(m, 2), L.blunder)]
+
+static func choose_field(m: CricketMatch, best_only: bool = false) -> String:
+	var inn := m.cur()
+	var bowler: Dictionary = m.bowler_p(inn.bowler)
+	var reps: Array = m.deliveries(inn.bowler).filter(func(d): return d.ok).map(func(d): return d.type)
+	var use: Array = reps.slice(0, 3)
+	var human_batter: bool = m.s.user == inn.bat
+	var p := _intent_dist(m, human_batter)
+	var vals: Array = []
+	for preset in Field.IDS:
+		var v := 0.0
+		for d in use:
+			for k in INTENTS.size():
+				var pr := Resolver.probs(_ctx_for(m, INTENTS[k], d, "stumps", "none", preset))
+				v += p[k] * outcome_value(m, inn, pr) / use.size()
+		vals.append(-v)
+	if best_only:
+		return Field.IDS[vals.find(vals.max())]
+	var L := lvl(m)
+	return Field.IDS[_softmax_pick(vals, L.tau * 3.0, _rng(m, 3), L.blunder)]
+
+static func choose_bowler(m: CricketMatch) -> int:
+	var inn := m.cur()
+	var overs: int = inn.rules.overs
+	var over: int = inn.balls / 6
+	var pp: bool = over < inn.rules.powerplay_overs
+	var death: bool = over >= overs - 4
+	var avail: Array = m.available_bowlers().filter(func(b): return b.ok)
+	var rng := _rng(m, 4)
+	var st: Dictionary = m.batter(inn.striker)
+	var vals: Array = []
+	var ranked: Array = avail.duplicate()
+	ranked.sort_custom(func(x, y): return Pl.bowl_ovr(x.p) > Pl.bowl_ovr(y.p))
+	for b in avail:
+		var p: Dictionary = b.p
+		var sc: float = Pl.bowl_ovr(p)
+		var a: Dictionary = p.a
+		if pp and Pl.is_pace(p):
+			sc += 3.0 + (a.swing - 55.0) * 0.08 * float(m.s.venue.swing)
+		if death:
+			sc += (a.variation + a.accuracy - 100.0) * 0.07
+		if not pp and not death and Pl.is_spin(p):
+			sc += 3.0 * float(m.s.venue.turn)
+		if Pl.is_spin(p):
+			sc += (60.0 - st.a.vs_spin) * 0.08
+		else:
+			sc += (60.0 - st.a.vs_pace) * 0.08
+		sc += (b.left / 6.0) * 0.9
+		var rank := ranked.find(b)
+		if over < overs - 7 and rank < 2 and b.left <= 12 and overs >= 20:
+			sc -= 6.0  # hold back the best bowlers for later
+		if inn.wc[b.i].balls == 0 and overs >= 20:
+			sc -= 0.0
+		vals.append(sc)
+	if avail.is_empty():
+		return -1
+	var L := lvl(m)
+	return avail[_softmax_pick(vals, 1.2 + L.tau * 8.0, rng, L.blunder)].i
+
+# ---- coach hints ---------------------------------------------------------------------------------
+static func hint_intent(m: CricketMatch) -> Dictionary:
+	var inn := m.cur()
+	var vals := intent_values(m, delivery_prior(m, m.s.user == inn.bowl))
+	var best: int = INTENTS[vals.find(vals.max())]
+	var info := m.info()
+	var why := ""
+	if inn.free_hit:
+		why = "Free hit: they cannot dismiss you except by run out. Swing hard."
+	elif info.chasing and info.rrr >= 11.0 and info.left <= 36:
+		why = "Need %.1f an over. Time to take the game on." % info.rrr
+	elif info.chasing and info.rrr <= 6.5:
+		why = "Comfortable rate. Keep wickets in hand and rotate."
+	elif inn.dot_streak >= 3:
+		why = "%d dots in a row. Pressure is building, find a release." % inn.dot_streak
+	elif inn.wkts >= 6 and best <= 2:
+		why = "Lower order is thin. Protect your wickets."
+	elif best >= 4:
+		why = "This matchup favours aggression right now."
+	else:
+		why = "Build the innings. Rotating strike keeps the scoreboard ticking."
+	return {"intent": best, "why": why}
+
+static func hint_delivery(m: CricketMatch) -> Dictionary:
+	var inn := m.cur()
+	var c := choose_delivery(m, true, true)
+	var why := ""
+	var info := m.info()
+	if inn.free_hit:
+		why = "Free hit: keep it tight, avoid width."
+	elif c.type == "yorker":
+		why = "Yorker: hardest to hit, but risky if you miss your length."
+	elif c.type in ["bouncer", "short"]:
+		why = "Test the batter with pace and bounce."
+	elif c.type == "slower":
+		why = "Change the pace: aggressive batters mistime it."
+	elif c.type in ["googly", "flipper", "arm_ball", "topspinner", "slider"]:
+		why = "A variation will upset the batter's rhythm."
+	else:
+		why = "Hit the deck hard and make them earn it."
+	if info.powerplay and Pl.is_pace(m.bowler_p(inn.bowler)):
+		why += " New-ball swing is a wicket threat."
+	return {"type": c.type, "line": c.line, "tactic": c.tactic, "why": why}
+
+# ---- cheap heuristics for background simulation (other fixtures in a tournament) ------------------
+static func quick_intent(m: CricketMatch, rng: RandomNumberGenerator) -> int:
+	var inn := m.cur()
+	var info := m.info()
+	var over: int = inn.balls / 6
+	var w: Array
+	if over < inn.rules.powerplay_overs:
+		w = [.20, .15, .20, .30, .15]
+	elif over >= inn.rules.overs - 4:
+		w = [.10, .10, .20, .30, .30]
+	else:
+		w = [.28, .20, .22, .20, .10]
+	if info.chasing:
+		var r: float = info.rrr
+		if r > 10.0:
+			w = [.05, .08, .17, .38, .32]
+		elif r > 8.5:
+			w = [.12, .13, .2, .33, .22]
+		elif r < 6.0:
+			w = [.35, .25, .2, .15, .05]
+	if inn.wkts >= 7 and info.left > 18:
+		w = [.40, .25, .2, .1, .05]
+	if inn.free_hit:
+		w = [.0, .0, .1, .3, .6]
+	return INTENTS[Resolver.sample_weights(w, rng)]
+
+static func quick_delivery(m: CricketMatch, rng: RandomNumberGenerator) -> Dictionary:
+	var inn := m.cur()
+	var over: int = inn.balls / 6
+	var ok: Array = m.deliveries(inn.bowler).filter(func(d): return d.ok)
+	var w: Array = []
+	var death: bool = over >= inn.rules.overs - 4
+	for d in ok:
+		var x := 1.0
+		match d.type:
+			"yorker": x = 2.4 if death else 0.6
+			"slower": x = 1.6 if death else 0.7
+			"good": x = 2.0
+			"full": x = 1.2
+			"short": x = 0.8
+			"bouncer": x = 0.5
+			"stock": x = 2.4
+		w.append(x)
+	var pick: Dictionary = ok[Resolver.sample_weights(w, rng)]
+	return {"type": pick.type, "line": ["stumps", "off", "off"][rng.randi() % 3], "tactic": "attack" if over < inn.rules.powerplay_overs else "control"}
+
+static func quick_field(m: CricketMatch) -> String:
+	var inn := m.cur()
+	var over: int = inn.balls / 6
+	return Field.suggest_for(m.bowler_p(inn.bowler), over, inn.rules)
+
+static func quick_bowler(m: CricketMatch, rng: RandomNumberGenerator) -> int:
+	var avail: Array = m.available_bowlers().filter(func(b): return b.ok)
+	var w: Array = []
+	for b in avail:
+		w.append(maxf(1.0, Pl.bowl_ovr(b.p) - 30.0) * (1.0 + b.left / 12.0))
+	return avail[Resolver.sample_weights(w, rng)].i

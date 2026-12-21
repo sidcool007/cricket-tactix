@@ -1,0 +1,77 @@
+class_name Tile
+extends Button
+## Large selectable tile (batting intents, formats, deliveries). Draws a big title and caption.
+
+var title := ""
+var sub := ""
+var accent := Tok.GOLD
+var selected := false : set = set_selected
+var badge := ""
+var title_size := 44
+var tag := ""   # small top-left tag e.g. "RECOMMENDED"
+
+static func make(t: String, s: String, acc: Color = Tok.GOLD) -> Tile:
+	var b := Tile.new()
+	b.title = t
+	b.sub = s
+	b.accent = acc
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(0, 96)
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.restyle()
+	return b
+
+func _ready() -> void:
+	pivot_offset = size * 0.5
+	resized.connect(func(): pivot_offset = size * 0.5)
+	button_down.connect(func(): if not disabled: create_tween().tween_property(self, "scale", Vector2(0.95, 0.95), 0.06))
+	button_up.connect(func(): create_tween().tween_property(self, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
+	pressed.connect(func(): Sfx.play("click"))
+	restyle()
+
+func set_selected(v: bool) -> void:
+	selected = v
+	restyle()
+	queue_redraw()
+
+func restyle() -> void:
+	var n := Tok.box(Tok.ELEVATED, 12, Tok.DIVIDER, 1, 4, 8)
+	var h := Tok.box(Color("2B3D4B"), 12, accent, 2, 4, 8)
+	var p := Tok.box(Color("1B2831"), 12, accent, 2, 0, 8)
+	var d := Tok.box(Color("151E26"), 12, Color("232E37"), 1, 0, 8)
+	if selected:
+		n = Tok.box(Color("2D4252"), 12, accent, 3, 8, 8)
+		h = n
+	add_theme_stylebox_override("normal", n)
+	add_theme_stylebox_override("hover", h)
+	add_theme_stylebox_override("pressed", p)
+	add_theme_stylebox_override("disabled", d)
+	add_theme_stylebox_override("focus", n)
+
+func _draw() -> void:
+	var tc: Color = Tok.TEXT if not disabled else Color(Tok.TEXT_2, 0.5)
+	var f := Tok.font("display")
+	var fs := title_size
+	var th := f.get_height(fs)
+	var sf := Tok.font("bold")
+	var ss := 17
+	var has_sub := sub != ""
+	var total := th + (sf.get_height(ss) + 2 if has_sub else 0.0)
+	var y0 := (size.y - total) * 0.5
+	# accent bar
+	if not disabled:
+		draw_rect(Rect2(size.x * 0.5 - 18, 6, 36, 4), accent if selected else Color(accent, 0.55))
+	draw_string(f, Vector2(0, y0 + f.get_ascent(fs) + 4), title, HORIZONTAL_ALIGNMENT_CENTER, size.x, fs, tc)
+	if has_sub:
+		var sc: Color = accent.lerp(Tok.TEXT, 0.35) if not disabled else Color(Tok.TEXT_2, 0.4)
+		draw_string(sf, Vector2(4, y0 + th + sf.get_ascent(ss) + 2), sub, HORIZONTAL_ALIGNMENT_CENTER, size.x - 8, ss, sc)
+	if tag != "":
+		var tf := Tok.font("bold")
+		var tw := tf.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		draw_rect(Rect2(size.x - tw - 14, 4, tw + 10, 18), Tok.SUCCESS, true)
+		draw_string(tf, Vector2(size.x - tw - 9, 17), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("07210F"))
+	if badge != "":
+		var bf := Tok.font("bold")
+		var bw := bf.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+		draw_rect(Rect2(8, size.y - 26, bw + 12, 20), Color(0, 0, 0, 0.45), true)
+		draw_string(bf, Vector2(14, size.y - 11), badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Tok.TEXT_2)

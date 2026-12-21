@@ -1,0 +1,91 @@
+class_name GButton
+extends Button
+## Reusable button with default / hover / pressed / selected / disabled states and tactile feedback.
+
+var kind := "secondary"
+var selected := false : set = set_selected
+var icon_glyph := ""
+
+static func make(txt: String, k: String = "secondary", size: int = 24) -> GButton:
+	var b := GButton.new()
+	b.text = txt
+	b.kind = k
+	b.custom_minimum_size = Vector2(0, 58)
+	b.add_theme_font_size_override("font_size", size)
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.restyle()
+	return b
+
+func _ready() -> void:
+	focus_mode = Control.FOCUS_NONE
+	pivot_offset = size * 0.5
+	resized.connect(func(): pivot_offset = size * 0.5)
+	button_down.connect(_down)
+	button_up.connect(_up)
+	pressed.connect(func(): Sfx.play("click"))
+	restyle()
+
+func _down() -> void:
+	if disabled: return
+	create_tween().tween_property(self, "scale", Vector2(0.96, 0.96), 0.06)
+
+func _up() -> void:
+	create_tween().tween_property(self, "scale", Vector2.ONE, 0.10).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+func set_selected(v: bool) -> void:
+	selected = v
+	restyle()
+
+func restyle() -> void:
+	var n: StyleBoxFlat
+	var h: StyleBoxFlat
+	var p: StyleBoxFlat
+	var d: StyleBoxFlat
+	var fc := Tok.TEXT
+	match kind:
+		"primary":
+			n = Tok.box(Tok.GOLD, 10, Tok.GOLD_DARK, 0, 6, 12)
+			n.border_width_bottom = 4
+			n.border_color = Tok.GOLD_DARK
+			h = n.duplicate(); h.bg_color = Tok.GOLD_LIGHT
+			p = n.duplicate(); p.bg_color = Tok.GOLD_DARK; p.border_width_bottom = 1
+			d = Tok.box(Color("3A4651"), 10, Color("2D3841"), 0, 0, 12)
+			fc = Color("1A1405")
+		"danger":
+			n = Tok.box(Color("8F3434"), 10, Color("5E2020"), 0, 4, 12)
+			n.border_width_bottom = 3
+			h = n.duplicate(); h.bg_color = Tok.DANGER
+			p = n.duplicate(); p.bg_color = Color("6E2626")
+			d = Tok.box(Color("2D3841"), 10, Color(0, 0, 0, 0), 0, 0, 12)
+		"ghost":
+			n = Tok.box(Color(1, 1, 1, 0.0), 10, Color(0, 0, 0, 0), 0, 0, 10)
+			h = Tok.box(Color(1, 1, 1, 0.08), 10, Color(0, 0, 0, 0), 0, 0, 10)
+			p = Tok.box(Color(1, 1, 1, 0.14), 10, Color(0, 0, 0, 0), 0, 0, 10)
+			d = n
+		"tab":
+			n = Tok.box(Tok.SURFACE, 8, Tok.DIVIDER, 1, 0, 10)
+			h = Tok.box(Tok.ELEVATED, 8, Tok.DIVIDER, 1, 0, 10)
+			p = Tok.box(Tok.ELEVATED, 8, Tok.GOLD, 1, 0, 10)
+			d = n
+		_:
+			n = Tok.box(Tok.ELEVATED, 10, Tok.DIVIDER, 1, 4, 12)
+			h = Tok.box(Color("2B3D4B"), 10, Tok.GOLD_DARK, 1, 4, 12)
+			p = Tok.box(Color("1B2831"), 10, Tok.GOLD, 1, 0, 12)
+			d = Tok.box(Color("1B2630"), 10, Tok.DIVIDER, 1, 0, 12)
+	if selected:
+		if kind == "tab":
+			n = Tok.box(Tok.GOLD, 8, Tok.GOLD_DARK, 0, 0, 10)
+			fc = Color("1A1405")
+		else:
+			n = Tok.box(Color("2B3D4B"), 10, Tok.GOLD, 3, 6, 12)
+		h = n
+	add_theme_stylebox_override("normal", n)
+	add_theme_stylebox_override("hover", h)
+	add_theme_stylebox_override("pressed", p)
+	add_theme_stylebox_override("disabled", d)
+	add_theme_stylebox_override("focus", n)
+	add_theme_color_override("font_color", fc)
+	add_theme_color_override("font_hover_color", fc)
+	add_theme_color_override("font_pressed_color", fc)
+	add_theme_color_override("font_disabled_color", Color(Tok.TEXT_2, 0.55))
