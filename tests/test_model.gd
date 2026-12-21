@@ -91,8 +91,8 @@ func test_conditions_help_the_right_bowler(t) -> void:
 	seam_green.bowler.bowling.seam = 85
 	seam_flat.cond = Data.conditions("flat_belter")
 	seam_green.cond = Data.conditions("green_seamer")
-	var f := _rates(seam_flat)
-	var g := _rates(seam_green)
+	var f := _rates(seam_flat, 120000)   # wicket effect is small: large sample so noise cannot flip it
+	var g := _rates(seam_green, 120000)
 	t.ok(g.runs < f.runs, "seamer concedes less on green top (%.2f vs %.2f)" % [g.runs, f.runs])
 	t.ok(g.wkt > f.wkt, "seamer takes more on green top (%.3f vs %.3f)" % [g.wkt, f.wkt])
 	var spin_flat := _base("stock")
@@ -299,3 +299,18 @@ func test_engine_records_line_mode_and_rejects_bad_input(t) -> void:
 	var snap: Dictionary = e.to_dict()
 	snap.schema_version = 1
 	t.ok(Engine_.from_dict(snap) == null, "unsupported snapshot schema is refused, not guessed")
+
+
+func test_phase_shapes_scoring(t) -> void:
+	var pp := _base()
+	var mid := _base()
+	var dth := _base()
+	pp.phase = "powerplay"
+	mid.phase = "middle"
+	dth.phase = "death"
+	var p_pp: Array = Resolver.expected_probs(model, pp)
+	var p_mid: Array = Resolver.expected_probs(model, mid)
+	var p_dth: Array = Resolver.expected_probs(model, dth)
+	t.ok(p_dth[5] > p_mid[5] * 1.2, "death overs yield more sixes (%.3f vs %.3f)" % [p_dth[5], p_mid[5]])
+	t.ok(p_pp[4] > p_mid[4], "powerplay yields more fours (%.3f vs %.3f)" % [p_pp[4], p_mid[4]])
+	t.ok(p_mid[0] > p_dth[0], "middle overs have more dots than the death (%.3f vs %.3f)" % [p_mid[0], p_dth[0]])

@@ -160,9 +160,10 @@ static func outcome_weights(model: Dictionary, ctx: Dictionary, bq: Dictionary, 
 	var fm: Array = model.field_mult[ctx.field]
 	var lm: Array = model.line_mult[ctx.line]
 	var mm: Array = model.mode_mult[mode]
+	var ph: Array = model.phase_mult[ctx.get("phase", "middle")]
 	var weights: Array = []
 	for i in 7:
-		var w: float = float(base[i]) * float(dm[i]) * float(em[i]) * float(fm[i]) * float(lm[i]) * float(mm[i])
+		var w: float = float(base[i]) * float(dm[i]) * float(em[i]) * float(fm[i]) * float(lm[i]) * float(mm[i]) * float(ph[i])
 		if i == 0:
 			w *= f_dot
 		elif i == 1 or i == 2 or i == 3:

@@ -266,7 +266,7 @@ func play_ball(delivery: String, intent: int, field: String, line: String = "stu
 		"intent": intent, "field": field, "line": line, "mode": mode, "free_hit": free_hit,
 		"fielders": fielding, "keeper_id": keeper_id, "cond": cond,
 		"bstate": batter_state[striker], "spell_balls": int(bowler_balls.get(bowler, 0)),
-		"pressure": pressure(), "predict": _predictability(delivery), "field_avg": {"ground": ground / fielding.size(), "throwing": throwing / fielding.size()}}
+		"pressure": pressure(), "phase": phase(), "predict": _predictability(delivery), "field_avg": {"ground": ground / fielding.size(), "throwing": throwing / fielding.size()}}
 	var res: Dictionary = Resolver.resolve(model, rules, ctx, rng)
 	return _apply(res, delivery, intent, field, line, mode)
 

@@ -145,7 +145,7 @@ func _ctx(v: Dictionary, delivery: String, intent: int, field: String, line: Str
 			same += 1
 	return {"bowler": v.players[v.bowler], "striker": v.players[v.striker], "delivery": delivery,
 		"intent": intent, "field": field, "line": line, "mode": mode, "free_hit": v.free_hit,
-		"fielders": side.fielders, "keeper_id": side.keeper, "cond": v.cond,
+		"fielders": side.fielders, "keeper_id": side.keeper, "cond": v.cond, "phase": v.phase,
 		"bstate": {"balls": v.striker_balls, "conf": 50},   # true confidence is hidden: assume neutral
 		"spell_balls": int(v.bowler_balls.get(v.bowler, 0)), "pressure": v.pressure,
 		"predict": float(same) / float(model.player_model.predictability_window),

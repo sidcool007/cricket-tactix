@@ -198,5 +198,7 @@ func test_stance_mode_interrupts_never_skip_a_wicket(t) -> void:
 			wk += 1
 	t.eq(int(reasons.get("wicket", 0)) + int(reasons.get("match_over", 0)) >= wk, true, "every wicket paused play")
 	t.ok(int(reasons.get("over_end", 0)) + int(reasons.get("powerplay_over", 0)) >= 25, "overs end pauses play")
-	t.eq(int(reasons.get("powerplay_over", 0)), 2, "powerplay end pauses once per innings")
+	# A wicket on the 6th ball reports "wicket" instead, so one or two powerplay pauses are valid.
+	var pp := int(reasons.get("powerplay_over", 0))
+	t.ok(pp >= 1 and pp <= 2, "powerplay end pauses at most once per innings (%d)" % pp)
 	t.eq(int(reasons.get("match_over", 0)), 1, "match end reported once")

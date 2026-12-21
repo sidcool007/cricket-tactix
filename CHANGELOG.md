@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — M4: first calibration pass
+
+- `intent_base` retuned and new `phase_mult` (powerplay/middle/death) in `resolution_v2.json`; AI table `resource_v1.json` regenerated. AI-vs-AI (110 matches): 150.7 avg, 8.00 rpo, 39.7% dots, 9.9% fours, 5.4% sixes, 0.051 wkts/ball, death overs highest. Was 45% dots, 8.6% fours, 8% sixes, death not highest.
+- Bands and caveats in `docs/calibration.md` (approximate public sources, not validated data).
+- Tests: phase test added; seam-condition test uses a larger sample; powerplay-pause assertion allows a wicket on the 6th ball.
+
 ## Unreleased — M3: captain AI and auto-play
 
 - `engine/ai/captain_ai.gd`: local, deterministic expected-value AI (no LLM/API, zero running cost). Uses `Resolver.expected_probs()` and a runs-still-to-come table (`data/ai/resource_v1.json`, value iteration on the game's own model; regenerate with `tools/gen_resource_dp.gd` whenever `intent_base` or the model changes). Batting first maximises expected total; chasing maximises win probability.
