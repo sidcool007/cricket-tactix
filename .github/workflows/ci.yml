@@ -22,3 +22,5 @@ jobs:
         run: godot --headless --script res://tests/run_tests.gd
       - name: Batch-simulation smoke (invariants must hold)
         run: godot --headless --script res://tools/sim_runner.gd -- --matches 200 --seed 1
+      - name: UI smoke test (full match through the real match screen)
+        run: godot --headless --script res://tools/ui_smoke.gd

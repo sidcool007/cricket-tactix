@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — M5: playable match UI
+
+- Code-built Godot UI (`ui/`): menu (10 fictional nations, Rookie/Pro/Legend, pitch presets), toss, full match screen, scorecard overlay, result panel, rematch. Landscape 1280x720 base, scales to 2400x1080 and 1024x768 (checked by screenshot).
+- Control dial on the match screen: Every ball / Stance / Sim. Batting shows five risk-coloured intents (1 Rotate, 2 Push, 3 Run hard, 4 Drive, 6 Slog); bowling shows only deliveries the bowler can bowl, plus line, plan and field preset. Touch targets are at least 64 px (plan row 52 px).
+- Fairness: the batter sees the field but not the delivery. The optional Coach hint uses a hard AI on public information only (`CaptainAI.recommend_intent`).
+- Animation is cosmetic and skippable; the engine has already resolved the ball. Autosave checkpoint each ball (`user://match_autosave.ctx`), Continue on the menu, cleared when the match ends.
+- Tests: `tools/ui_smoke.gd` plays a full match through the real UI (both roles, autosave and resume, stance, sim, scorecard verify, replay equality). Added to CI. Mutation-checked (removing the autosave save is caught). `tools/ui_shot.gd` renders PNGs under xvfb; samples in `docs/screens/`.
+- Not done: audio, haptics, tutorial, settings, accessibility options, replays, device testing, performance profiling.
+
 ## Unreleased — M4: first calibration pass
 
 - `intent_base` retuned and new `phase_mult` (powerplay/middle/death) in `resolution_v2.json`; AI table `resource_v1.json` regenerated. AI-vs-AI (110 matches): 150.7 avg, 8.00 rpo, 39.7% dots, 9.9% fours, 5.4% sixes, 0.051 wkts/ball, death overs highest. Was 45% dots, 8.6% fours, 8% sixes, death not highest.

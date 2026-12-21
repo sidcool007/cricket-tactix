@@ -186,6 +186,16 @@ func choose_intent(v: Dictionary, field: String) -> int:
 	return INTENTS[pick]
 
 
+## Best intent by expected value, no randomness: used for the player's optional coach hint.
+func recommend_intent(v: Dictionary, field: String) -> int:
+	var eus := _intent_values(v, field, 1.0)
+	var best := 0
+	for i in 5:
+		if eus[i] > eus[best]:
+			best = i
+	return INTENTS[best]
+
+
 ## Value of each intent to the batter, averaged over the deliveries the bowler could bowl.
 func _intent_values(v: Dictionary, field: String, wscale: float) -> Array:
 	var reps: Array = v.players[v.bowler].bowling.repertoire

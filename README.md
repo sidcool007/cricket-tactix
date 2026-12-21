@@ -34,6 +34,6 @@ Read [CLAUDE.md](CLAUDE.md) before making changes. Approved product decisions be
 Real player identities, likenesses, team/league marks, competition branding, kits, and other protected material require an appropriate rights assessment before commercial release. Public availability is not equivalent to permission.
 
 ## Status
-Engine tests pass locally (headless). Nothing has been run on an Android device. Match probabilities are uncalibrated placeholders; no realism is claimed.
+Engine tests and a full-match UI smoke test pass locally (headless) and in CI. A playable desktop match UI exists (M5, see `docs/ui.md`). Nothing has been run on an Android device; no APK yet (planned M6 via GitHub Actions). Match probabilities are uncalibrated placeholders; no realism is claimed.
 ## Planned play modes (after the first slice)
 Per match, a control dial: **Full control** (every ball), **Stance** (attack/balanced/defend, plays on until changed, pauses on wicket, over end, milestones or a tight finish) and **Sim** (auto-play the whole match). Career wrappers: captain career, then manager career (squad, transfers, finances). Stance and Sim use the same AI as the opposition (M3), and every auto decision goes through the normal decision log, so replay stays exact.

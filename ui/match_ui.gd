@@ -1,0 +1,910 @@
+extends Control
+## Match screen: scoreboard, ground, control panel. Reads engine state for display and sends
+## inputs through the normal engine API; it never mutates match state itself.
+## Control dial: full (every ball) | stance (AI plays on with your stance until it needs you) | sim.
+
+const T = preload("res://ui/theme.gd")
+const FieldView = preload("res://ui/field_view.gd")
+const CaptainAI = preload("res://engine/ai/captain_ai.gd")
+const Auto = preload("res://engine/ai/auto_play.gd")
+const Scorecard = preload("res://engine/stats/scorecard.gd")
+const Checkpoint = preload("res://engine/persistence/checkpoint.gd")
+
+signal exit_requested
+signal rematch_requested
+signal input_ready(payload)
+signal resume_pressed
+
+const SAVE_PATH := "user://match_autosave.ctx"
+
+var e                      # MatchEngine
+var user := 0              # team index the player controls
+var mode := "full"         # full | stance | sim
+var stance := "balanced"
+var ais: Array = []
+var hint_ai
+var difficulty := "normal"
+var hint_on := false
+var my_plan := {"d": "", "l": "stump", "m": "standard", "f": "balanced"}
+var _plan_ai := {}         # opposition plan while the player is batting
+var _busy := false
+var _pause_req := false
+var _waiting := ""         # intent | plan | bowler | innings | resume | ""
+var _quit := false
+var _intent_btns := {}
+var _delivery_box: HFlowContainer
+var _field_opt: OptionButton
+var _line_btns := {}
+var _mode_btns := {}
+var _dial_btns := {}
+var _stance_btns := {}
+
+var fv
+var score_lbl: Label
+var detail_lbl: Label
+var chase_lbl: Label
+var phase_chip: PanelContainer
+var field_chip: PanelContainer
+var role_chip: PanelContainer
+var part_lbl: Label
+var bat_lbl: Label
+var bowl_lbl: Label
+var bowl_sub: Label
+var over_row: HBoxContainer
+var comm_lbl: Label
+var banner: Label
+var pressure_bar: ProgressBar
+var hint_lbl: Label
+var tip_btn: Button
+var stack := {}
+var _overlay: Control
+var _over_chips: Array = []
+
+
+func setup(engine, user_team: int, diff: String, start_mode := "full") -> void:
+	e = engine
+	user = user_team
+	difficulty = diff
+	mode = start_mode
+	var seed_v: int = int(e.seed_value)
+	ais = [CaptainAI.new(seed_v + 11, diff), CaptainAI.new(seed_v + 12, diff)]
+	ais[user] = CaptainAI.new(seed_v + 13, "normal", stance)
+	hint_ai = CaptainAI.new(seed_v + 14, "hard")
+
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	_build()
+	_refresh()
+	_drive()
+
+
+func _exit_tree() -> void:
+	_quit = true
+	input_ready.emit({"auto": true})
+	resume_pressed.emit()
+
+
+# ------------------------------------------------------------------ layout
+
+func _build() -> void:
+	var bg := ColorRect.new()
+	bg.color = T.BG
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	var m := MarginContainer.new()
+	m.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for s in ["left", "right", "top", "bottom"]:
+		m.add_theme_constant_override("margin_" + s, 12)
+	add_child(m)
+	var root := VBoxContainer.new()
+	root.add_theme_constant_override("separation", 10)
+	m.add_child(root)
+	root.add_child(_build_top())
+	var mid := HBoxContainer.new()
+	mid.add_theme_constant_override("separation", 10)
+	mid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_child(mid)
+	mid.add_child(_build_left())
+	mid.add_child(_build_field())
+	mid.add_child(_build_right())
+	var cp := T.panel(10)
+	root.add_child(cp)
+	cp.add_child(_build_controls())
+
+
+func _build_top() -> Control:
+	var p := T.panel(10)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 22)
+	p.add_child(h)
+	var back := Button.new()
+	back.text = "‹"
+	back.custom_minimum_size = Vector2(56, 56)
+	T.style_button(back, T.PANEL_HI)
+	back.add_theme_font_size_override("font_size", 30)
+	back.pressed.connect(func() -> void: exit_requested.emit())
+	h.add_child(back)
+	score_lbl = T.label("", 40, T.TEXT, true)
+	h.add_child(score_lbl)
+	detail_lbl = T.label("", 20, T.MUTED)
+	detail_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(detail_lbl)
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(sp)
+	chase_lbl = T.label("", 22, T.GOLD, true)
+	chase_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(chase_lbl)
+	role_chip = T.chip("YOU BAT", T.GOLD)
+	role_chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(role_chip)
+	phase_chip = T.chip("POWERPLAY", T.ACCENT)
+	phase_chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(phase_chip)
+	var sc := Button.new()
+	sc.text = "Scorecard"
+	sc.custom_minimum_size = Vector2(130, 56)
+	T.style_button(sc, T.PANEL_HI)
+	sc.pressed.connect(_show_scorecard)
+	h.add_child(sc)
+	return p
+
+
+func _build_left() -> Control:
+	var p := T.panel(12)
+	p.custom_minimum_size.x = 250
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	p.add_child(v)
+	v.add_child(T.label("BATTING", 13, T.MUTED))
+	bat_lbl = T.label("", 20, T.TEXT)
+	v.add_child(bat_lbl)
+	v.add_child(HSeparator.new())
+	v.add_child(T.label("BOWLING", 13, T.MUTED))
+	bowl_lbl = T.label("", 20, T.TEXT)
+	v.add_child(bowl_lbl)
+	bowl_sub = T.label("", 14, T.MUTED)
+	bowl_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(bowl_sub)
+	v.add_child(HSeparator.new())
+	v.add_child(T.label("PARTNERSHIP", 13, T.MUTED))
+	part_lbl = T.label("", 18, T.TEXT)
+	v.add_child(part_lbl)
+	return p
+
+
+func _build_field() -> Control:
+	var c := Control.new()
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	c.clip_contents = true
+	fv = FieldView.new()
+	fv.set_script(FieldView)
+	fv.set_anchors_preset(Control.PRESET_FULL_RECT)
+	c.add_child(fv)
+	banner = T.label("", 72, T.TEXT, true)
+	banner.set_anchors_preset(Control.PRESET_FULL_RECT)
+	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	banner.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner.modulate.a = 0.0
+	banner.add_theme_constant_override("outline_size", 10)
+	banner.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.75))
+	c.add_child(banner)
+	var tap := Control.new()
+	tap.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tap.gui_input.connect(func(ev: InputEvent) -> void:
+		if (ev is InputEventMouseButton and ev.pressed) or (ev is InputEventScreenTouch and ev.pressed):
+			fv.skip())
+	c.add_child(tap)
+	field_chip = T.chip("", T.ACCENT, 15)
+	field_chip.position = Vector2(10, 10)
+	field_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.add_child(field_chip)
+	return c
+
+
+func _build_right() -> Control:
+	var p := T.panel(12)
+	p.custom_minimum_size.x = 230
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	p.add_child(v)
+	v.add_child(T.label("THIS OVER", 13, T.MUTED))
+	over_row = HBoxContainer.new()
+	over_row.add_theme_constant_override("separation", 6)
+	v.add_child(over_row)
+	v.add_child(HSeparator.new())
+	v.add_child(T.label("PRESSURE", 13, T.MUTED))
+	pressure_bar = ProgressBar.new()
+	pressure_bar.max_value = 1.0
+	pressure_bar.show_percentage = false
+	pressure_bar.custom_minimum_size.y = 16
+	pressure_bar.add_theme_stylebox_override("background", T.box(T.PANEL_HI, 8))
+	pressure_bar.add_theme_stylebox_override("fill", T.box(T.GOLD, 8))
+	v.add_child(pressure_bar)
+	v.add_child(HSeparator.new())
+	comm_lbl = T.label("", 16, T.TEXT)
+	comm_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	comm_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(comm_lbl)
+	return p
+
+
+func _build_controls() -> Control:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 14)
+	# left: control dial
+	var dial := VBoxContainer.new()
+	dial.add_theme_constant_override("separation", 6)
+	dial.custom_minimum_size.x = 150
+	dial.add_child(T.label("CONTROL", 13, T.MUTED))
+	for k in [["full", "Every ball"], ["stance", "Stance"], ["sim", "Sim"]]:
+		var b := Button.new()
+		b.text = k[1]
+		b.custom_minimum_size = Vector2(150, 48)
+		b.pressed.connect(_set_mode.bind(k[0]))
+		_dial_btns[k[0]] = b
+		dial.add_child(b)
+	h.add_child(dial)
+	h.add_child(VSeparator.new())
+	# centre: stack of state panels
+	var host := VBoxContainer.new()
+	host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(host)
+	hint_lbl = T.label("", 17, T.GOLD)
+	hint_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	host.add_child(hint_lbl)
+	stack.intent = _build_intent_box()
+	stack.plan = _build_plan_box()
+	stack.auto = _build_auto_box()
+	stack.list = VBoxContainer.new()
+	stack.msg = VBoxContainer.new()
+	for k in stack:
+		host.add_child(stack[k])
+		stack[k].visible = false
+	# right: coach hint toggle
+	tip_btn = Button.new()
+	tip_btn.toggle_mode = true
+	tip_btn.text = "Coach\nhint"
+	tip_btn.custom_minimum_size = Vector2(96, 96)
+	T.style_button(tip_btn, T.PANEL_HI)
+	tip_btn.toggled.connect(func(on: bool) -> void:
+		hint_on = on
+		_update_hint())
+	h.add_child(tip_btn)
+	return h
+
+
+func _build_intent_box() -> Control:
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 12)
+	for i in [1, 2, 3, 4, 6]:
+		var b := Button.new()
+		b.text = "%d\n%s" % [i, T.INTENT_NAME[i]]
+		b.custom_minimum_size = Vector2(110, 104)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_theme_font_size_override("font_size", 26)
+		T.style_button(b, T.INTENT_COL[i].darkened(0.55), T.TEXT, 20)
+		b.pressed.connect(func() -> void: _submit({"intent": i}))
+		_intent_btns[i] = b
+		hb.add_child(b)
+	return hb
+
+
+func _build_plan_box() -> Control:
+	var outer := HBoxContainer.new()
+	outer.add_theme_constant_override("separation", 12)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 8)
+	outer.add_child(v)
+	_delivery_box = HFlowContainer.new()
+	_delivery_box.add_theme_constant_override("h_separation", 8)
+	_delivery_box.add_theme_constant_override("v_separation", 8)
+	v.add_child(_delivery_box)
+	var row := HFlowContainer.new()
+	row.add_theme_constant_override("h_separation", 12)
+	row.add_theme_constant_override("v_separation", 8)
+	v.add_child(row)
+	for spec in [["l", T.LINE_NAME, _line_btns], ["m", T.MODE_NAME, _mode_btns]]:
+		var seg := HBoxContainer.new()
+		seg.add_theme_constant_override("separation", 4)
+		seg.add_child(T.label("LINE" if spec[0] == "l" else "PLAN", 12, T.MUTED))
+		for key in spec[1]:
+			var b := Button.new()
+			b.text = spec[1][key]
+			b.custom_minimum_size = Vector2(0, 52)
+			b.pressed.connect(_pick_plan.bind(spec[0], key))
+			spec[2][key] = b
+			seg.add_child(b)
+		row.add_child(seg)
+	_field_opt = OptionButton.new()
+	_field_opt.custom_minimum_size = Vector2(170, 52)
+	_field_opt.item_selected.connect(func(i: int) -> void:
+		my_plan.f = _field_opt.get_item_metadata(i)
+		field_chip.get_node("L").text = "Field: " + T.FIELD_NAME.get(my_plan.f, my_plan.f)
+		fv.set_field(my_plan.f))
+	row.add_child(_field_opt)
+	var go := Button.new()
+	go.text = "BOWL"
+	go.custom_minimum_size = Vector2(140, 56)
+	go.add_theme_font_size_override("font_size", 26)
+	T.style_button(go, Color("1f8f6b"))
+	go.custom_minimum_size = Vector2(150, 120)
+	go.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	go.pressed.connect(func() -> void: _submit({"plan": my_plan.duplicate()}))
+	outer.add_child(go)
+	return outer
+
+
+func _build_auto_box() -> Control:
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 10)
+	hb.add_child(T.label("STANCE", 13, T.MUTED))
+	for k in [["defend", "Defend"], ["balanced", "Balanced"], ["attack", "Attack"]]:
+		var b := Button.new()
+		b.text = k[1]
+		b.custom_minimum_size = Vector2(120, 64)
+		b.pressed.connect(_set_stance.bind(k[0]))
+		_stance_btns[k[0]] = b
+		hb.add_child(b)
+	var pb := Button.new()
+	pb.name = "PlayPause"
+	pb.custom_minimum_size = Vector2(190, 64)
+	pb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pb.add_theme_font_size_override("font_size", 24)
+	pb.pressed.connect(_toggle_play)
+	hb.add_child(pb)
+	return hb
+
+
+# ------------------------------------------------------------------ helpers
+
+func _nm(id: String) -> String:
+	if id == "":
+		return "-"
+	var n: String = e.player(id).name
+	var parts := n.split(" ")
+	return "%s. %s" % [parts[0].substr(0, 1), parts[parts.size() - 1]] if parts.size() > 1 else n
+
+
+func _overs(balls: int) -> String:
+	return "%d.%d" % [balls / 6, balls % 6]
+
+
+func _user_batting() -> bool:
+	return e.bat_team == user
+
+
+func _show(which: String) -> void:
+	for k in stack:
+		stack[k].visible = (k == which)
+
+
+func _set_mode(m: String) -> void:
+	mode = m
+	if m == "sim":
+		_pause_req = false
+	_waiting_release()
+	_refresh()
+
+
+func _waiting_release() -> void:
+	if _waiting in ["intent", "plan", "bowler"] and mode != "full":
+		input_ready.emit({"auto": true})
+	elif _waiting == "resume":
+		resume_pressed.emit()
+
+
+func _set_stance(s: String) -> void:
+	stance = s
+	ais[user].set_stance(s)
+	_refresh_dial()
+
+
+func _toggle_play() -> void:
+	if _waiting == "resume":
+		_pause_req = false
+		resume_pressed.emit()
+	else:
+		_pause_req = true
+	_refresh_dial()
+
+
+func _pick_plan(kind: String, key: String) -> void:
+	my_plan[kind] = key
+	_refresh_plan_buttons()
+
+
+func _submit(payload: Dictionary) -> void:
+	if _waiting in ["intent", "plan", "bowler"]:
+		input_ready.emit(payload)
+
+
+# ------------------------------------------------------------------ main loop
+
+func _drive() -> void:
+	if _busy:
+		return
+	_busy = true
+	var guard := 0
+	while not _quit and is_inside_tree():
+		if e.is_complete():
+			_show_result()
+			break
+		if e.status == "innings_ready" or e.status == "innings_break":
+			if e.status == "innings_break":
+				await _innings_break()
+				if _quit:
+					break
+			e.start_innings()
+			_refresh()
+			continue
+		if e.status == "need_bowler":
+			await _choose_bowler()
+			if _quit:
+				break
+			continue
+		var v: Dictionary = e.view()
+		var bowl_team: int = e.bowl_team()
+		var plan: Dictionary
+		var intent := 1
+		var manual := mode == "full"
+		if manual and bowl_team == user:
+			var pl = await _await_input("plan")
+			if _quit:
+				break
+			plan = pl.plan if pl.has("plan") else ais[user].choose_ball(v)
+			intent = ais[e.bat_team].choose_intent(v, plan.f)
+		elif manual and e.bat_team == user:
+			_plan_ai = ais[bowl_team].choose_ball(v)
+			fv.set_field(_plan_ai.f)
+			field_chip.get_node("L").text = "Field: " + T.FIELD_NAME.get(_plan_ai.f, _plan_ai.f)
+			plan = _plan_ai
+			var it = await _await_input("intent")
+			if _quit:
+				break
+			intent = it.intent if it.has("intent") else ais[user].choose_intent(v, plan.f)
+		else:
+			plan = ais[bowl_team].choose_ball(v)
+			intent = ais[e.bat_team].choose_intent(v, plan.f)
+		var ev: Dictionary = e.play_ball(plan.d, intent, plan.f, plan.l, plan.m)
+		assert(not ev.has("error"), str(ev))
+		Checkpoint.save(SAVE_PATH, _snapshot())
+		_refresh()
+		if mode == "sim":
+			guard += 1
+			if guard % 12 == 0:
+				await get_tree().process_frame
+			continue
+		await _present(ev)
+		if _quit:
+			break
+		if mode == "stance":
+			var why: String = Auto.interrupt_reason(ev, e)
+			if why != "" and why != "match_over" or _pause_req:
+				_pause_req = false
+				await _wait_resume(why)
+	_busy = false
+
+
+func _await_input(kind: String) -> Dictionary:
+	_waiting = kind
+	_prepare_input(kind)
+	var r = await input_ready
+	_waiting = ""
+	return r if r is Dictionary else {"auto": true}
+
+
+func _prepare_input(kind: String) -> void:
+	var v: Dictionary = e.view()
+	if kind == "intent":
+		_show("intent")
+		for i in _intent_btns:
+			_intent_btns[i].disabled = false
+	elif kind == "plan":
+		_build_plan_options()
+		_show("plan")
+	_update_hint(v)
+	_refresh_dial()
+
+
+func _wait_resume(reason: String) -> void:
+	_waiting = "resume"
+	hint_lbl.text = {"wicket": "Wicket - your call.", "over_end": "End of the over.", "powerplay_over": "Powerplay over.",
+		"milestone": "Milestone!", "tight_finish": "Tight finish - take control?"}.get(reason, "Paused.")
+	_show("auto")
+	_refresh_dial()
+	await resume_pressed
+	_waiting = ""
+	_refresh_dial()
+
+
+func _innings_break() -> void:
+	_waiting = "innings"
+	var s: Dictionary = e.innings_scores[0]
+	_show("msg")
+	_clear(stack.msg)
+	stack.msg.add_child(T.label("Innings break: %s %d/%d. Target %d." % [e.teams[s.bat_team].name, s.runs, s.wkts, e.target], 24, T.TEXT, true))
+	var b := Button.new()
+	b.text = "Start chase"
+	b.custom_minimum_size = Vector2(240, 64)
+	T.style_button(b, Color("1f8f6b"))
+	stack.msg.add_child(b)
+	if mode == "sim":
+		await get_tree().create_timer(1.2).timeout
+	else:
+		await b.pressed
+	_waiting = ""
+
+
+func _choose_bowler() -> void:
+	var bt: int = e.bowl_team()
+	var v: Dictionary = e.view()
+	if mode == "full" and bt == user:
+		_waiting = "bowler"
+		_show("list")
+		_clear(stack.list)
+		stack.list.add_child(T.label("Pick the bowler for the next over", 18, T.MUTED))
+		var rec: String = ais[user].choose_bowler(v, e.legal_bowlers())
+		var fl := HFlowContainer.new()
+		fl.add_theme_constant_override("h_separation", 8)
+		fl.add_theme_constant_override("v_separation", 8)
+		stack.list.add_child(fl)
+		for id in e.legal_bowlers():
+			var p: Dictionary = e.player(id)
+			var b := Button.new()
+			var st: Dictionary = v.bowler_stats.get(id, {"balls": 0, "runs": 0, "wkts": 0})
+			b.text = "%s%s\n%s  %s-%d-%d" % [_nm(id), "  ★" if (hint_on and id == rec) else "", p.bowling.style.capitalize(), _overs(int(st.balls)), st.runs, st.wkts]
+			b.custom_minimum_size = Vector2(190, 72)
+			T.style_button(b, T.PANEL_HI)
+			b.pressed.connect(func() -> void: _submit({"bowler": id}))
+			fl.add_child(b)
+		_update_hint(v)
+		var r = await input_ready
+		_waiting = ""
+		var chosen: String = r.bowler if (r is Dictionary and r.has("bowler")) else rec
+		e.set_bowler(chosen)
+	else:
+		e.set_bowler(ais[bt].choose_bowler(v, e.legal_bowlers()))
+	_refresh()
+
+
+# ------------------------------------------------------------------ presentation
+
+func _present(ev: Dictionary) -> void:
+	_banner(ev)
+	_comment(ev)
+	if ev.wicket != null:
+		Input.vibrate_handheld(60)
+	elif ev.boundary != "":
+		Input.vibrate_handheld(25)
+	fv.play(ev, 1.15 if mode == "full" else 0.65)
+	await fv.finished
+	if _quit:
+		return
+	if mode == "full":
+		await get_tree().create_timer(0.35).timeout
+	else:
+		await get_tree().create_timer(0.1).timeout
+
+
+func _banner(ev: Dictionary) -> void:
+	var txt := ""
+	var col := T.TEXT
+	if ev.wicket != null:
+		txt = "WICKET!"
+		col = T.DANGER
+	elif ev.boundary == "6":
+		txt = "SIX!"
+		col = T.INTENT_COL[6]
+	elif ev.boundary == "4":
+		txt = "FOUR!"
+		col = T.GOLD
+	elif ev.extra == "wide":
+		txt = "WIDE"
+		col = T.MUTED
+	elif ev.extra == "no_ball":
+		txt = "NO BALL"
+		col = T.DANGER
+	elif ev.bat_runs == 0:
+		txt = "DOT"
+		col = T.MUTED
+	else:
+		txt = str(ev.bat_runs) + (" RUN" if ev.bat_runs == 1 else " RUNS")
+		col = T.ACCENT
+	banner.text = txt
+	banner.add_theme_color_override("font_color", col)
+	banner.pivot_offset = banner.size * 0.5
+	banner.scale = Vector2(0.6, 0.6)
+	banner.modulate.a = 0.0
+	var tw := create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(banner, "scale", Vector2(1, 1), 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.45)
+	tw.tween_property(banner, "modulate:a", 1.0, 0.18).set_delay(0.45)
+	tw.chain().tween_interval(0.5)
+	tw.chain().tween_property(banner, "modulate:a", 0.0, 0.3)
+
+
+func _comment(ev: Dictionary) -> void:
+	var b := _nm(ev.bowler)
+	var s := _nm(ev.striker)
+	var d: String = {"yorker": "yorker", "good_length": "good-length ball", "full": "full ball", "short": "short ball",
+		"bouncer": "bouncer", "slower_ball": "slower ball", "stock": "stock ball", "topspinner": "top-spinner",
+		"googly": "googly", "flipper": "flipper", "slider": "slider", "arm_ball": "arm ball"}.get(ev.delivery, "ball")
+	var txt := ""
+	if ev.wicket != null:
+		var k: String = ev.wicket.kind.replace("_", " ")
+		txt = "OUT! %s, %s, off a %s from %s." % [s, k, d, b]
+	elif ev.extra == "wide":
+		txt = "%s strays wide. Extra run." % b
+	elif ev.extra == "no_ball":
+		txt = "No ball from %s. Free hit next." % b
+	elif ev.boundary == "6":
+		txt = "%s sends the %s from %s into the stands." % [s, d, b]
+	elif ev.boundary == "4":
+		txt = "%s finds the gap. Four off a %s." % [s, d]
+	elif ev.bat_runs == 0:
+		txt = "%s to %s, %s. No run." % [b, s, d]
+	else:
+		txt = "%s works the %s for %d." % [s, d, ev.bat_runs]
+	if ev.dropped_catch != "":
+		txt += " Dropped!"
+	comm_lbl.text = txt
+
+
+# ------------------------------------------------------------------ refresh
+
+func _refresh() -> void:
+	if e == null or fv == null:
+		return
+	var v: Dictionary = e.view()
+	var team: String = e.teams[e.bat_team].name if e.innings >= 0 else ""
+	score_lbl.text = "%s %d/%d" % [team.to_upper().substr(0, 3), v.runs, v.wkts] if e.innings >= 0 else ""
+	var crr: float = float(v.runs) * 6.0 / maxf(1.0, float(v.legal_balls))
+	detail_lbl.text = "%s ov   RR %.2f" % [_overs(int(v.legal_balls)), crr] if e.innings >= 0 else ""
+	if e.innings == 1 and e.status != "complete":
+		chase_lbl.text = "Need %d off %d  (RRR %.1f)" % [maxi(0, e.target - e.runs), v.balls_left, v.required_rate]
+	elif e.innings == 0:
+		chase_lbl.text = "1st innings"
+	else:
+		chase_lbl.text = ""
+	var ph: String = v.phase
+	var col: Color = {"powerplay": T.ACCENT, "middle": T.INTENT_COL[1], "death": T.DANGER}.get(ph, T.MUTED)
+	phase_chip.add_theme_stylebox_override("panel", T.box(col.darkened(0.55), 99, col, 1, 8))
+	phase_chip.get_node("L").text = ph.to_upper()
+	phase_chip.get_node("L").add_theme_color_override("font_color", col.lightened(0.35))
+	if v.striker != "":
+		var bs: Dictionary = e.batter_state.get(v.striker, {"runs": 0, "balls": 0})
+		var ns: Dictionary = e.batter_state.get(v.non_striker, {"runs": 0, "balls": 0})
+		bat_lbl.text = "%s*  %d (%d)\n%s  %d (%d)" % [_nm(v.striker), bs.runs, bs.balls, _nm(v.non_striker), ns.runs, ns.balls]
+	if v.bowler != "":
+		var st: Dictionary = v.bowler_stats.get(v.bowler, {"balls": 0, "runs": 0, "wkts": 0})
+		bowl_lbl.text = "%s\n%s-%d-%d" % [_nm(v.bowler), _overs(int(st.balls)), st.runs, st.wkts]
+		var p: Dictionary = e.player(v.bowler)
+		bowl_sub.text = "%s · %s" % [p.bowling.style.capitalize(), ", ".join(p.bowling.repertoire.map(func(x): return T.DELIVERY_NAME.get(x, x)))]
+	else:
+		bowl_lbl.text = "-"
+		bowl_sub.text = ""
+	field_chip.visible = field_chip.get_node("L").text != "" and e.status == "in_play"
+	pressure_bar.value = float(v.pressure)
+	var yb: bool = e.innings >= 0 and e.bat_team == user
+	role_chip.get_node("L").text = "YOU BAT" if yb else "YOU BOWL"
+	var pr := 0
+	var pb := 0
+	for i in range(e.events.size() - 1, -1, -1):
+		var pe: Dictionary = e.events[i]
+		if pe.innings != e.innings or pe.wicket != null:
+			break
+		pr += int(pe.total_runs)
+		pb += 1 if pe.legal else 0
+	part_lbl.text = "%d off %d" % [pr, pb]
+	_refresh_over_row()
+	_refresh_dial()
+
+
+func _refresh_over_row() -> void:
+	for c in over_row.get_children():
+		c.queue_free()
+	var evs: Array = []
+	if e.innings >= 0 and e.legal_balls >= 0:
+		var cur_over: int = e.over_index()
+		for ev in e.events:
+			if ev.innings == e.innings and ev.over == cur_over:
+				evs.append(ev)
+	for ev in evs:
+		var t := "W" if ev.wicket != null else (str(ev.total_runs) if ev.extra == "" else ("Wd" if ev.extra == "wide" else "Nb"))
+		var col: Color = T.DANGER if ev.wicket != null else (T.GOLD if ev.boundary != "" else (T.MUTED if ev.total_runs == 0 else T.ACCENT))
+		var c := T.chip(t if t != "0" else "•", col, 16)
+		over_row.add_child(c)
+
+
+func _refresh_dial() -> void:
+	for k in _dial_btns:
+		T.style_button(_dial_btns[k], T.ACCENT.darkened(0.3) if k == mode else T.PANEL_HI)
+	for k in _stance_btns:
+		T.style_button(_stance_btns[k], T.GOLD.darkened(0.45) if k == stance else T.PANEL_HI)
+	var pp: Button = stack.auto.get_node_or_null("PlayPause")
+	if pp:
+		if mode == "sim":
+			pp.text = "Simulating…"
+			pp.disabled = true
+		else:
+			pp.disabled = false
+			if _waiting == "resume":
+				pp.text = "Play on ▶"
+				T.style_button(pp, Color("1f8f6b"))
+			else:
+				pp.text = "Pause ❚❚"
+				T.style_button(pp, T.PANEL_HI)
+	if mode == "full" and _waiting == "":
+		pass
+	if mode != "full" and _waiting == "" and e.status != "complete":
+		_show("auto")
+		hint_lbl.text = "Stance: %s. Play continues until a wicket, over end, milestone or tight finish." % stance if mode == "stance" else "Simulating the match…"
+	T.style_button(tip_btn, T.GOLD.darkened(0.5) if hint_on else T.PANEL_HI)
+	tip_btn.set_pressed_no_signal(hint_on)
+
+
+func _build_plan_options() -> void:
+	var v: Dictionary = e.view()
+	for c in _delivery_box.get_children():
+		c.queue_free()
+	var legal: Array = e.legal_deliveries(e.bowler)
+	if not (my_plan.d in legal):
+		my_plan.d = legal[0]
+	for d in legal:
+		var b := Button.new()
+		b.text = T.DELIVERY_NAME.get(d, d)
+		b.custom_minimum_size = Vector2(0, 52)
+		b.pressed.connect(_pick_plan.bind("d", d))
+		b.set_meta("d", d)
+		_delivery_box.add_child(b)
+	_field_opt.clear()
+	var fields: Array = e.legal_field_presets()
+	if not (my_plan.f in fields):
+		my_plan.f = "balanced" if "balanced" in fields else fields[0]
+	for f in fields:
+		_field_opt.add_item(T.FIELD_NAME.get(f, f))
+		_field_opt.set_item_metadata(_field_opt.item_count - 1, f)
+		if f == my_plan.f:
+			_field_opt.select(_field_opt.item_count - 1)
+	fv.set_field(my_plan.f)
+	field_chip.get_node("L").text = "Field: " + T.FIELD_NAME.get(my_plan.f, my_plan.f)
+	_refresh_plan_buttons()
+
+
+func _refresh_plan_buttons() -> void:
+	for b in _delivery_box.get_children():
+		T.style_button(b, T.ACCENT.darkened(0.3) if b.get_meta("d") == my_plan.d else T.PANEL_HI, T.TEXT, 12)
+	for k in _line_btns:
+		T.style_button(_line_btns[k], T.ACCENT.darkened(0.3) if k == my_plan.l else T.PANEL_HI, T.TEXT, 12)
+	for k in _mode_btns:
+		T.style_button(_mode_btns[k], T.ACCENT.darkened(0.3) if k == my_plan.m else T.PANEL_HI, T.TEXT, 12)
+	_update_hint()
+
+
+func _update_hint(v := {}) -> void:
+	for i in _intent_btns:
+		T.style_button(_intent_btns[i], T.INTENT_COL[i].darkened(0.55), T.TEXT, 20)
+	if not hint_on or e == null or e.status != "in_play" and _waiting == "":
+		hint_lbl.text = hint_lbl.text if _waiting == "resume" or mode != "full" else ""
+		return
+	var vv: Dictionary = v if not v.is_empty() else e.view()
+	var line := ""
+	if vv.innings == 1:
+		line = "Need %d off %d balls (%.1f an over), %d wickets in hand. " % [maxi(0, e.target - e.runs), vv.balls_left, vv.required_rate, 10 - vv.wkts]
+	else:
+		line = "%s overs, %d down. " % [vv.phase.capitalize(), vv.wkts]
+	if _waiting == "intent":
+		var rec: int = hint_ai.recommend_intent(vv, _plan_ai.f if not _plan_ai.is_empty() else "balanced")
+		T.style_button(_intent_btns[rec], T.INTENT_COL[rec].darkened(0.1), Color.BLACK, 20)
+		hint_lbl.text = line + "Coach leans towards %d against this field." % rec
+	elif _waiting == "plan":
+		var p: Dictionary = hint_ai.choose_ball(vv)
+		hint_lbl.text = line + "Coach suggests: %s, %s line, %s, %s field." % [T.DELIVERY_NAME.get(p.d, p.d), T.LINE_NAME[p.l].to_lower(), T.MODE_NAME[p.m].to_lower(), T.FIELD_NAME.get(p.f, p.f).to_lower()]
+	else:
+		hint_lbl.text = line
+
+
+func _clear(n: Node) -> void:
+	for c in n.get_children():
+		c.queue_free()
+
+
+# ------------------------------------------------------------------ persistence
+
+func _snapshot() -> Dictionary:
+	var s: Dictionary = e.to_dict()
+	s["ui_meta"] = {"user": user, "difficulty": difficulty, "mode": mode, "stance": stance}
+	return s
+
+
+# ------------------------------------------------------------------ result / scorecard
+
+func _show_result() -> void:
+	Checkpoint.delete(SAVE_PATH)
+	_refresh()
+	var r: Dictionary = e.result
+	var txt := ""
+	if r.winner == -1:
+		txt = "Match tied"
+	else:
+		var wn: String = e.teams[r.winner].name
+		txt = "%s won by %d %s" % [wn, r.margin, "runs" if r.kind == "runs" else ("wicket" if r.margin == 1 else "wickets")]
+	var you_won: bool = r.winner == user
+	_clear(stack.msg)
+	_show("msg")
+	var title := T.label("YOU WON!" if you_won else ("TIED" if r.winner == -1 else "DEFEAT"), 40, T.ACCENT if you_won else T.DANGER, true)
+	stack.msg.add_child(title)
+	stack.msg.add_child(T.label(txt, 24, T.TEXT))
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 10)
+	stack.msg.add_child(hb)
+	for spec in [["Scorecard", _show_scorecard], ["Rematch", func() -> void: rematch_requested.emit()], ["Menu", func() -> void: exit_requested.emit()]]:
+		var b := Button.new()
+		b.text = spec[0]
+		b.custom_minimum_size = Vector2(170, 60)
+		T.style_button(b, T.PANEL_HI if spec[0] != "Rematch" else Color("1f8f6b"))
+		b.pressed.connect(spec[1])
+		hb.add_child(b)
+	banner.text = "YOU WON!" if you_won else ("TIED" if r.winner == -1 else "DEFEAT")
+	banner.add_theme_color_override("font_color", T.ACCENT if you_won else T.DANGER)
+	banner.modulate.a = 1.0
+	banner.scale = Vector2.ONE
+	hint_lbl.text = ""
+	var fade := create_tween()
+	fade.tween_interval(2.2)
+	fade.tween_property(banner, "modulate:a", 0.0, 0.6)
+
+
+func _show_scorecard() -> void:
+	if _overlay:
+		_overlay.queue_free()
+	_overlay = Control.new()
+	_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_overlay)
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.7)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_overlay.add_child(dim)
+	var m := MarginContainer.new()
+	m.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for s in ["left", "right", "top", "bottom"]:
+		m.add_theme_constant_override("margin_" + s, 40)
+	_overlay.add_child(m)
+	var p := T.panel(16)
+	m.add_child(p)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	p.add_child(v)
+	var tabs := TabContainer.new()
+	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(tabs)
+	for inn in range(e.innings_scores.size() + (1 if e.status == "in_play" or e.status == "need_bowler" else 0)):
+		var sc: Dictionary = Scorecard.build(e.events, inn)
+		var bt: int = e.innings_scores[inn].bat_team if inn < e.innings_scores.size() else e.bat_team
+		var page := ScrollContainer.new()
+		page.name = "%s %d/%d" % [e.teams[bt].name, sc.total, sc.wkts]
+		var col := VBoxContainer.new()
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		page.add_child(col)
+		for id in sc.order:
+			var b: Dictionary = sc.batters[id]
+			var how: String = "not out" if b.out == "" else b.out.replace("_", " ")
+			col.add_child(T.label("%-18s %-12s %3d (%d)  4s %d  6s %d" % [_nm(id), how, b.runs, b.balls, b.fours, b.sixes], 17))
+		col.add_child(HSeparator.new())
+		col.add_child(T.label("Extras %d   Total %d/%d (%s ov)" % [sc.extras_total, sc.total, sc.wkts, _overs(sc.legal_balls)], 17, T.GOLD))
+		col.add_child(HSeparator.new())
+		for id in sc.bowlers:
+			var w: Dictionary = sc.bowlers[id]
+			col.add_child(T.label("%-18s %s-%d-%d" % [_nm(id), _overs(w.balls), w.runs, w.wkts], 17, T.MUTED))
+		tabs.add_child(page)
+	var close := Button.new()
+	close.text = "Close"
+	close.custom_minimum_size = Vector2(0, 60)
+	T.style_button(close, T.PANEL_HI)
+	close.pressed.connect(func() -> void: _overlay.queue_free())
+	v.add_child(close)
