@@ -21,6 +21,9 @@ var ev: Dictionary = {}
 var t := 1.0                 # animation progress 0..1
 var _tween: Tween
 var _flash := 0.0            # wicket flash
+var people: Dictionary = {}
+var _crowd: Array = []
+var _crowd_for := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -64,9 +67,9 @@ func _set_t(v: float) -> void:
 
 
 func _geo() -> Dictionary:
-	var c: Vector2 = size * 0.5
-	var ry: float = size.y * 0.47
-	var rx: float = minf(size.x * 0.48, ry * 1.5)
+	var c: Vector2 = size * 0.5 + Vector2(0, size.y * 0.01)
+	var ry: float = size.y * 0.43
+	var rx: float = minf(size.x * 0.40, ry * 1.5)
 	return {"c": c, "rx": rx, "ry": ry}
 
 
@@ -75,40 +78,91 @@ func _pt(g: Dictionary, ang_deg: float, rad: float) -> Vector2:
 	return g.c + Vector2(sin(a) * g.rx * rad, -cos(a) * g.ry * rad)
 
 
+## Display-only identity of who stands where: {fielders:[initials], keeper, bowler, striker, non}.
+## The preset decides the positions; the engine decides everything else.
+func set_people(d: Dictionary) -> void:
+	people = d
+	queue_redraw()
+
+
+func _crowd_build(g: Dictionary) -> void:
+	_crowd.clear()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var cols := [Color("c9d3dc"), Color("e8a91f"), Color("5aa0e6"), Color("d8685f"), Color("8fa3b3"), Color("f4f6f8")]
+	for i in 1500:
+		var a := rng.randf() * TAU
+		var k := rng.randf_range(1.12, 1.42)
+		var pt: Vector2 = g.c + Vector2(cos(a) * g.rx * k, sin(a) * g.ry * k)
+		if Rect2(Vector2.ZERO, size).has_point(pt):
+			_crowd.append([pt, cols[rng.randi() % cols.size()], rng.randf_range(0.18, 0.5)])
+	_crowd_for = size
+
+
 func _draw() -> void:
 	var g := _geo()
 	var c: Vector2 = g.c
-	draw_rect(Rect2(Vector2.ZERO, size), Color("0d1a2c"))
-	# grass: concentric stripes
-	for i in range(8, 0, -1):
-		var f := float(i) / 8.0
+	if _crowd_for != size:
+		_crowd_build(g)
+	draw_rect(Rect2(Vector2.ZERO, size), Color("0a121b"))
+	# stands: tiers fading outward, then the crowd
+	for i in range(5, 0, -1):
+		var k := 1.08 + 0.12 * i
+		_ellipse(c, g.rx * k, g.ry * k, Color("101c28").lerp(Color("1b2a38"), float(i) / 5.0))
+	for d in _crowd:
+		draw_rect(Rect2(d[0], Vector2(3, 4)), Color(d[1].r, d[1].g, d[1].b, d[2]))
+	# floodlight glow in the corners
+	for corner in [Vector2(0.04, 0.05), Vector2(0.96, 0.05)]:
+		var lp: Vector2 = size * corner
+		for r in [60.0, 38.0, 20.0]:
+			draw_circle(lp, r, Color(1, 0.95, 0.8, 0.06))
+		draw_circle(lp, 6, Color(1, 0.97, 0.85, 0.95))
+	# advertising board and rope
+	_ellipse(c, g.rx * 1.07, g.ry * 1.07, Color("0f2a44"))
+	_ellipse_line(c, g.rx * 1.07, g.ry * 1.07, T.GOLD, 2.0)
+	# grass: mown stripes
+	for i in range(12, 0, -1):
+		var f := float(i) / 12.0
 		_ellipse(c, g.rx * f, g.ry * f, T.GRASS_A if i % 2 == 0 else T.GRASS_B)
-	# rope + 30-yard circle
-	_ellipse_line(c, g.rx, g.ry, Color(1, 1, 1, 0.85), 3.0)
-	_ellipse_line(c, g.rx * 0.5, g.ry * 0.5, Color(1, 1, 1, 0.22), 2.0)
+	_ellipse_line(c, g.rx, g.ry, Color(1, 1, 1, 0.9), 3.0)
+	_ellipse_line(c, g.rx * 0.5, g.ry * 0.5, Color(1, 1, 1, 0.25), 2.0)
 	# pitch
 	var pw: float = g.rx * 0.07
 	var ph: float = g.ry * 0.42
 	draw_rect(Rect2(c.x - pw, c.y - ph, pw * 2, ph * 2), T.PITCH)
+	draw_rect(Rect2(c.x - pw, c.y - ph, pw * 2, ph * 2), Color(0, 0, 0, 0.18), false, 2.0)
 	draw_line(Vector2(c.x - pw * 1.6, c.y - ph * 0.78), Vector2(c.x + pw * 1.6, c.y - ph * 0.78), Color(1, 1, 1, 0.8), 2)
 	draw_line(Vector2(c.x - pw * 1.6, c.y + ph * 0.78), Vector2(c.x + pw * 1.6, c.y + ph * 0.78), Color(1, 1, 1, 0.8), 2)
 	for e in [-ph, ph]:
 		for dx in [-4.0, 0.0, 4.0]:
 			draw_line(Vector2(c.x + dx, c.y + e - 6), Vector2(c.x + dx, c.y + e + 6), Color("f4ecd6"), 2)
-	# fielders
+	# people
+	var tr: float = clampf(size.y * 0.033, 11.0, 17.0)
 	var spots: Array = FIELDS[field_id]
-	for s in spots:
-		var p := _pt(g, float(s[0]), float(s[1]))
-		draw_circle(p + Vector2(1, 3), 10, Color(0, 0, 0, 0.3))
-		draw_circle(p, 10, Color("f2f6ff"))
-		draw_circle(p, 10, T.INTENT_COL[1], false, 2.5)
-	draw_circle(c + Vector2(0, ph + 14), 8, Color("f2f6ff"))   # keeper
-	draw_circle(c + Vector2(0, ph + 14), 8, T.GOLD, false, 2.0)
-	draw_circle(c + Vector2(0, -ph - 6), 8, T.ACCENT)           # bowler end
-	draw_circle(c + Vector2(0, ph - 6), 9, T.GOLD)              # batter
+	var names: Array = people.get("fielders", [])
+	for i in spots.size():
+		var lab: String = names[i] if i < names.size() else ""
+		_token(_pt(g, float(spots[i][0]), float(spots[i][1])), Color("e8a91f"), lab, tr, Color("2a1d00"))
+	_token(c + Vector2(0, ph + tr + 4), Color("f2f6ff"), "WK", tr, Color("10202e"), T.GOLD)
+	_token(c + Vector2(0, -ph - tr + 4), Color("e8a91f"), str(people.get("bowler", "")), tr, Color("2a1d00"), T.ACCENT)
+	var sp := c + Vector2(0, ph - tr * 0.2)
+	_token(c + Vector2(0, -ph + tr * 1.6), Color("2f6fd6"), str(people.get("non", "")), tr * 0.85, Color.WHITE)
+	_token(sp, Color("2f6fd6"), str(people.get("striker", "")), tr, Color.WHITE, Color.WHITE)
+	draw_colored_polygon(PackedVector2Array([sp + Vector2(tr + 3, -5), sp + Vector2(tr + 3, 5), sp + Vector2(tr + 12, 0)]), Color("5aa0ff"))
 	if ev.is_empty():
 		return
 	_draw_ball(g, c, ph)
+
+
+func _token(p: Vector2, col: Color, label: String, r: float, txt: Color, ring := Color(0, 0, 0, 0.55)) -> void:
+	draw_circle(p + Vector2(1, 3), r, Color(0, 0, 0, 0.35))
+	draw_circle(p, r, col)
+	draw_arc(p, r, 0, TAU, 24, ring, 2.0, true)
+	if label != "":
+		var f := ThemeDB.fallback_font
+		var fs := int(r * 0.95)
+		var w := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		draw_string(f, p + Vector2(-w * 0.5, fs * 0.36), label, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, txt)
 
 
 func _draw_ball(g: Dictionary, c: Vector2, ph: float) -> void:

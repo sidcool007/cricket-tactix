@@ -8,6 +8,8 @@
 - Control dial: Every ball, Stance (attack/balanced/defend, pauses on wicket, over end, milestones, tight finish), Sim.
 
 ## Layout
+M5c (spec alignment): stadium-style ground with stands, board and crowd; fielders, keeper, bowler and batters drawn as initial tokens (who stands where is a display mapping; the preset decides positions, the engine decides outcomes). Batter/bowler info and over/commentary are overlay panels in the field's corners, the control dial sits in the top bar.
+
 Landscape base 1280x720, canvas_items stretch, expand aspect. Top bar (score, role, phase, scorecard), left panel (batters, bowler, partnership), centre ground, right panel (this over, pressure, commentary), bottom action bar.
 
 ## Code

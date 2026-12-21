@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — M5c: broadcast field and HUD (per UI/UX spec)
+
+- Ground redrawn with stands, crowd, advertising ring, floodlights, mown stripes; player tokens with initials (fielders, WK, bowler, striker, non-striker).
+- Match HUD: two-line scoreboard (score, overs, CRR, target/need/RRR), dial in the top bar, batter/bowler and over/commentary as corner overlays so the field dominates.
+- Verified: ui_smoke OK; screenshots at 1280x720 and 2400x1080. Not verified: device, touch, performance.
+
 ## Unreleased — M5b: UI aligned to the UI/UX final spec
 
 - Spec palette in `ui/theme.gd` (one token set); batting intents now show the spec descriptors (Rotate Strike, Push for Two, Find the Gap, Find the Boundary, Attack the Boundary) under a large number. Still exactly 1, 2, 3, 4, 6.

@@ -106,9 +106,7 @@ func _build() -> void:
 	mid.add_theme_constant_override("separation", 10)
 	mid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(mid)
-	mid.add_child(_build_left())
 	mid.add_child(_build_field())
-	mid.add_child(_build_right())
 	var cp := T.panel(10)
 	root.add_child(cp)
 	cp.add_child(_build_controls())
@@ -117,7 +115,7 @@ func _build() -> void:
 func _build_top() -> Control:
 	var p := T.panel(10)
 	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 22)
+	h.add_theme_constant_override("separation", 16)
 	p.add_child(h)
 	var back := Button.new()
 	back.text = "II"
@@ -127,23 +125,34 @@ func _build_top() -> Control:
 	back.add_theme_font_size_override("font_size", 22)
 	back.pressed.connect(_show_pause)
 	h.add_child(back)
-	score_lbl = T.label("", 40, T.TEXT, true)
-	h.add_child(score_lbl)
-	detail_lbl = T.label("", 20, T.MUTED)
+	var sv := VBoxContainer.new()
+	sv.add_theme_constant_override("separation", -2)
+	var l1 := HBoxContainer.new()
+	l1.add_theme_constant_override("separation", 16)
+	score_lbl = T.label("", 38, T.TEXT, true)
+	l1.add_child(score_lbl)
+	detail_lbl = T.label("", 19, T.MUTED)
 	detail_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(detail_lbl)
+	l1.add_child(detail_lbl)
+	sv.add_child(l1)
+	chase_lbl = T.label("", 18, T.GOLD, true)
+	sv.add_child(chase_lbl)
+	h.add_child(sv)
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(sp)
-	chase_lbl = T.label("", 22, T.GOLD, true)
-	chase_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(chase_lbl)
+	var dial := HBoxContainer.new()
+	dial.add_theme_constant_override("separation", 6)
+	for k in [["full", "Every ball"], ["stance", "Stance"], ["sim", "Sim"]]:
+		var db := Button.new()
+		db.text = k[1]
+		db.custom_minimum_size = Vector2(112, 52)
+		db.pressed.connect(_set_mode.bind(k[0]))
+		_dial_btns[k[0]] = db
+		dial.add_child(db)
+	h.add_child(dial)
 	role_chip = T.chip("YOU BAT", T.GOLD)
-	role_chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(role_chip)
 	phase_chip = T.chip("POWERPLAY", T.ACCENT)
-	phase_chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	h.add_child(phase_chip)
 	var sc := Button.new()
 	sc.text = "Scorecard"
 	sc.custom_minimum_size = Vector2(130, 56)
@@ -154,8 +163,8 @@ func _build_top() -> Control:
 
 
 func _build_left() -> Control:
-	var p := T.panel(12)
-	p.custom_minimum_size.x = 250
+	var p := T.panel(10, Color(0.094, 0.137, 0.176, 0.88), 14)
+	p.custom_minimum_size.x = 232
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
 	p.add_child(v)
@@ -200,18 +209,35 @@ func _build_field() -> Control:
 			fv.skip())
 	c.add_child(tap)
 	field_chip = T.chip("", T.ACCENT, 15)
-	field_chip.position = Vector2(10, 10)
 	field_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	c.add_child(field_chip)
+	var lp := _build_left()
+	lp.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	lp.position = Vector2(8, 8)
+	c.add_child(lp)
+	var rp := _build_right()
+	rp.anchor_left = 1.0
+	rp.anchor_right = 1.0
+	rp.offset_left = -240.0
+	rp.offset_right = -8.0
+	rp.offset_top = 8.0
+	c.add_child(rp)
 	return c
 
 
 func _build_right() -> Control:
-	var p := T.panel(12)
-	p.custom_minimum_size.x = 230
+	var p := T.panel(10, Color(0.094, 0.137, 0.176, 0.88), 14)
+	p.custom_minimum_size.x = 232
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
+	v.add_theme_constant_override("separation", 6)
 	p.add_child(v)
+	var chips := HFlowContainer.new()
+	chips.add_theme_constant_override("h_separation", 6)
+	chips.add_theme_constant_override("v_separation", 4)
+	chips.add_child(role_chip)
+	chips.add_child(phase_chip)
+	chips.add_child(field_chip)
+	v.add_child(chips)
 	v.add_child(T.label("THIS OVER", 13, T.MUTED))
 	over_row = HBoxContainer.new()
 	over_row.add_theme_constant_override("separation", 6)
@@ -226,9 +252,9 @@ func _build_right() -> Control:
 	pressure_bar.add_theme_stylebox_override("fill", T.box(T.GOLD, 8))
 	v.add_child(pressure_bar)
 	v.add_child(HSeparator.new())
-	comm_lbl = T.label("", 16, T.TEXT)
+	comm_lbl = T.label("", 15, T.TEXT)
 	comm_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	comm_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	comm_lbl.custom_minimum_size.x = 210
 	v.add_child(comm_lbl)
 	return p
 
@@ -236,20 +262,6 @@ func _build_right() -> Control:
 func _build_controls() -> Control:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 14)
-	# left: control dial
-	var dial := VBoxContainer.new()
-	dial.add_theme_constant_override("separation", 6)
-	dial.custom_minimum_size.x = 150
-	dial.add_child(T.label("CONTROL", 13, T.MUTED))
-	for k in [["full", "Every ball"], ["stance", "Stance"], ["sim", "Sim"]]:
-		var b := Button.new()
-		b.text = k[1]
-		b.custom_minimum_size = Vector2(150, 48)
-		b.pressed.connect(_set_mode.bind(k[0]))
-		_dial_btns[k[0]] = b
-		dial.add_child(b)
-	h.add_child(dial)
-	h.add_child(VSeparator.new())
 	# centre: stack of state panels
 	var host := VBoxContainer.new()
 	host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -389,6 +401,13 @@ func _nm(id: String) -> String:
 	var n: String = e.player(id).name
 	var parts := n.split(" ")
 	return "%s. %s" % [parts[0].substr(0, 1), parts[parts.size() - 1]] if parts.size() > 1 else n
+
+
+func _ini(id: String) -> String:
+	if id == "":
+		return ""
+	var parts: PackedStringArray = String(e.player(id).name).split(" ")
+	return (parts[0].substr(0, 1) + parts[parts.size() - 1].substr(0, 1)).to_upper() if parts.size() > 1 else parts[0].substr(0, 2).to_upper()
 
 
 func _overs(balls: int) -> String:
@@ -713,6 +732,16 @@ func _refresh() -> void:
 	else:
 		bowl_lbl.text = "-"
 		bowl_sub.text = ""
+	var fl: Array = []
+	var kp := ""
+	for id in v.xi_bowl:
+		if id == v.bowler:
+			continue
+		if e.player(id).keeper and kp == "":
+			kp = id
+			continue
+		fl.append(_ini(id))
+	fv.set_people({"fielders": fl, "keeper": _ini(kp), "bowler": _ini(v.bowler), "striker": _ini(v.striker), "non": _ini(v.non_striker)})
 	field_chip.visible = field_chip.get_node("L").text != "" and e.status == "in_play"
 	pressure_bar.value = float(v.pressure)
 	var yb: bool = e.innings >= 0 and e.bat_team == user
@@ -860,6 +889,11 @@ func _show_result() -> void:
 	var title := T.label("YOU WON!" if you_won else ("TIED" if r.winner == -1 else "DEFEAT"), 40, T.ACCENT if you_won else T.DANGER, true)
 	stack.msg.add_child(title)
 	stack.msg.add_child(T.label(txt, 24, T.TEXT))
+	var hl := _highlights()
+	if hl != "":
+		var hlb := T.label(hl, 16, T.MUTED)
+		hlb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		stack.msg.add_child(hlb)
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 10)
 	stack.msg.add_child(hb)
@@ -878,6 +912,24 @@ func _show_result() -> void:
 	var fade := create_tween()
 	fade.tween_interval(2.2)
 	fade.tween_property(banner, "modulate:a", 0.0, 0.6)
+
+
+func _highlights() -> String:
+	var best_bat := {"id": "", "runs": -1, "balls": 0}
+	var best_bowl := {"id": "", "w": -1, "r": 0}
+	for inn in range(e.innings_played() if e.has_method("innings_played") else 2):
+		var sc: Dictionary = Scorecard.build(e.events, inn)
+		for id in sc.batters:
+			var b: Dictionary = sc.batters[id]
+			if b.runs > best_bat.runs:
+				best_bat = {"id": id, "runs": b.runs, "balls": b.balls}
+		for id in sc.bowlers:
+			var w: Dictionary = sc.bowlers[id]
+			if w.wkts > best_bowl.w or (w.wkts == best_bowl.w and w.runs < best_bowl.r):
+				best_bowl = {"id": id, "w": w.wkts, "r": w.runs}
+	if best_bat.id == "":
+		return ""
+	return "Top batter: %s %d (%d)\nTop bowler: %s %d/%d" % [_nm(best_bat.id), best_bat.runs, best_bat.balls, _nm(best_bowl.id), best_bowl.w, best_bowl.r]
 
 
 func _open_overlay(margin := 40, dismiss := true) -> VBoxContainer:

@@ -5,6 +5,7 @@ const T = preload("res://ui/theme.gd")
 const Data = preload("res://engine/core/data.gd")
 const Engine_ = preload("res://engine/match/match_engine.gd")
 const MatchUI = preload("res://ui/match_ui.gd")
+const XIScreen = preload("res://ui/xi_screen.gd")
 const Checkpoint = preload("res://engine/persistence/checkpoint.gd")
 
 const DIFFS := [["easy", "Rookie"], ["normal", "Pro"], ["hard", "Legend"]]
@@ -15,6 +16,7 @@ var sel_team := "ind"
 var sel_opp := "aus"
 var sel_diff := "normal"
 var sel_pitch := "balanced"
+var user_xi: Array = []     # chosen batting order for the player's team; empty = default XI
 var _seed := 0
 var _screen: Control
 var _match_ui
@@ -78,16 +80,46 @@ func _menu() -> void:
 	play.custom_minimum_size = Vector2(280, 76)
 	play.add_theme_font_size_override("font_size", 32)
 	T.style_button(play, Color("1f8f6b"), T.TEXT, 22)
-	play.pressed.connect(_toss)
+	play.pressed.connect(_xi)
 	hb.add_child(play)
-	v.add_child(_pick_row("YOUR TEAM", sel_team, func(id: String) -> void: sel_team = id; if sel_opp == id: sel_opp = _other(id); _menu()))
-	v.add_child(_pick_row("OPPONENT", sel_opp, func(id: String) -> void: sel_opp = id; if sel_team == id: sel_team = _other(id); _menu()))
+	v.add_child(_format_row())
+	v.add_child(_pick_row("YOUR TEAM", sel_team, func(id: String) -> void: sel_team = id; user_xi = []; if sel_opp == id: sel_opp = _other(id); _menu()))
+	v.add_child(_pick_row("OPPONENT", sel_opp, func(id: String) -> void: sel_opp = id; if sel_team == id: sel_team = _other(id); user_xi = []; _menu()))
 	var opts := HBoxContainer.new()
 	opts.add_theme_constant_override("separation", 40)
 	v.add_child(opts)
 	opts.add_child(_seg("DIFFICULTY", DIFFS, sel_diff, func(k: String) -> void: sel_diff = k; _menu()))
 	opts.add_child(_seg("PITCH", PITCHES, sel_pitch, func(k: String) -> void: sel_pitch = k; _menu()))
 	_swap(root)
+
+
+func _format_row() -> Control:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	v.add_child(T.label("FORMAT", 13, T.MUTED))
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	v.add_child(h)
+	for f in [["T20", "20 overs a side", true], ["ODI", "Coming later", false], ["Test", "Coming later", false]]:
+		var b := Button.new()
+		b.text = "%s\n%s" % [f[0], f[1]]
+		b.custom_minimum_size = Vector2(190, 64)
+		b.disabled = not f[2]
+		T.style_button(b, T.GOLD.darkened(0.45) if f[2] else T.PANEL, T.TEXT, 14)
+		h.add_child(b)
+	return v
+
+
+func _xi() -> void:
+	var scr := Control.new()
+	scr.set_script(XIScreen)
+	var t: Dictionary = nations[sel_team].duplicate(true)
+	if not user_xi.is_empty():
+		t.xi = user_xi.duplicate()
+	scr.setup(t)
+	scr.back.connect(_menu)
+	scr.confirmed.connect(func(x: Array) -> void: user_xi = x; _toss())
+	_swap(scr)
 
 
 func _other(id: String) -> String:
@@ -139,7 +171,10 @@ func _seg(title: String, items: Array, current: String, cb: Callable) -> Control
 
 func _new_engine():
 	_seed += 1
-	return Engine_.new(Data.rules(), Data.model(), nations[sel_team], nations[sel_opp], _seed, Data.conditions(sel_pitch))
+	var mine: Dictionary = nations[sel_team].duplicate(true)
+	if not user_xi.is_empty():
+		mine.xi = user_xi.duplicate()
+	return Engine_.new(Data.rules(), Data.model(), mine, nations[sel_opp], _seed, Data.conditions(sel_pitch))
 
 
 func _toss() -> void:
