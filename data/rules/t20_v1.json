@@ -1,0 +1,26 @@
+{
+  "rules_id": "t20_v1",
+  "schema_version": 1,
+  "format": "T20",
+  "innings_per_side": 1,
+  "overs": 20,
+  "balls_per_over": 6,
+  "max_wickets": 10,
+  "max_overs_per_bowler": 4,
+  "consecutive_overs_allowed": false,
+  "powerplay_overs": 6,
+  "death_start_over": 15,
+  "wide_runs": 1,
+  "no_ball_runs": 1,
+  "free_hit_after_no_ball": true,
+  "tie_break": "none_m1",
+  "field_presets": {
+    "attacking":           {"allowed_phases": ["powerplay", "middle", "death"]},
+    "balanced":            {"allowed_phases": ["powerplay", "middle", "death"]},
+    "defensive":           {"allowed_phases": ["powerplay", "middle", "death"]},
+    "powerplay":           {"allowed_phases": ["powerplay"]},
+    "death_overs":         {"allowed_phases": ["death"]},
+    "spin_attack":         {"allowed_phases": ["middle", "death"], "bowler_style": "spin"},
+    "boundary_protection": {"allowed_phases": ["middle", "death"]}
+  }
+}

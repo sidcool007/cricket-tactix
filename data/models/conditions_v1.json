@@ -1,0 +1,51 @@
+{
+ "schema_version": 1,
+ "note": "Pitch/weather presets, 0..1 scale (0.5 neutral). Placeholder values.",
+ "presets": {
+  "balanced": {
+   "swing": 0.5,
+   "seam": 0.5,
+   "turn": 0.5,
+   "bounce": 0.5,
+   "dew": 0.0,
+   "outfield": 0.5,
+   "boundary_size": 0.5
+  },
+  "flat_belter": {
+   "swing": 0.2,
+   "seam": 0.2,
+   "turn": 0.2,
+   "bounce": 0.6,
+   "dew": 0.0,
+   "outfield": 0.8,
+   "boundary_size": 0.3
+  },
+  "green_seamer": {
+   "swing": 0.7,
+   "seam": 0.8,
+   "turn": 0.2,
+   "bounce": 0.7,
+   "dew": 0.0,
+   "outfield": 0.5,
+   "boundary_size": 0.5
+  },
+  "dry_turner": {
+   "swing": 0.2,
+   "seam": 0.2,
+   "turn": 0.9,
+   "bounce": 0.4,
+   "dew": 0.0,
+   "outfield": 0.4,
+   "boundary_size": 0.5
+  },
+  "dewy_night": {
+   "swing": 0.3,
+   "seam": 0.3,
+   "turn": 0.3,
+   "bounce": 0.5,
+   "dew": 0.9,
+   "outfield": 0.6,
+   "boundary_size": 0.4
+  }
+ }
+}

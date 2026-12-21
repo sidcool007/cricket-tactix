@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "content_status": "STRUCTURE_ONLY",
+  "note": "Original placeholder names mirroring the structure of major T20 leagues. No real league or franchise names or marks until rights are cleared. Franchise rosters are a later content milestone.",
+  "leagues": [
+    {"id": "pt20_india",   "name": "Premier T20 League",        "nation": "ind", "teams": 10, "format": "T20", "playoffs": "top4_ipl_style"},
+    {"id": "bash_aus",     "name": "Southern Bash",             "nation": "aus", "teams": 8,  "format": "T20", "playoffs": "top5_knockout"},
+    {"id": "psl_pak",      "name": "Super Cities Cup",          "nation": "pak", "teams": 6,  "format": "T20", "playoffs": "top4_double"},
+    {"id": "sa_league",    "name": "Rainbow T20 Series",        "nation": "rsa", "teams": 6,  "format": "T20", "playoffs": "top4_semis"},
+    {"id": "hundred_eng",  "name": "Crown Cricket Shield",      "nation": "eng", "teams": 8,  "format": "T20", "playoffs": "top3_eliminator"},
+    {"id": "carib_league", "name": "Island Premier League",     "nation": "win", "teams": 6,  "format": "T20", "playoffs": "top4_semis"},
+    {"id": "bpl_ban",      "name": "Delta Premier League",      "nation": "ban", "teams": 7,  "format": "T20", "playoffs": "top4_semis"},
+    {"id": "lpl_sri",      "name": "Lion Isle Premier League",  "nation": "sri", "teams": 5,  "format": "T20", "playoffs": "top4_semis"},
+    {"id": "gulf_t20",     "name": "Desert T20 Trophy",         "nation": "uae", "teams": 6,  "format": "T20", "playoffs": "top4_semis"},
+    {"id": "usa_major",    "name": "Major T20 Cup",             "nation": "usa", "teams": 6,  "format": "T20", "playoffs": "top4_semis"}
+  ],
+  "international_competitions": [
+    {"id": "world_t20",   "name": "World T20 Cup",       "format": "T20"},
+    {"id": "world_cup",   "name": "World Cup",           "format": "ODI", "status": "future_format"},
+    {"id": "asia_cup",    "name": "Asia Cup",            "format": "T20"},
+    {"id": "champions",   "name": "Champions Trophy",    "format": "ODI", "status": "future_format"},
+    {"id": "test_champ",  "name": "Test Championship",   "format": "Test", "status": "future_format"},
+    {"id": "bilateral",   "name": "Bilateral Series",    "format": "T20"},
+    {"id": "tri_series",  "name": "Tri-Series",          "format": "T20"}
+  ]
+}

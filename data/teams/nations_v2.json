@@ -1,0 +1,7014 @@
+{
+ "schema_version": 2,
+ "content_status": "FICTIONAL_PLAYERS_PLACEHOLDER",
+ "teams": [
+  {
+   "id": "ind",
+   "name": "India",
+   "kind": "national",
+   "xi": [
+    "ind_01",
+    "ind_02",
+    "ind_03",
+    "ind_04",
+    "ind_05",
+    "ind_06",
+    "ind_07",
+    "ind_08",
+    "ind_09",
+    "ind_10",
+    "ind_11"
+   ],
+   "players": [
+    {
+     "id": "ind_01",
+     "name": "Yash Bhandari",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 100,
+     "batting": {
+      "technique": 83,
+      "power": 62,
+      "timing": 66,
+      "placement": 58,
+      "running": 75,
+      "vs_pace": 60,
+      "vs_spin": 62,
+      "vs_short": 63,
+      "vs_yorker": 34
+     },
+     "mental": {
+      "temperament": 70,
+      "pressure_response": 84,
+      "aggression": 36,
+      "consistency": 58
+     },
+     "fielding": {
+      "catching": 62,
+      "throwing": 69,
+      "ground": 58
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "ind_02",
+     "name": "Arnav Rastogi",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 100,
+     "batting": {
+      "technique": 68,
+      "power": 66,
+      "timing": 68,
+      "placement": 71,
+      "running": 80,
+      "vs_pace": 74,
+      "vs_spin": 72,
+      "vs_short": 74,
+      "vs_yorker": 77
+     },
+     "mental": {
+      "temperament": 60,
+      "pressure_response": 57,
+      "aggression": 68,
+      "consistency": 58
+     },
+     "fielding": {
+      "catching": 48,
+      "throwing": 51,
+      "ground": 60
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "ind_03",
+     "name": "Tanmay Bhandari",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 92,
+     "batting": {
+      "technique": 72,
+      "power": 69,
+      "timing": 77,
+      "placement": 84,
+      "running": 60,
+      "vs_pace": 81,
+      "vs_spin": 82,
+      "vs_short": 66,
+      "vs_yorker": 83
+     },
+     "mental": {
+      "temperament": 54,
+      "pressure_response": 71,
+      "aggression": 69,
+      "consistency": 73
+     },
+     "fielding": {
+      "catching": 79,
+      "throwing": 63,
+      "ground": 59
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "ind_04",
+     "name": "Dev Verma",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 100,
+     "batting": {
+      "technique": 67,
+      "power": 79,
+      "timing": 71,
+      "placement": 69,
+      "running": 65,
+      "vs_pace": 80,
+      "vs_spin": 77,
+      "vs_short": 68,
+      "vs_yorker": 70
+     },
+     "mental": {
+      "temperament": 83,
+      "pressure_response": 72,
+      "aggression": 58,
+      "consistency": 34
+     },
+     "fielding": {
+      "catching": 51,
+      "throwing": 52,
+      "ground": 44
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "ind_05",
+     "name": "Tanmay Sarkar",
+     "role": "keeper",
+     "keeper": true,
+     "form": 0,
+     "fitness": 77,
+     "batting": {
+      "technique": 72,
+      "power": 73,
+      "timing": 71,
+      "placement": 66,
+      "running": 54,
+      "vs_pace": 78,
+      "vs_spin": 77,
+      "vs_short": 74,
+      "vs_yorker": 64
+     },
+     "mental": {
+      "temperament": 74,
+      "pressure_response": 71,
+      "aggression": 58,
+      "consistency": 48
+     },
+     "fielding": {
+      "catching": 66,
+      "throwing": 46,
+      "ground": 50
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "ind_06",
+     "name": "Rohan Joshipura",
+     "role": "allrounder",
+     "keeper": false,
+     "form": 0,
+     "fitness": 92,
+     "batting": {
+      "technique": 64,
+      "power": 52,
+      "timing": 62,
+      "placement": 56,
+      "running": 65,
+      "vs_pace": 54,
+      "vs_spin": 66,
+      "vs_short": 70,
+      "vs_yorker": 58
+     },
+     "mental": {
+      "temperament": 81,
+      "pressure_response": 68,
+      "aggression": 28,
+      "consistency": 66
+     },
+     "fielding": {
+      "catching": 67,
+      "throwing": 48,
+      "ground": 49
+     },
+     "bowling": {
+      "style": "spin",
+      "subtype": "left_orthodox",
+      "main": 59,
+      "swing": 0,
+      "seam": 0,
+      "accuracy": 41,
+      "control": 39,
+      "variation": 58,
+      "stamina": 63,
+      "repertoire": [
+       "stock",
+       "topspinner",
+       "arm_ball",
+       "slider"
+      ]
+     }
+    },
+    {
+     "id": "ind_07",
+     "name": "Yash Rastogi",
+     "role": "allrounder",
+     "keeper": false,
+     "form": 0,
+     "fitness": 89,
+     "batting": {
+      "technique": 64,
+      "power": 68,
+      "timing": 59,
+      "placement": 64,
+      "running": 63,
+      "vs_pace": 76,
+      "vs_spin": 76,
+      "vs_short": 73,
+      "vs_yorker": 59
+     },
+     "mental": {
+      "temperament": 73,
+      "pressure_response": 50,
+      "aggression": 35,
+      "consistency": 47
+     },
+     "fielding": {
+      "catching": 86,
+      "throwing": 64,
+      "ground": 49
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "medium",
+      "main": 72,
+      "swing": 29,
+      "seam": 64,
+      "accuracy": 51,
+      "control": 62,
+      "variation": 66,
+      "stamina": 48,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "bouncer",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "ind_08",
+     "name": "Rohan Kothari",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 85,
+     "batting": {
+      "technique": 32,
+      "power": 31,
+      "timing": 25,
+      "placement": 29,
+      "running": 59,
+      "vs_pace": 23,
+      "vs_spin": 22,
+      "vs_short": 50,
+      "vs_yorker": 20
+     },
+     "mental": {
+      "temperament": 56,
+      "pressure_response": 48,
+      "aggression": 56,
+      "consistency": 53
+     },
+     "fielding": {
+      "catching": 80,
+      "throwing": 39,
+      "ground": 62
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "fast",
+      "main": 66,
+      "swing": 68,
+      "seam": 47,
+      "accuracy": 70,
+      "control": 42,
+      "variation": 54,
+      "stamina": 69,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "bouncer",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "ind_09",
+     "name": "Vihaan Talwar",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 92,
+     "batting": {
+      "technique": 31,
+      "power": 19,
+      "timing": 37,
+      "placement": 33,
+      "running": 65,
+      "vs_pace": 18,
+      "vs_spin": 24,
+      "vs_short": 26,
+      "vs_yorker": 42
+     },
+     "mental": {
+      "temperament": 51,
+      "pressure_response": 49,
+      "aggression": 66,
+      "consistency": 55
+     },
+     "fielding": {
+      "catching": 48,
+      "throwing": 65,
+      "ground": 67
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "medium",
+      "main": 69,
+      "swing": 53,
+      "seam": 64,
+      "accuracy": 71,
+      "control": 56,
+      "variation": 52,
+      "stamina": 67,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "bouncer",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "ind_10",
+     "name": "Arnav Menon",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 99,
+     "batting": {
+      "technique": 35,
+      "power": 18,
+      "timing": 18,
+      "placement": 27,
+      "running": 50,
+      "vs_pace": 29,
+      "vs_spin": 18,
+      "vs_short": 28,
+      "vs_yorker": 41
+     },
+     "mental": {
+      "temperament": 52,
+      "pressure_response": 46,
+      "aggression": 42,
+      "consistency": 31
+     },
+     "fielding": {
+      "catching": 66,
+      "throwing": 59,
+      "ground": 66
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "fast",
+      "main": 60,
+      "swing": 55,
+      "seam": 44,
+      "accuracy": 48,
+      "control": 70,
+      "variation": 65,
+      "stamina": 84,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "ind_11",
+     "name": "Kabir Joshipura",
+     "role": "spin",
+     "keeper": false,
+     "form": 0,
+     "fitness": 95,
+     "batting": {
+      "technique": 18,
+      "power": 29,
+      "timing": 31,
+      "placement": 29,
+      "running": 69,
+      "vs_pace": 41,
+      "vs_spin": 19,
+      "vs_short": 33,
+      "vs_yorker": 43
+     },
+     "mental": {
+      "temperament": 60,
+      "pressure_response": 54,
+      "aggression": 36,
+      "consistency": 53
+     },
+     "fielding": {
+      "catching": 61,
+      "throwing": 69,
+      "ground": 75
+     },
+     "bowling": {
+      "style": "spin",
+      "subtype": "left_orthodox",
+      "main": 71,
+      "swing": 0,
+      "seam": 0,
+      "accuracy": 46,
+      "control": 73,
+      "variation": 67,
+      "stamina": 73,
+      "repertoire": [
+       "stock",
+       "topspinner",
+       "arm_ball",
+       "slider"
+      ]
+     }
+    },
+    {
+     "id": "ind_12",
+     "name": "Yash Nambiar",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 95,
+     "batting": {
+      "technique": 68,
+      "power": 73,
+      "timing": 73,
+      "placement": 61,
+      "running": 56,
+      "vs_pace": 68,
+      "vs_spin": 58,
+      "vs_short": 77,
+      "vs_yorker": 76
+     },
+     "mental": {
+      "temperament": 54,
+      "pressure_response": 58,
+      "aggression": 76,
+      "consistency": 63
+     },
+     "fielding": {
+      "catching": 65,
+      "throwing": 67,
+      "ground": 65
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "ind_13",
+     "name": "Ishaan Verma",
+     "role": "allrounder",
+     "keeper": false,
+     "form": 0,
+     "fitness": 97,
+     "batting": {
+      "technique": 45,
+      "power": 46,
+      "timing": 49,
+      "placement": 48,
+      "running": 81,
+      "vs_pace": 50,
+      "vs_spin": 49,
+      "vs_short": 66,
+      "vs_yorker": 82
+     },
+     "mental": {
+      "temperament": 59,
+      "pressure_response": 51,
+      "aggression": 30,
+      "consistency": 35
+     },
+     "fielding": {
+      "catching": 59,
+      "throwing": 55,
+      "ground": 46
+     },
+     "bowling": {
+      "style": "spin",
+      "subtype": "leg",
+      "main": 54,
+      "swing": 0,
+      "seam": 0,
+      "accuracy": 79,
+      "control": 58,
+      "variation": 52,
+      "stamina": 37,
+      "repertoire": [
+       "stock",
+       "topspinner",
+       "googly",
+       "slider"
+      ]
+     }
+    },
+    {
+     "id": "ind_14",
+     "name": "Kabir Rastogi",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 85,
+     "batting": {
+      "technique": 22,
+      "power": 40,
+      "timing": 36,
+      "placement": 36,
+      "running": 53,
+      "vs_pace": 19,
+      "vs_spin": 32,
+      "vs_short": 23,
+      "vs_yorker": 30
+     },
+     "mental": {
+      "temperament": 64,
+      "pressure_response": 45,
+      "aggression": 61,
+      "consistency": 74
+     },
+     "fielding": {
+      "catching": 74,
+      "throwing": 67,
+      "ground": 51
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "medium",
+      "main": 59,
+      "swing": 51,
+      "seam": 55,
+      "accuracy": 81,
+      "control": 50,
+      "variation": 40,
+      "stamina": 70,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short"
+      ]
+     }
+    },
+    {
+     "id": "ind_15",
+     "name": "Vihaan Nambiar",
+     "role": "spin",
+     "keeper": false,
+     "form": 0,
+     "fitness": 99,
+     "batting": {
+      "technique": 39,
+      "power": 37,
+      "timing": 31,
+      "placement": 37,
+      "running": 47,
+      "vs_pace": 26,
+      "vs_spin": 26,
+      "vs_short": 32,
+      "vs_yorker": 53
+     },
+     "mental": {
+      "temperament": 56,
+      "pressure_response": 47,
+      "aggression": 80,
+      "consistency": 80
+     },
+     "fielding": {
+      "catching": 53,
+      "throwing": 55,
+      "ground": 54
+     },
+     "bowling": {
+      "style": "spin",
+      "subtype": "left_orthodox",
+      "main": 60,
+      "swing": 0,
+      "seam": 0,
+      "accuracy": 52,
+      "control": 39,
+      "variation": 68,
+      "stamina": 38,
+      "repertoire": [
+       "stock",
+       "topspinner",
+       "arm_ball",
+       "slider"
+      ]
+     }
+    },
+    {
+     "id": "ind_16",
+     "name": "Vihaan Joshipura",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 100,
+     "batting": {
+      "technique": 31,
+      "power": 25,
+      "timing": 19,
+      "placement": 33,
+      "running": 57,
+      "vs_pace": 22,
+      "vs_spin": 29,
+      "vs_short": 18,
+      "vs_yorker": 21
+     },
+     "mental": {
+      "temperament": 84,
+      "pressure_response": 62,
+      "aggression": 40,
+      "consistency": 49
+     },
+     "fielding": {
+      "catching": 64,
+      "throwing": 52,
+      "ground": 42
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "fast",
+      "main": 49,
+      "swing": 66,
+      "seam": 52,
+      "accuracy": 52,
+      "control": 63,
+      "variation": 65,
+      "stamina": 54,
+      "repertoire": [
+       "good_length",
+       "full",
+       "slower_ball"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "aus",
+   "name": "Australia",
+   "kind": "national",
+   "xi": [
+    "aus_01",
+    "aus_02",
+    "aus_03",
+    "aus_04",
+    "aus_05",
+    "aus_06",
+    "aus_07",
+    "aus_08",
+    "aus_09",
+    "aus_10",
+    "aus_11"
+   ],
+   "players": [
+    {
+     "id": "aus_01",
+     "name": "Lachlan Corbett",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 92,
+     "batting": {
+      "technique": 67,
+      "power": 74,
+      "timing": 75,
+      "placement": 79,
+      "running": 47,
+      "vs_pace": 67,
+      "vs_spin": 69,
+      "vs_short": 83,
+      "vs_yorker": 76
+     },
+     "mental": {
+      "temperament": 60,
+      "pressure_response": 56,
+      "aggression": 66,
+      "consistency": 66
+     },
+     "fielding": {
+      "catching": 53,
+      "throwing": 83,
+      "ground": 64
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "aus_02",
+     "name": "Lachlan Harlow",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 88,
+     "batting": {
+      "technique": 83,
+      "power": 74,
+      "timing": 86,
+      "placement": 69,
+      "running": 63,
+      "vs_pace": 79,
+      "vs_spin": 81,
+      "vs_short": 86,
+      "vs_yorker": 64
+     },
+     "mental": {
+      "temperament": 52,
+      "pressure_response": 64,
+      "aggression": 65,
+      "consistency": 43
+     },
+     "fielding": {
+      "catching": 82,
+      "throwing": 61,
+      "ground": 61
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "aus_03",
+     "name": "Jack Whitlock",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 99,
+     "batting": {
+      "technique": 65,
+      "power": 79,
+      "timing": 68,
+      "placement": 74,
+      "running": 62,
+      "vs_pace": 74,
+      "vs_spin": 69,
+      "vs_short": 78,
+      "vs_yorker": 78
+     },
+     "mental": {
+      "temperament": 60,
+      "pressure_response": 75,
+      "aggression": 47,
+      "consistency": 48
+     },
+     "fielding": {
+      "catching": 58,
+      "throwing": 45,
+      "ground": 44
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "aus_04",
+     "name": "Declan Harlow",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 100,
+     "batting": {
+      "technique": 66,
+      "power": 70,
+      "timing": 58,
+      "placement": 51,
+      "running": 62,
+      "vs_pace": 60,
+      "vs_spin": 79,
+      "vs_short": 87,
+      "vs_yorker": 62
+     },
+     "mental": {
+      "temperament": 53,
+      "pressure_response": 44,
+      "aggression": 61,
+      "consistency": 50
+     },
+     "fielding": {
+      "catching": 60,
+      "throwing": 62,
+      "ground": 65
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "aus_05",
+     "name": "Riley Whitlock",
+     "role": "keeper",
+     "keeper": true,
+     "form": 0,
+     "fitness": 95,
+     "batting": {
+      "technique": 56,
+      "power": 66,
+      "timing": 55,
+      "placement": 52,
+      "running": 65,
+      "vs_pace": 62,
+      "vs_spin": 66,
+      "vs_short": 66,
+      "vs_yorker": 44
+     },
+     "mental": {
+      "temperament": 55,
+      "pressure_response": 50,
+      "aggression": 62,
+      "consistency": 48
+     },
+     "fielding": {
+      "catching": 81,
+      "throwing": 57,
+      "ground": 51
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "aus_06",
+     "name": "Jack Gallagher",
+     "role": "allrounder",
+     "keeper": false,
+     "form": 0,
+     "fitness": 95,
+     "batting": {
+      "technique": 57,
+      "power": 57,
+      "timing": 50,
+      "placement": 43,
+      "running": 56,
+      "vs_pace": 57,
+      "vs_spin": 44,
+      "vs_short": 75,
+      "vs_yorker": 44
+     },
+     "mental": {
+      "temperament": 57,
+      "pressure_response": 57,
+      "aggression": 51,
+      "consistency": 75
+     },
+     "fielding": {
+      "catching": 89,
+      "throwing": 59,
+      "ground": 43
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "medium",
+      "main": 51,
+      "swing": 69,
+      "seam": 62,
+      "accuracy": 60,
+      "control": 55,
+      "variation": 40,
+      "stamina": 52,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short"
+      ]
+     }
+    },
+    {
+     "id": "aus_07",
+     "name": "Callum Corbett",
+     "role": "allrounder",
+     "keeper": false,
+     "form": 0,
+     "fitness": 88,
+     "batting": {
+      "technique": 57,
+      "power": 65,
+      "timing": 52,
+      "placement": 53,
+      "running": 68,
+      "vs_pace": 67,
+      "vs_spin": 51,
+      "vs_short": 62,
+      "vs_yorker": 66
+     },
+     "mental": {
+      "temperament": 50,
+      "pressure_response": 67,
+      "aggression": 87,
+      "consistency": 64
+     },
+     "fielding": {
+      "catching": 52,
+      "throwing": 72,
+      "ground": 38
+     },
+     "bowling": {
+      "style": "spin",
+      "subtype": "left_orthodox",
+      "main": 67,
+      "swing": 0,
+      "seam": 0,
+      "accuracy": 62,
+      "control": 41,
+      "variation": 72,
+      "stamina": 86,
+      "repertoire": [
+       "stock",
+       "topspinner",
+       "arm_ball",
+       "slider"
+      ]
+     }
+    },
+    {
+     "id": "aus_08",
+     "name": "Riley Fairbairn",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 83,
+     "batting": {
+      "technique": 26,
+      "power": 25,
+      "timing": 31,
+      "placement": 18,
+      "running": 52,
+      "vs_pace": 33,
+      "vs_spin": 39,
+      "vs_short": 24,
+      "vs_yorker": 18
+     },
+     "mental": {
+      "temperament": 54,
+      "pressure_response": 70,
+      "aggression": 39,
+      "consistency": 74
+     },
+     "fielding": {
+      "catching": 57,
+      "throwing": 58,
+      "ground": 60
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "medium",
+      "main": 64,
+      "swing": 71,
+      "seam": 66,
+      "accuracy": 59,
+      "control": 59,
+      "variation": 41,
+      "stamina": 36,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "bouncer"
+      ]
+     }
+    },
+    {
+     "id": "aus_09",
+     "name": "Jack Fairbairn",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 94,
+     "batting": {
+      "technique": 37,
+      "power": 33,
+      "timing": 35,
+      "placement": 24,
+      "running": 44,
+      "vs_pace": 36,
+      "vs_spin": 42,
+      "vs_short": 31,
+      "vs_yorker": 23
+     },
+     "mental": {
+      "temperament": 60,
+      "pressure_response": 46,
+      "aggression": 56,
+      "consistency": 68
+     },
+     "fielding": {
+      "catching": 70,
+      "throwing": 56,
+      "ground": 70
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "fast",
+      "main": 72,
+      "swing": 68,
+      "seam": 56,
+      "accuracy": 75,
+      "control": 31,
+      "variation": 71,
+      "stamina": 73,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "bouncer",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "aus_10",
+     "name": "Cooper Fairbairn",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 89,
+     "batting": {
+      "technique": 31,
+      "power": 28,
+      "timing": 36,
+      "placement": 32,
+      "running": 72,
+      "vs_pace": 27,
+      "vs_spin": 18,
+      "vs_short": 19,
+      "vs_yorker": 31
+     },
+     "mental": {
+      "temperament": 65,
+      "pressure_response": 50,
+      "aggression": 59,
+      "consistency": 56
+     },
+     "fielding": {
+      "catching": 86,
+      "throwing": 75,
+      "ground": 56
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "fast_medium",
+      "main": 68,
+      "swing": 39,
+      "seam": 48,
+      "accuracy": 80,
+      "control": 54,
+      "variation": 53,
+      "stamina": 50,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "bouncer",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "aus_11",
+     "name": "Flynn Fairbairn",
+     "role": "spin",
+     "keeper": false,
+     "form": 0,
+     "fitness": 87,
+     "batting": {
+      "technique": 40,
+      "power": 54,
+      "timing": 31,
+      "placement": 35,
+      "running": 71,
+      "vs_pace": 42,
+      "vs_spin": 34,
+      "vs_short": 46,
+      "vs_yorker": 40
+     },
+     "mental": {
+      "temperament": 68,
+      "pressure_response": 82,
+      "aggression": 70,
+      "consistency": 62
+     },
+     "fielding": {
+      "catching": 73,
+      "throwing": 30,
+      "ground": 52
+     },
+     "bowling": {
+      "style": "spin",
+      "subtype": "left_orthodox",
+      "main": 76,
+      "swing": 0,
+      "seam": 0,
+      "accuracy": 56,
+      "control": 86,
+      "variation": 41,
+      "stamina": 83,
+      "repertoire": [
+       "stock",
+       "topspinner"
+      ]
+     }
+    },
+    {
+     "id": "aus_12",
+     "name": "Hayden Fairbairn",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 78,
+     "batting": {
+      "technique": 82,
+      "power": 76,
+      "timing": 77,
+      "placement": 71,
+      "running": 62,
+      "vs_pace": 65,
+      "vs_spin": 75,
+      "vs_short": 77,
+      "vs_yorker": 75
+     },
+     "mental": {
+      "temperament": 59,
+      "pressure_response": 51,
+      "aggression": 55,
+      "consistency": 51
+     },
+     "fielding": {
+      "catching": 47,
+      "throwing": 64,
+      "ground": 39
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "aus_13",
+     "name": "Hayden Harlow",
+     "role": "allrounder",
+     "keeper": false,
+     "form": 0,
+     "fitness": 99,
+     "batting": {
+      "technique": 47,
+      "power": 74,
+      "timing": 58,
+      "placement": 78,
+      "running": 58,
+      "vs_pace": 47,
+      "vs_spin": 72,
+      "vs_short": 48,
+      "vs_yorker": 60
+     },
+     "mental": {
+      "temperament": 56,
+      "pressure_response": 41,
+      "aggression": 67,
+      "consistency": 47
+     },
+     "fielding": {
+      "catching": 70,
+      "throwing": 55,
+      "ground": 62
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "medium",
+      "main": 76,
+      "swing": 57,
+      "seam": 77,
+      "accuracy": 68,
+      "control": 83,
+      "variation": 52,
+      "stamina": 46,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "bouncer",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "aus_14",
+     "name": "Brodie Treadwell",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 96,
+     "batting": {
+      "technique": 26,
+      "power": 22,
+      "timing": 21,
+      "placement": 37,
+      "running": 50,
+      "vs_pace": 23,
+      "vs_spin": 33,
+      "vs_short": 39,
+      "vs_yorker": 25
+     },
+     "mental": {
+      "temperament": 46,
+      "pressure_response": 37,
+      "aggression": 80,
+      "consistency": 51
+     },
+     "fielding": {
+      "catching": 68,
+      "throwing": 59,
+      "ground": 47
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "medium",
+      "main": 76,
+      "swing": 42,
+      "seam": 50,
+      "accuracy": 60,
+      "control": 59,
+      "variation": 61,
+      "stamina": 57,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "bouncer",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "aus_15",
+     "name": "Cooper Corbett",
+     "role": "spin",
+     "keeper": false,
+     "form": 0,
+     "fitness": 90,
+     "batting": {
+      "technique": 27,
+      "power": 27,
+      "timing": 24,
+      "placement": 21,
+      "running": 52,
+      "vs_pace": 26,
+      "vs_spin": 33,
+      "vs_short": 43,
+      "vs_yorker": 18
+     },
+     "mental": {
+      "temperament": 53,
+      "pressure_response": 57,
+      "aggression": 35,
+      "consistency": 45
+     },
+     "fielding": {
+      "catching": 67,
+      "throwing": 38,
+      "ground": 46
+     },
+     "bowling": {
+      "style": "spin",
+      "subtype": "off",
+      "main": 66,
+      "swing": 0,
+      "seam": 0,
+      "accuracy": 62,
+      "control": 63,
+      "variation": 54,
+      "stamina": 52,
+      "repertoire": [
+       "stock",
+       "topspinner",
+       "slider"
+      ]
+     }
+    },
+    {
+     "id": "aus_16",
+     "name": "Mitch Treadwell",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 90,
+     "batting": {
+      "technique": 32,
+      "power": 39,
+      "timing": 39,
+      "placement": 30,
+      "running": 75,
+      "vs_pace": 30,
+      "vs_spin": 24,
+      "vs_short": 20,
+      "vs_yorker": 31
+     },
+     "mental": {
+      "temperament": 73,
+      "pressure_response": 71,
+      "aggression": 35,
+      "consistency": 48
+     },
+     "fielding": {
+      "catching": 67,
+      "throwing": 61,
+      "ground": 66
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "fast_medium",
+      "main": 84,
+      "swing": 47,
+      "seam": 53,
+      "accuracy": 39,
+      "control": 58,
+      "variation": 40,
+      "stamina": 44,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "bouncer"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "eng",
+   "name": "England",
+   "kind": "national",
+   "xi": [
+    "eng_01",
+    "eng_02",
+    "eng_03",
+    "eng_04",
+    "eng_05",
+    "eng_06",
+    "eng_07",
+    "eng_08",
+    "eng_09",
+    "eng_10",
+    "eng_11"
+   ],
+   "players": [
+    {
+     "id": "eng_01",
+     "name": "Oliver Ingram",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 98,
+     "batting": {
+      "technique": 80,
+      "power": 75,
+      "timing": 72,
+      "placement": 72,
+      "running": 86,
+      "vs_pace": 76,
+      "vs_spin": 82,
+      "vs_short": 79,
+      "vs_yorker": 64
+     },
+     "mental": {
+      "temperament": 70,
+      "pressure_response": 68,
+      "aggression": 68,
+      "consistency": 78
+     },
+     "fielding": {
+      "catching": 62,
+      "throwing": 72,
+      "ground": 74
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "eng_02",
+     "name": "Jacob Garside",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 93,
+     "batting": {
+      "technique": 69,
+      "power": 73,
+      "timing": 60,
+      "placement": 71,
+      "running": 58,
+      "vs_pace": 82,
+      "vs_spin": 67,
+      "vs_short": 76,
+      "vs_yorker": 76
+     },
+     "mental": {
+      "temperament": 62,
+      "pressure_response": 68,
+      "aggression": 58,
+      "consistency": 49
+     },
+     "fielding": {
+      "catching": 45,
+      "throwing": 59,
+      "ground": 46
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "eng_03",
+     "name": "Harry Lockyer",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 92,
+     "batting": {
+      "technique": 64,
+      "power": 67,
+      "timing": 69,
+      "placement": 58,
+      "running": 64,
+      "vs_pace": 71,
+      "vs_spin": 67,
+      "vs_short": 69,
+      "vs_yorker": 71
+     },
+     "mental": {
+      "temperament": 53,
+      "pressure_response": 91,
+      "aggression": 45,
+      "consistency": 63
+     },
+     "fielding": {
+      "catching": 72,
+      "throwing": 64,
+      "ground": 52
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "eng_04",
+     "name": "Harry Prewett",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 81,
+     "batting": {
+      "technique": 58,
+      "power": 95,
+      "timing": 74,
+      "placement": 76,
+      "running": 62,
+      "vs_pace": 83,
+      "vs_spin": 84,
+      "vs_short": 95,
+      "vs_yorker": 89
+     },
+     "mental": {
+      "temperament": 68,
+      "pressure_response": 67,
+      "aggression": 62,
+      "consistency": 54
+     },
+     "fielding": {
+      "catching": 65,
+      "throwing": 42,
+      "ground": 80
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "eng_05",
+     "name": "Sam Marlowe",
+     "role": "keeper",
+     "keeper": true,
+     "form": 0,
+     "fitness": 89,
+     "batting": {
+      "technique": 63,
+      "power": 59,
+      "timing": 58,
+      "placement": 62,
+      "running": 46,
+      "vs_pace": 55,
+      "vs_spin": 73,
+      "vs_short": 64,
+      "vs_yorker": 62
+     },
+     "mental": {
+      "temperament": 69,
+      "pressure_response": 57,
+      "aggression": 55,
+      "consistency": 54
+     },
+     "fielding": {
+      "catching": 78,
+      "throwing": 73,
+      "ground": 56
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "eng_06",
+     "name": "Oliver Prewett",
+     "role": "allrounder",
+     "keeper": false,
+     "form": 0,
+     "fitness": 87,
+     "batting": {
+      "technique": 62,
+      "power": 50,
+      "timing": 61,
+      "placement": 52,
+      "running": 56,
+      "vs_pace": 64,
+      "vs_spin": 47,
+      "vs_short": 44,
+      "vs_yorker": 52
+     },
+     "mental": {
+      "temperament": 68,
+      "pressure_response": 40,
+      "aggression": 49,
+      "consistency": 57
+     },
+     "fielding": {
+      "catching": 82,
+      "throwing": 35,
+      "ground": 52
+     },
+     "bowling": {
+      "style": "spin",
+      "subtype": "leg",
+      "main": 53,
+      "swing": 0,
+      "seam": 0,
+      "accuracy": 58,
+      "control": 57,
+      "variation": 72,
+      "stamina": 54,
+      "repertoire": [
+       "stock",
+       "topspinner",
+       "googly",
+       "flipper",
+       "slider"
+      ]
+     }
+    },
+    {
+     "id": "eng_07",
+     "name": "Freddie Hallam",
+     "role": "allrounder",
+     "keeper": false,
+     "form": 0,
+     "fitness": 86,
+     "batting": {
+      "technique": 57,
+      "power": 66,
+      "timing": 61,
+      "placement": 57,
+      "running": 60,
+      "vs_pace": 44,
+      "vs_spin": 49,
+      "vs_short": 66,
+      "vs_yorker": 59
+     },
+     "mental": {
+      "temperament": 50,
+      "pressure_response": 54,
+      "aggression": 76,
+      "consistency": 59
+     },
+     "fielding": {
+      "catching": 66,
+      "throwing": 79,
+      "ground": 51
+     },
+     "bowling": {
+      "style": "spin",
+      "subtype": "left_wrist",
+      "main": 61,
+      "swing": 0,
+      "seam": 0,
+      "accuracy": 51,
+      "control": 54,
+      "variation": 54,
+      "stamina": 56,
+      "repertoire": [
+       "stock",
+       "topspinner",
+       "googly",
+       "slider"
+      ]
+     }
+    },
+    {
+     "id": "eng_08",
+     "name": "Sam Prewett",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 95,
+     "batting": {
+      "technique": 18,
+      "power": 18,
+      "timing": 41,
+      "placement": 23,
+      "running": 62,
+      "vs_pace": 18,
+      "vs_spin": 34,
+      "vs_short": 29,
+      "vs_yorker": 33
+     },
+     "mental": {
+      "temperament": 59,
+      "pressure_response": 59,
+      "aggression": 54,
+      "consistency": 60
+     },
+     "fielding": {
+      "catching": 61,
+      "throwing": 65,
+      "ground": 55
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "fast_medium",
+      "main": 64,
+      "swing": 50,
+      "seam": 59,
+      "accuracy": 48,
+      "control": 39,
+      "variation": 23,
+      "stamina": 73,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "bouncer"
+      ]
+     }
+    },
+    {
+     "id": "eng_09",
+     "name": "Toby Garside",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 94,
+     "batting": {
+      "technique": 31,
+      "power": 28,
+      "timing": 30,
+      "placement": 40,
+      "running": 55,
+      "vs_pace": 29,
+      "vs_spin": 25,
+      "vs_short": 37,
+      "vs_yorker": 32
+     },
+     "mental": {
+      "temperament": 51,
+      "pressure_response": 77,
+      "aggression": 50,
+      "consistency": 68
+     },
+     "fielding": {
+      "catching": 63,
+      "throwing": 81,
+      "ground": 45
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "fast",
+      "main": 78,
+      "swing": 40,
+      "seam": 61,
+      "accuracy": 67,
+      "control": 71,
+      "variation": 52,
+      "stamina": 58,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "bouncer",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "eng_10",
+     "name": "Toby Lockyer",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 87,
+     "batting": {
+      "technique": 35,
+      "power": 18,
+      "timing": 31,
+      "placement": 22,
+      "running": 74,
+      "vs_pace": 29,
+      "vs_spin": 37,
+      "vs_short": 18,
+      "vs_yorker": 25
+     },
+     "mental": {
+      "temperament": 67,
+      "pressure_response": 59,
+      "aggression": 63,
+      "consistency": 43
+     },
+     "fielding": {
+      "catching": 61,
+      "throwing": 54,
+      "ground": 51
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "fast",
+      "main": 54,
+      "swing": 60,
+      "seam": 35,
+      "accuracy": 70,
+      "control": 52,
+      "variation": 47,
+      "stamina": 40,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "eng_11",
+     "name": "Jacob Marlowe",
+     "role": "spin",
+     "keeper": false,
+     "form": 0,
+     "fitness": 88,
+     "batting": {
+      "technique": 28,
+      "power": 18,
+      "timing": 27,
+      "placement": 18,
+      "running": 77,
+      "vs_pace": 50,
+      "vs_spin": 24,
+      "vs_short": 35,
+      "vs_yorker": 26
+     },
+     "mental": {
+      "temperament": 72,
+      "pressure_response": 41,
+      "aggression": 48,
+      "consistency": 43
+     },
+     "fielding": {
+      "catching": 68,
+      "throwing": 52,
+      "ground": 61
+     },
+     "bowling": {
+      "style": "spin",
+      "subtype": "left_orthodox",
+      "main": 72,
+      "swing": 0,
+      "seam": 0,
+      "accuracy": 48,
+      "control": 63,
+      "variation": 62,
+      "stamina": 54,
+      "repertoire": [
+       "stock",
+       "topspinner",
+       "arm_ball",
+       "slider"
+      ]
+     }
+    },
+    {
+     "id": "eng_12",
+     "name": "Rory Ingram",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 100,
+     "batting": {
+      "technique": 62,
+      "power": 77,
+      "timing": 70,
+      "placement": 74,
+      "running": 70,
+      "vs_pace": 69,
+      "vs_spin": 57,
+      "vs_short": 79,
+      "vs_yorker": 69
+     },
+     "mental": {
+      "temperament": 50,
+      "pressure_response": 67,
+      "aggression": 55,
+      "consistency": 65
+     },
+     "fielding": {
+      "catching": 62,
+      "throwing": 33,
+      "ground": 51
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "eng_13",
+     "name": "Callan Lockyer",
+     "role": "allrounder",
+     "keeper": false,
+     "form": 0,
+     "fitness": 83,
+     "batting": {
+      "technique": 62,
+      "power": 50,
+      "timing": 55,
+      "placement": 50,
+      "running": 50,
+      "vs_pace": 54,
+      "vs_spin": 45,
+      "vs_short": 49,
+      "vs_yorker": 40
+     },
+     "mental": {
+      "temperament": 55,
+      "pressure_response": 60,
+      "aggression": 44,
+      "consistency": 40
+     },
+     "fielding": {
+      "catching": 79,
+      "throwing": 47,
+      "ground": 25
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "medium",
+      "main": 59,
+      "swing": 65,
+      "seam": 51,
+      "accuracy": 65,
+      "control": 65,
+      "variation": 57,
+      "stamina": 66,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "eng_14",
+     "name": "Callan Thornbury",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 100,
+     "batting": {
+      "technique": 40,
+      "power": 22,
+      "timing": 34,
+      "placement": 27,
+      "running": 56,
+      "vs_pace": 40,
+      "vs_spin": 29,
+      "vs_short": 47,
+      "vs_yorker": 25
+     },
+     "mental": {
+      "temperament": 59,
+      "pressure_response": 74,
+      "aggression": 83,
+      "consistency": 47
+     },
+     "fielding": {
+      "catching": 68,
+      "throwing": 54,
+      "ground": 47
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "fast_medium",
+      "main": 74,
+      "swing": 43,
+      "seam": 48,
+      "accuracy": 60,
+      "control": 49,
+      "variation": 53,
+      "stamina": 63,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "bouncer",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "eng_15",
+     "name": "Rory Lockyer",
+     "role": "spin",
+     "keeper": false,
+     "form": 0,
+     "fitness": 92,
+     "batting": {
+      "technique": 23,
+      "power": 25,
+      "timing": 18,
+      "placement": 41,
+      "running": 66,
+      "vs_pace": 28,
+      "vs_spin": 21,
+      "vs_short": 22,
+      "vs_yorker": 18
+     },
+     "mental": {
+      "temperament": 74,
+      "pressure_response": 46,
+      "aggression": 60,
+      "consistency": 43
+     },
+     "fielding": {
+      "catching": 50,
+      "throwing": 62,
+      "ground": 55
+     },
+     "bowling": {
+      "style": "spin",
+      "subtype": "leg",
+      "main": 59,
+      "swing": 0,
+      "seam": 0,
+      "accuracy": 66,
+      "control": 50,
+      "variation": 52,
+      "stamina": 59,
+      "repertoire": [
+       "stock",
+       "topspinner",
+       "googly",
+       "slider"
+      ]
+     }
+    },
+    {
+     "id": "eng_16",
+     "name": "Toby Hallam",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 85,
+     "batting": {
+      "technique": 34,
+      "power": 38,
+      "timing": 44,
+      "placement": 37,
+      "running": 70,
+      "vs_pace": 24,
+      "vs_spin": 22,
+      "vs_short": 18,
+      "vs_yorker": 18
+     },
+     "mental": {
+      "temperament": 71,
+      "pressure_response": 46,
+      "aggression": 39,
+      "consistency": 45
+     },
+     "fielding": {
+      "catching": 80,
+      "throwing": 49,
+      "ground": 57
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "fast",
+      "main": 70,
+      "swing": 70,
+      "seam": 41,
+      "accuracy": 47,
+      "control": 61,
+      "variation": 50,
+      "stamina": 63,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "bouncer",
+       "slower_ball"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "pak",
+   "name": "Pakistan",
+   "kind": "national",
+   "xi": [
+    "pak_01",
+    "pak_02",
+    "pak_03",
+    "pak_04",
+    "pak_05",
+    "pak_06",
+    "pak_07",
+    "pak_08",
+    "pak_09",
+    "pak_10",
+    "pak_11"
+   ],
+   "players": [
+    {
+     "id": "pak_01",
+     "name": "Faisal Baloch",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 85,
+     "batting": {
+      "technique": 70,
+      "power": 81,
+      "timing": 83,
+      "placement": 86,
+      "running": 61,
+      "vs_pace": 68,
+      "vs_spin": 69,
+      "vs_short": 55,
+      "vs_yorker": 54
+     },
+     "mental": {
+      "temperament": 59,
+      "pressure_response": 58,
+      "aggression": 50,
+      "consistency": 52
+     },
+     "fielding": {
+      "catching": 61,
+      "throwing": 58,
+      "ground": 47
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "pak_02",
+     "name": "Adnan Mirani",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 94,
+     "batting": {
+      "technique": 70,
+      "power": 60,
+      "timing": 66,
+      "placement": 72,
+      "running": 46,
+      "vs_pace": 71,
+      "vs_spin": 67,
+      "vs_short": 73,
+      "vs_yorker": 74
+     },
+     "mental": {
+      "temperament": 72,
+      "pressure_response": 52,
+      "aggression": 67,
+      "consistency": 59
+     },
+     "fielding": {
+      "catching": 53,
+      "throwing": 65,
+      "ground": 65
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "pak_03",
+     "name": "Hamza Mirani",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 94,
+     "batting": {
+      "technique": 71,
+      "power": 62,
+      "timing": 72,
+      "placement": 70,
+      "running": 62,
+      "vs_pace": 63,
+      "vs_spin": 54,
+      "vs_short": 60,
+      "vs_yorker": 74
+     },
+     "mental": {
+      "temperament": 37,
+      "pressure_response": 47,
+      "aggression": 83,
+      "consistency": 56
+     },
+     "fielding": {
+      "catching": 64,
+      "throwing": 47,
+      "ground": 70
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "pak_04",
+     "name": "Adnan Warraich",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 92,
+     "batting": {
+      "technique": 64,
+      "power": 66,
+      "timing": 67,
+      "placement": 66,
+      "running": 45,
+      "vs_pace": 68,
+      "vs_spin": 71,
+      "vs_short": 64,
+      "vs_yorker": 74
+     },
+     "mental": {
+      "temperament": 64,
+      "pressure_response": 87,
+      "aggression": 47,
+      "consistency": 44
+     },
+     "fielding": {
+      "catching": 66,
+      "throwing": 62,
+      "ground": 53
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "pak_05",
+     "name": "Faisal Chishti",
+     "role": "keeper",
+     "keeper": true,
+     "form": 0,
+     "fitness": 90,
+     "batting": {
+      "technique": 71,
+      "power": 63,
+      "timing": 53,
+      "placement": 71,
+      "running": 54,
+      "vs_pace": 68,
+      "vs_spin": 66,
+      "vs_short": 70,
+      "vs_yorker": 50
+     },
+     "mental": {
+      "temperament": 47,
+      "pressure_response": 62,
+      "aggression": 87,
+      "consistency": 48
+     },
+     "fielding": {
+      "catching": 54,
+      "throwing": 50,
+      "ground": 60
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "pak_06",
+     "name": "Saad Baloch",
+     "role": "allrounder",
+     "keeper": false,
+     "form": 0,
+     "fitness": 82,
+     "batting": {
+      "technique": 71,
+      "power": 55,
+      "timing": 65,
+      "placement": 78,
+      "running": 53,
+      "vs_pace": 68,
+      "vs_spin": 65,
+      "vs_short": 70,
+      "vs_yorker": 74
+     },
+     "mental": {
+      "temperament": 61,
+      "pressure_response": 64,
+      "aggression": 61,
+      "consistency": 57
+     },
+     "fielding": {
+      "catching": 67,
+      "throwing": 62,
+      "ground": 60
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "medium",
+      "main": 56,
+      "swing": 49,
+      "seam": 45,
+      "accuracy": 69,
+      "control": 55,
+      "variation": 27,
+      "stamina": 61,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short"
+      ]
+     }
+    },
+    {
+     "id": "pak_07",
+     "name": "Imran Baloch",
+     "role": "allrounder",
+     "keeper": false,
+     "form": 0,
+     "fitness": 92,
+     "batting": {
+      "technique": 61,
+      "power": 72,
+      "timing": 55,
+      "placement": 59,
+      "running": 52,
+      "vs_pace": 63,
+      "vs_spin": 68,
+      "vs_short": 69,
+      "vs_yorker": 53
+     },
+     "mental": {
+      "temperament": 55,
+      "pressure_response": 61,
+      "aggression": 51,
+      "consistency": 56
+     },
+     "fielding": {
+      "catching": 62,
+      "throwing": 64,
+      "ground": 42
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "medium",
+      "main": 75,
+      "swing": 54,
+      "seam": 46,
+      "accuracy": 56,
+      "control": 56,
+      "variation": 58,
+      "stamina": 63,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "bouncer",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "pak_08",
+     "name": "Danish Baloch",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 100,
+     "batting": {
+      "technique": 40,
+      "power": 21,
+      "timing": 38,
+      "placement": 31,
+      "running": 67,
+      "vs_pace": 43,
+      "vs_spin": 20,
+      "vs_short": 18,
+      "vs_yorker": 20
+     },
+     "mental": {
+      "temperament": 64,
+      "pressure_response": 74,
+      "aggression": 56,
+      "consistency": 39
+     },
+     "fielding": {
+      "catching": 57,
+      "throwing": 55,
+      "ground": 58
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "fast",
+      "main": 69,
+      "swing": 62,
+      "seam": 55,
+      "accuracy": 45,
+      "control": 66,
+      "variation": 70,
+      "stamina": 83,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "bouncer",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "pak_09",
+     "name": "Zaid Warraich",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 89,
+     "batting": {
+      "technique": 36,
+      "power": 23,
+      "timing": 34,
+      "placement": 18,
+      "running": 61,
+      "vs_pace": 35,
+      "vs_spin": 21,
+      "vs_short": 25,
+      "vs_yorker": 58
+     },
+     "mental": {
+      "temperament": 69,
+      "pressure_response": 58,
+      "aggression": 58,
+      "consistency": 53
+     },
+     "fielding": {
+      "catching": 65,
+      "throwing": 62,
+      "ground": 51
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "medium",
+      "main": 65,
+      "swing": 45,
+      "seam": 57,
+      "accuracy": 59,
+      "control": 40,
+      "variation": 60,
+      "stamina": 58,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "bouncer",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "pak_10",
+     "name": "Adnan Chishti",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 82,
+     "batting": {
+      "technique": 29,
+      "power": 30,
+      "timing": 36,
+      "placement": 27,
+      "running": 59,
+      "vs_pace": 29,
+      "vs_spin": 24,
+      "vs_short": 21,
+      "vs_yorker": 36
+     },
+     "mental": {
+      "temperament": 58,
+      "pressure_response": 49,
+      "aggression": 40,
+      "consistency": 37
+     },
+     "fielding": {
+      "catching": 66,
+      "throwing": 39,
+      "ground": 68
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "fast",
+      "main": 65,
+      "swing": 43,
+      "seam": 60,
+      "accuracy": 62,
+      "control": 66,
+      "variation": 62,
+      "stamina": 73,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "bouncer",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "pak_11",
+     "name": "Faisal Tareen",
+     "role": "spin",
+     "keeper": false,
+     "form": 0,
+     "fitness": 91,
+     "batting": {
+      "technique": 41,
+      "power": 31,
+      "timing": 36,
+      "placement": 30,
+      "running": 46,
+      "vs_pace": 35,
+      "vs_spin": 18,
+      "vs_short": 18,
+      "vs_yorker": 36
+     },
+     "mental": {
+      "temperament": 61,
+      "pressure_response": 51,
+      "aggression": 53,
+      "consistency": 42
+     },
+     "fielding": {
+      "catching": 47,
+      "throwing": 43,
+      "ground": 59
+     },
+     "bowling": {
+      "style": "spin",
+      "subtype": "off",
+      "main": 74,
+      "swing": 0,
+      "seam": 0,
+      "accuracy": 60,
+      "control": 34,
+      "variation": 47,
+      "stamina": 64,
+      "repertoire": [
+       "stock",
+       "topspinner"
+      ]
+     }
+    },
+    {
+     "id": "pak_12",
+     "name": "Danish Khakwani",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 96,
+     "batting": {
+      "technique": 75,
+      "power": 77,
+      "timing": 76,
+      "placement": 78,
+      "running": 48,
+      "vs_pace": 72,
+      "vs_spin": 79,
+      "vs_short": 80,
+      "vs_yorker": 83
+     },
+     "mental": {
+      "temperament": 72,
+      "pressure_response": 60,
+      "aggression": 63,
+      "consistency": 63
+     },
+     "fielding": {
+      "catching": 59,
+      "throwing": 40,
+      "ground": 65
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "pak_13",
+     "name": "Rayyan Tareen",
+     "role": "allrounder",
+     "keeper": false,
+     "form": 0,
+     "fitness": 98,
+     "batting": {
+      "technique": 57,
+      "power": 57,
+      "timing": 59,
+      "placement": 56,
+      "running": 62,
+      "vs_pace": 55,
+      "vs_spin": 51,
+      "vs_short": 43,
+      "vs_yorker": 67
+     },
+     "mental": {
+      "temperament": 56,
+      "pressure_response": 57,
+      "aggression": 77,
+      "consistency": 36
+     },
+     "fielding": {
+      "catching": 67,
+      "throwing": 56,
+      "ground": 66
+     },
+     "bowling": {
+      "style": "spin",
+      "subtype": "left_wrist",
+      "main": 53,
+      "swing": 0,
+      "seam": 0,
+      "accuracy": 75,
+      "control": 64,
+      "variation": 59,
+      "stamina": 59,
+      "repertoire": [
+       "stock",
+       "topspinner",
+       "googly",
+       "flipper",
+       "slider"
+      ]
+     }
+    },
+    {
+     "id": "pak_14",
+     "name": "Zaid Mirani",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 94,
+     "batting": {
+      "technique": 36,
+      "power": 46,
+      "timing": 32,
+      "placement": 29,
+      "running": 56,
+      "vs_pace": 27,
+      "vs_spin": 29,
+      "vs_short": 38,
+      "vs_yorker": 65
+     },
+     "mental": {
+      "temperament": 81,
+      "pressure_response": 58,
+      "aggression": 57,
+      "consistency": 53
+     },
+     "fielding": {
+      "catching": 66,
+      "throwing": 63,
+      "ground": 50
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "fast_medium",
+      "main": 78,
+      "swing": 48,
+      "seam": 74,
+      "accuracy": 67,
+      "control": 46,
+      "variation": 62,
+      "stamina": 36,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "bouncer",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "pak_15",
+     "name": "Rayyan Chishti",
+     "role": "spin",
+     "keeper": false,
+     "form": 0,
+     "fitness": 91,
+     "batting": {
+      "technique": 32,
+      "power": 37,
+      "timing": 28,
+      "placement": 24,
+      "running": 62,
+      "vs_pace": 20,
+      "vs_spin": 40,
+      "vs_short": 29,
+      "vs_yorker": 45
+     },
+     "mental": {
+      "temperament": 45,
+      "pressure_response": 34,
+      "aggression": 49,
+      "consistency": 83
+     },
+     "fielding": {
+      "catching": 63,
+      "throwing": 52,
+      "ground": 53
+     },
+     "bowling": {
+      "style": "spin",
+      "subtype": "left_orthodox",
+      "main": 65,
+      "swing": 0,
+      "seam": 0,
+      "accuracy": 47,
+      "control": 47,
+      "variation": 53,
+      "stamina": 95,
+      "repertoire": [
+       "stock",
+       "topspinner",
+       "slider"
+      ]
+     }
+    },
+    {
+     "id": "pak_16",
+     "name": "Hamza Qureshi",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 90,
+     "batting": {
+      "technique": 25,
+      "power": 36,
+      "timing": 22,
+      "placement": 18,
+      "running": 66,
+      "vs_pace": 29,
+      "vs_spin": 38,
+      "vs_short": 27,
+      "vs_yorker": 24
+     },
+     "mental": {
+      "temperament": 53,
+      "pressure_response": 32,
+      "aggression": 61,
+      "consistency": 59
+     },
+     "fielding": {
+      "catching": 44,
+      "throwing": 40,
+      "ground": 72
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "fast",
+      "main": 59,
+      "swing": 40,
+      "seam": 59,
+      "accuracy": 68,
+      "control": 58,
+      "variation": 46,
+      "stamina": 69,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "slower_ball"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "rsa",
+   "name": "South Africa",
+   "kind": "national",
+   "xi": [
+    "rsa_01",
+    "rsa_02",
+    "rsa_03",
+    "rsa_04",
+    "rsa_05",
+    "rsa_06",
+    "rsa_07",
+    "rsa_08",
+    "rsa_09",
+    "rsa_10",
+    "rsa_11"
+   ],
+   "players": [
+    {
+     "id": "rsa_01",
+     "name": "Siya Van Rooyen",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 89,
+     "batting": {
+      "technique": 61,
+      "power": 74,
+      "timing": 76,
+      "placement": 67,
+      "running": 46,
+      "vs_pace": 82,
+      "vs_spin": 87,
+      "vs_short": 51,
+      "vs_yorker": 60
+     },
+     "mental": {
+      "temperament": 51,
+      "pressure_response": 66,
+      "aggression": 82,
+      "consistency": 44
+     },
+     "fielding": {
+      "catching": 57,
+      "throwing": 57,
+      "ground": 52
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "rsa_02",
+     "name": "Thabo Steenkamp",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 78,
+     "batting": {
+      "technique": 69,
+      "power": 79,
+      "timing": 70,
+      "placement": 71,
+      "running": 55,
+      "vs_pace": 71,
+      "vs_spin": 71,
+      "vs_short": 63,
+      "vs_yorker": 51
+     },
+     "mental": {
+      "temperament": 64,
+      "pressure_response": 31,
+      "aggression": 54,
+      "consistency": 50
+     },
+     "fielding": {
+      "catching": 50,
+      "throwing": 49,
+      "ground": 59
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "rsa_03",
+     "name": "Kagiso Hattingh",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 89,
+     "batting": {
+      "technique": 55,
+      "power": 67,
+      "timing": 66,
+      "placement": 61,
+      "running": 74,
+      "vs_pace": 64,
+      "vs_spin": 69,
+      "vs_short": 67,
+      "vs_yorker": 56
+     },
+     "mental": {
+      "temperament": 57,
+      "pressure_response": 41,
+      "aggression": 67,
+      "consistency": 57
+     },
+     "fielding": {
+      "catching": 63,
+      "throwing": 64,
+      "ground": 53
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "rsa_04",
+     "name": "Pieter Zulu",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 95,
+     "batting": {
+      "technique": 50,
+      "power": 86,
+      "timing": 60,
+      "placement": 61,
+      "running": 63,
+      "vs_pace": 67,
+      "vs_spin": 61,
+      "vs_short": 65,
+      "vs_yorker": 72
+     },
+     "mental": {
+      "temperament": 43,
+      "pressure_response": 65,
+      "aggression": 77,
+      "consistency": 68
+     },
+     "fielding": {
+      "catching": 71,
+      "throwing": 62,
+      "ground": 48
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "rsa_05",
+     "name": "Kagiso Zulu",
+     "role": "keeper",
+     "keeper": true,
+     "form": 0,
+     "fitness": 88,
+     "batting": {
+      "technique": 62,
+      "power": 80,
+      "timing": 56,
+      "placement": 56,
+      "running": 55,
+      "vs_pace": 56,
+      "vs_spin": 63,
+      "vs_short": 54,
+      "vs_yorker": 75
+     },
+     "mental": {
+      "temperament": 59,
+      "pressure_response": 40,
+      "aggression": 58,
+      "consistency": 41
+     },
+     "fielding": {
+      "catching": 50,
+      "throwing": 61,
+      "ground": 61
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "rsa_06",
+     "name": "Ruan Hattingh",
+     "role": "allrounder",
+     "keeper": false,
+     "form": 0,
+     "fitness": 93,
+     "batting": {
+      "technique": 64,
+      "power": 68,
+      "timing": 66,
+      "placement": 69,
+      "running": 51,
+      "vs_pace": 63,
+      "vs_spin": 42,
+      "vs_short": 47,
+      "vs_yorker": 55
+     },
+     "mental": {
+      "temperament": 67,
+      "pressure_response": 66,
+      "aggression": 49,
+      "consistency": 39
+     },
+     "fielding": {
+      "catching": 59,
+      "throwing": 68,
+      "ground": 62
+     },
+     "bowling": {
+      "style": "spin",
+      "subtype": "leg",
+      "main": 67,
+      "swing": 0,
+      "seam": 0,
+      "accuracy": 65,
+      "control": 39,
+      "variation": 45,
+      "stamina": 61,
+      "repertoire": [
+       "stock",
+       "topspinner",
+       "googly"
+      ]
+     }
+    },
+    {
+     "id": "rsa_07",
+     "name": "Pieter Kriel",
+     "role": "allrounder",
+     "keeper": false,
+     "form": 0,
+     "fitness": 100,
+     "batting": {
+      "technique": 64,
+      "power": 51,
+      "timing": 52,
+      "placement": 54,
+      "running": 42,
+      "vs_pace": 53,
+      "vs_spin": 50,
+      "vs_short": 46,
+      "vs_yorker": 63
+     },
+     "mental": {
+      "temperament": 70,
+      "pressure_response": 68,
+      "aggression": 56,
+      "consistency": 61
+     },
+     "fielding": {
+      "catching": 63,
+      "throwing": 60,
+      "ground": 58
+     },
+     "bowling": {
+      "style": "spin",
+      "subtype": "leg",
+      "main": 53,
+      "swing": 0,
+      "seam": 0,
+      "accuracy": 67,
+      "control": 47,
+      "variation": 63,
+      "stamina": 56,
+      "repertoire": [
+       "stock",
+       "topspinner",
+       "googly",
+       "flipper",
+       "slider"
+      ]
+     }
+    },
+    {
+     "id": "rsa_08",
+     "name": "Lungi Van Rooyen",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 87,
+     "batting": {
+      "technique": 32,
+      "power": 35,
+      "timing": 34,
+      "placement": 33,
+      "running": 64,
+      "vs_pace": 22,
+      "vs_spin": 19,
+      "vs_short": 32,
+      "vs_yorker": 43
+     },
+     "mental": {
+      "temperament": 77,
+      "pressure_response": 43,
+      "aggression": 56,
+      "consistency": 49
+     },
+     "fielding": {
+      "catching": 67,
+      "throwing": 32,
+      "ground": 68
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "fast_medium",
+      "main": 82,
+      "swing": 61,
+      "seam": 44,
+      "accuracy": 53,
+      "control": 61,
+      "variation": 63,
+      "stamina": 63,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "bouncer",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "rsa_09",
+     "name": "Dewald Ndlovu",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 84,
+     "batting": {
+      "technique": 31,
+      "power": 43,
+      "timing": 26,
+      "placement": 35,
+      "running": 57,
+      "vs_pace": 21,
+      "vs_spin": 31,
+      "vs_short": 41,
+      "vs_yorker": 23
+     },
+     "mental": {
+      "temperament": 79,
+      "pressure_response": 72,
+      "aggression": 50,
+      "consistency": 62
+     },
+     "fielding": {
+      "catching": 53,
+      "throwing": 54,
+      "ground": 55
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "fast_medium",
+      "main": 51,
+      "swing": 45,
+      "seam": 58,
+      "accuracy": 55,
+      "control": 65,
+      "variation": 54,
+      "stamina": 67,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "rsa_10",
+     "name": "Lungi Ndlovu",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 97,
+     "batting": {
+      "technique": 25,
+      "power": 30,
+      "timing": 34,
+      "placement": 29,
+      "running": 54,
+      "vs_pace": 44,
+      "vs_spin": 48,
+      "vs_short": 34,
+      "vs_yorker": 58
+     },
+     "mental": {
+      "temperament": 45,
+      "pressure_response": 69,
+      "aggression": 19,
+      "consistency": 63
+     },
+     "fielding": {
+      "catching": 60,
+      "throwing": 66,
+      "ground": 57
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "fast",
+      "main": 77,
+      "swing": 53,
+      "seam": 30,
+      "accuracy": 58,
+      "control": 69,
+      "variation": 71,
+      "stamina": 63,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "bouncer",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "rsa_11",
+     "name": "Lungi Zulu",
+     "role": "spin",
+     "keeper": false,
+     "form": 0,
+     "fitness": 89,
+     "batting": {
+      "technique": 38,
+      "power": 36,
+      "timing": 23,
+      "placement": 38,
+      "running": 71,
+      "vs_pace": 24,
+      "vs_spin": 29,
+      "vs_short": 38,
+      "vs_yorker": 39
+     },
+     "mental": {
+      "temperament": 43,
+      "pressure_response": 51,
+      "aggression": 43,
+      "consistency": 34
+     },
+     "fielding": {
+      "catching": 67,
+      "throwing": 74,
+      "ground": 71
+     },
+     "bowling": {
+      "style": "spin",
+      "subtype": "left_wrist",
+      "main": 72,
+      "swing": 0,
+      "seam": 0,
+      "accuracy": 57,
+      "control": 31,
+      "variation": 76,
+      "stamina": 79,
+      "repertoire": [
+       "stock",
+       "topspinner",
+       "googly",
+       "flipper",
+       "slider"
+      ]
+     }
+    },
+    {
+     "id": "rsa_12",
+     "name": "Reeza Hattingh",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 100,
+     "batting": {
+      "technique": 70,
+      "power": 64,
+      "timing": 67,
+      "placement": 66,
+      "running": 57,
+      "vs_pace": 68,
+      "vs_spin": 74,
+      "vs_short": 87,
+      "vs_yorker": 74
+     },
+     "mental": {
+      "temperament": 55,
+      "pressure_response": 66,
+      "aggression": 37,
+      "consistency": 57
+     },
+     "fielding": {
+      "catching": 55,
+      "throwing": 55,
+      "ground": 62
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "rsa_13",
+     "name": "Jaco Steenkamp",
+     "role": "allrounder",
+     "keeper": false,
+     "form": 0,
+     "fitness": 87,
+     "batting": {
+      "technique": 47,
+      "power": 50,
+      "timing": 59,
+      "placement": 58,
+      "running": 61,
+      "vs_pace": 59,
+      "vs_spin": 60,
+      "vs_short": 59,
+      "vs_yorker": 54
+     },
+     "mental": {
+      "temperament": 66,
+      "pressure_response": 51,
+      "aggression": 52,
+      "consistency": 58
+     },
+     "fielding": {
+      "catching": 70,
+      "throwing": 57,
+      "ground": 59
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "medium",
+      "main": 50,
+      "swing": 68,
+      "seam": 60,
+      "accuracy": 64,
+      "control": 62,
+      "variation": 43,
+      "stamina": 50,
+      "repertoire": [
+       "good_length",
+       "full",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "rsa_14",
+     "name": "Siya Du Preez",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 88,
+     "batting": {
+      "technique": 32,
+      "power": 40,
+      "timing": 42,
+      "placement": 36,
+      "running": 42,
+      "vs_pace": 30,
+      "vs_spin": 27,
+      "vs_short": 31,
+      "vs_yorker": 18
+     },
+     "mental": {
+      "temperament": 70,
+      "pressure_response": 54,
+      "aggression": 50,
+      "consistency": 46
+     },
+     "fielding": {
+      "catching": 59,
+      "throwing": 64,
+      "ground": 59
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "medium",
+      "main": 62,
+      "swing": 43,
+      "seam": 39,
+      "accuracy": 71,
+      "control": 58,
+      "variation": 75,
+      "stamina": 65,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "rsa_15",
+     "name": "Jaco Hattingh",
+     "role": "spin",
+     "keeper": false,
+     "form": 0,
+     "fitness": 91,
+     "batting": {
+      "technique": 28,
+      "power": 23,
+      "timing": 25,
+      "placement": 40,
+      "running": 59,
+      "vs_pace": 40,
+      "vs_spin": 29,
+      "vs_short": 26,
+      "vs_yorker": 41
+     },
+     "mental": {
+      "temperament": 42,
+      "pressure_response": 65,
+      "aggression": 50,
+      "consistency": 52
+     },
+     "fielding": {
+      "catching": 33,
+      "throwing": 59,
+      "ground": 37
+     },
+     "bowling": {
+      "style": "spin",
+      "subtype": "left_orthodox",
+      "main": 72,
+      "swing": 0,
+      "seam": 0,
+      "accuracy": 68,
+      "control": 75,
+      "variation": 53,
+      "stamina": 60,
+      "repertoire": [
+       "stock",
+       "topspinner",
+       "slider"
+      ]
+     }
+    },
+    {
+     "id": "rsa_16",
+     "name": "Kagiso Ndlovu",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 92,
+     "batting": {
+      "technique": 28,
+      "power": 18,
+      "timing": 18,
+      "placement": 23,
+      "running": 57,
+      "vs_pace": 18,
+      "vs_spin": 18,
+      "vs_short": 30,
+      "vs_yorker": 56
+     },
+     "mental": {
+      "temperament": 63,
+      "pressure_response": 40,
+      "aggression": 53,
+      "consistency": 49
+     },
+     "fielding": {
+      "catching": 72,
+      "throwing": 53,
+      "ground": 46
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "fast_medium",
+      "main": 73,
+      "swing": 58,
+      "seam": 40,
+      "accuracy": 61,
+      "control": 73,
+      "variation": 45,
+      "stamina": 91,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "bouncer",
+       "slower_ball"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "nzl",
+   "name": "New Zealand",
+   "kind": "national",
+   "xi": [
+    "nzl_01",
+    "nzl_02",
+    "nzl_03",
+    "nzl_04",
+    "nzl_05",
+    "nzl_06",
+    "nzl_07",
+    "nzl_08",
+    "nzl_09",
+    "nzl_10",
+    "nzl_11"
+   ],
+   "players": [
+    {
+     "id": "nzl_01",
+     "name": "Nikau Haddon",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 93,
+     "batting": {
+      "technique": 49,
+      "power": 65,
+      "timing": 66,
+      "placement": 67,
+      "running": 57,
+      "vs_pace": 80,
+      "vs_spin": 73,
+      "vs_short": 75,
+      "vs_yorker": 53
+     },
+     "mental": {
+      "temperament": 85,
+      "pressure_response": 42,
+      "aggression": 59,
+      "consistency": 36
+     },
+     "fielding": {
+      "catching": 47,
+      "throwing": 56,
+      "ground": 69
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "nzl_02",
+     "name": "Ross Pritchard",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 92,
+     "batting": {
+      "technique": 61,
+      "power": 57,
+      "timing": 62,
+      "placement": 64,
+      "running": 54,
+      "vs_pace": 75,
+      "vs_spin": 62,
+      "vs_short": 69,
+      "vs_yorker": 59
+     },
+     "mental": {
+      "temperament": 79,
+      "pressure_response": 62,
+      "aggression": 58,
+      "consistency": 32
+     },
+     "fielding": {
+      "catching": 74,
+      "throwing": 69,
+      "ground": 55
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "nzl_03",
+     "name": "Kieran Ormond",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 91,
+     "batting": {
+      "technique": 67,
+      "power": 59,
+      "timing": 71,
+      "placement": 65,
+      "running": 53,
+      "vs_pace": 64,
+      "vs_spin": 62,
+      "vs_short": 81,
+      "vs_yorker": 68
+     },
+     "mental": {
+      "temperament": 61,
+      "pressure_response": 50,
+      "aggression": 65,
+      "consistency": 55
+     },
+     "fielding": {
+      "catching": 54,
+      "throwing": 58,
+      "ground": 62
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "nzl_04",
+     "name": "Kieran Boyce",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 86,
+     "batting": {
+      "technique": 71,
+      "power": 75,
+      "timing": 81,
+      "placement": 69,
+      "running": 50,
+      "vs_pace": 67,
+      "vs_spin": 74,
+      "vs_short": 69,
+      "vs_yorker": 70
+     },
+     "mental": {
+      "temperament": 60,
+      "pressure_response": 54,
+      "aggression": 85,
+      "consistency": 49
+     },
+     "fielding": {
+      "catching": 51,
+      "throwing": 58,
+      "ground": 66
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "nzl_05",
+     "name": "Kieran Pritchard",
+     "role": "keeper",
+     "keeper": true,
+     "form": 0,
+     "fitness": 79,
+     "batting": {
+      "technique": 62,
+      "power": 85,
+      "timing": 67,
+      "placement": 63,
+      "running": 71,
+      "vs_pace": 61,
+      "vs_spin": 57,
+      "vs_short": 65,
+      "vs_yorker": 69
+     },
+     "mental": {
+      "temperament": 52,
+      "pressure_response": 51,
+      "aggression": 52,
+      "consistency": 57
+     },
+     "fielding": {
+      "catching": 79,
+      "throwing": 67,
+      "ground": 72
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "nzl_06",
+     "name": "Kieran Rutene",
+     "role": "allrounder",
+     "keeper": false,
+     "form": 0,
+     "fitness": 90,
+     "batting": {
+      "technique": 59,
+      "power": 49,
+      "timing": 56,
+      "placement": 64,
+      "running": 68,
+      "vs_pace": 53,
+      "vs_spin": 58,
+      "vs_short": 66,
+      "vs_yorker": 78
+     },
+     "mental": {
+      "temperament": 48,
+      "pressure_response": 77,
+      "aggression": 66,
+      "consistency": 49
+     },
+     "fielding": {
+      "catching": 57,
+      "throwing": 55,
+      "ground": 55
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "medium",
+      "main": 68,
+      "swing": 57,
+      "seam": 54,
+      "accuracy": 58,
+      "control": 45,
+      "variation": 67,
+      "stamina": 81,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "bouncer",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "nzl_07",
+     "name": "Nikau Pritchard",
+     "role": "allrounder",
+     "keeper": false,
+     "form": 0,
+     "fitness": 82,
+     "batting": {
+      "technique": 65,
+      "power": 36,
+      "timing": 46,
+      "placement": 63,
+      "running": 34,
+      "vs_pace": 68,
+      "vs_spin": 36,
+      "vs_short": 57,
+      "vs_yorker": 54
+     },
+     "mental": {
+      "temperament": 73,
+      "pressure_response": 62,
+      "aggression": 59,
+      "consistency": 67
+     },
+     "fielding": {
+      "catching": 42,
+      "throwing": 62,
+      "ground": 43
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "medium",
+      "main": 53,
+      "swing": 63,
+      "seam": 42,
+      "accuracy": 53,
+      "control": 37,
+      "variation": 58,
+      "stamina": 63,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "nzl_08",
+     "name": "Finn McAra",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 98,
+     "batting": {
+      "technique": 35,
+      "power": 28,
+      "timing": 32,
+      "placement": 33,
+      "running": 64,
+      "vs_pace": 18,
+      "vs_spin": 30,
+      "vs_short": 29,
+      "vs_yorker": 18
+     },
+     "mental": {
+      "temperament": 59,
+      "pressure_response": 67,
+      "aggression": 75,
+      "consistency": 64
+     },
+     "fielding": {
+      "catching": 53,
+      "throwing": 49,
+      "ground": 46
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "medium",
+      "main": 57,
+      "swing": 63,
+      "seam": 34,
+      "accuracy": 69,
+      "control": 43,
+      "variation": 55,
+      "stamina": 67,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "nzl_09",
+     "name": "Nikau McAra",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 88,
+     "batting": {
+      "technique": 31,
+      "power": 24,
+      "timing": 22,
+      "placement": 23,
+      "running": 51,
+      "vs_pace": 33,
+      "vs_spin": 36,
+      "vs_short": 20,
+      "vs_yorker": 39
+     },
+     "mental": {
+      "temperament": 72,
+      "pressure_response": 55,
+      "aggression": 58,
+      "consistency": 59
+     },
+     "fielding": {
+      "catching": 60,
+      "throwing": 68,
+      "ground": 72
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "medium",
+      "main": 71,
+      "swing": 53,
+      "seam": 76,
+      "accuracy": 70,
+      "control": 57,
+      "variation": 73,
+      "stamina": 59,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "bouncer",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "nzl_10",
+     "name": "Cam Pritchard",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 91,
+     "batting": {
+      "technique": 37,
+      "power": 38,
+      "timing": 30,
+      "placement": 34,
+      "running": 61,
+      "vs_pace": 26,
+      "vs_spin": 24,
+      "vs_short": 30,
+      "vs_yorker": 40
+     },
+     "mental": {
+      "temperament": 84,
+      "pressure_response": 89,
+      "aggression": 67,
+      "consistency": 62
+     },
+     "fielding": {
+      "catching": 71,
+      "throwing": 75,
+      "ground": 62
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "fast",
+      "main": 62,
+      "swing": 40,
+      "seam": 51,
+      "accuracy": 43,
+      "control": 72,
+      "variation": 54,
+      "stamina": 42,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "nzl_11",
+     "name": "Kieran Linwood",
+     "role": "spin",
+     "keeper": false,
+     "form": 0,
+     "fitness": 79,
+     "batting": {
+      "technique": 23,
+      "power": 31,
+      "timing": 41,
+      "placement": 32,
+      "running": 60,
+      "vs_pace": 23,
+      "vs_spin": 29,
+      "vs_short": 31,
+      "vs_yorker": 19
+     },
+     "mental": {
+      "temperament": 58,
+      "pressure_response": 55,
+      "aggression": 56,
+      "consistency": 64
+     },
+     "fielding": {
+      "catching": 49,
+      "throwing": 56,
+      "ground": 44
+     },
+     "bowling": {
+      "style": "spin",
+      "subtype": "left_wrist",
+      "main": 67,
+      "swing": 0,
+      "seam": 0,
+      "accuracy": 55,
+      "control": 41,
+      "variation": 60,
+      "stamina": 67,
+      "repertoire": [
+       "stock",
+       "topspinner",
+       "googly",
+       "flipper",
+       "slider"
+      ]
+     }
+    },
+    {
+     "id": "nzl_12",
+     "name": "Blair Whaanga",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 100,
+     "batting": {
+      "technique": 70,
+      "power": 69,
+      "timing": 76,
+      "placement": 73,
+      "running": 51,
+      "vs_pace": 70,
+      "vs_spin": 62,
+      "vs_short": 88,
+      "vs_yorker": 63
+     },
+     "mental": {
+      "temperament": 46,
+      "pressure_response": 55,
+      "aggression": 27,
+      "consistency": 37
+     },
+     "fielding": {
+      "catching": 48,
+      "throwing": 48,
+      "ground": 46
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "nzl_13",
+     "name": "Ethan Whaanga",
+     "role": "allrounder",
+     "keeper": false,
+     "form": 0,
+     "fitness": 86,
+     "batting": {
+      "technique": 48,
+      "power": 55,
+      "timing": 60,
+      "placement": 63,
+      "running": 59,
+      "vs_pace": 63,
+      "vs_spin": 58,
+      "vs_short": 58,
+      "vs_yorker": 38
+     },
+     "mental": {
+      "temperament": 80,
+      "pressure_response": 84,
+      "aggression": 58,
+      "consistency": 60
+     },
+     "fielding": {
+      "catching": 57,
+      "throwing": 60,
+      "ground": 75
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "medium",
+      "main": 51,
+      "swing": 62,
+      "seam": 39,
+      "accuracy": 68,
+      "control": 48,
+      "variation": 60,
+      "stamina": 65,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "nzl_14",
+     "name": "Finn Tuhiwai",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 94,
+     "batting": {
+      "technique": 22,
+      "power": 32,
+      "timing": 18,
+      "placement": 18,
+      "running": 53,
+      "vs_pace": 28,
+      "vs_spin": 38,
+      "vs_short": 34,
+      "vs_yorker": 28
+     },
+     "mental": {
+      "temperament": 68,
+      "pressure_response": 32,
+      "aggression": 77,
+      "consistency": 44
+     },
+     "fielding": {
+      "catching": 49,
+      "throwing": 58,
+      "ground": 63
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "fast_medium",
+      "main": 56,
+      "swing": 95,
+      "seam": 57,
+      "accuracy": 63,
+      "control": 45,
+      "variation": 64,
+      "stamina": 61,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "nzl_15",
+     "name": "Kieran Whaanga",
+     "role": "spin",
+     "keeper": false,
+     "form": 0,
+     "fitness": 87,
+     "batting": {
+      "technique": 30,
+      "power": 18,
+      "timing": 28,
+      "placement": 45,
+      "running": 45,
+      "vs_pace": 26,
+      "vs_spin": 20,
+      "vs_short": 18,
+      "vs_yorker": 31
+     },
+     "mental": {
+      "temperament": 59,
+      "pressure_response": 55,
+      "aggression": 64,
+      "consistency": 65
+     },
+     "fielding": {
+      "catching": 45,
+      "throwing": 59,
+      "ground": 54
+     },
+     "bowling": {
+      "style": "spin",
+      "subtype": "leg",
+      "main": 71,
+      "swing": 0,
+      "seam": 0,
+      "accuracy": 54,
+      "control": 60,
+      "variation": 64,
+      "stamina": 59,
+      "repertoire": [
+       "stock",
+       "topspinner",
+       "googly",
+       "flipper",
+       "slider"
+      ]
+     }
+    },
+    {
+     "id": "nzl_16",
+     "name": "Cam Whaanga",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 86,
+     "batting": {
+      "technique": 34,
+      "power": 22,
+      "timing": 35,
+      "placement": 18,
+      "running": 54,
+      "vs_pace": 29,
+      "vs_spin": 18,
+      "vs_short": 44,
+      "vs_yorker": 28
+     },
+     "mental": {
+      "temperament": 66,
+      "pressure_response": 42,
+      "aggression": 76,
+      "consistency": 64
+     },
+     "fielding": {
+      "catching": 46,
+      "throwing": 51,
+      "ground": 77
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "fast",
+      "main": 72,
+      "swing": 71,
+      "seam": 53,
+      "accuracy": 57,
+      "control": 55,
+      "variation": 57,
+      "stamina": 61,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "bouncer",
+       "slower_ball"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "win",
+   "name": "West Indies",
+   "kind": "national",
+   "xi": [
+    "win_01",
+    "win_02",
+    "win_03",
+    "win_04",
+    "win_05",
+    "win_06",
+    "win_07",
+    "win_08",
+    "win_09",
+    "win_10",
+    "win_11"
+   ],
+   "players": [
+    {
+     "id": "win_01",
+     "name": "Dwight Alleyne",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 88,
+     "batting": {
+      "technique": 54,
+      "power": 65,
+      "timing": 75,
+      "placement": 80,
+      "running": 64,
+      "vs_pace": 66,
+      "vs_spin": 72,
+      "vs_short": 72,
+      "vs_yorker": 61
+     },
+     "mental": {
+      "temperament": 48,
+      "pressure_response": 54,
+      "aggression": 50,
+      "consistency": 48
+     },
+     "fielding": {
+      "catching": 39,
+      "throwing": 57,
+      "ground": 54
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "win_02",
+     "name": "Jerome Greaves",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 97,
+     "batting": {
+      "technique": 77,
+      "power": 70,
+      "timing": 66,
+      "placement": 64,
+      "running": 71,
+      "vs_pace": 68,
+      "vs_spin": 75,
+      "vs_short": 51,
+      "vs_yorker": 64
+     },
+     "mental": {
+      "temperament": 64,
+      "pressure_response": 43,
+      "aggression": 51,
+      "consistency": 40
+     },
+     "fielding": {
+      "catching": 80,
+      "throwing": 63,
+      "ground": 75
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "win_03",
+     "name": "Akeem Pinnock",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 95,
+     "batting": {
+      "technique": 82,
+      "power": 69,
+      "timing": 64,
+      "placement": 74,
+      "running": 56,
+      "vs_pace": 73,
+      "vs_spin": 75,
+      "vs_short": 86,
+      "vs_yorker": 62
+     },
+     "mental": {
+      "temperament": 63,
+      "pressure_response": 59,
+      "aggression": 73,
+      "consistency": 45
+     },
+     "fielding": {
+      "catching": 67,
+      "throwing": 48,
+      "ground": 60
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "win_04",
+     "name": "Tevin Lashley",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 76,
+     "batting": {
+      "technique": 65,
+      "power": 55,
+      "timing": 73,
+      "placement": 64,
+      "running": 39,
+      "vs_pace": 71,
+      "vs_spin": 66,
+      "vs_short": 71,
+      "vs_yorker": 73
+     },
+     "mental": {
+      "temperament": 47,
+      "pressure_response": 45,
+      "aggression": 56,
+      "consistency": 52
+     },
+     "fielding": {
+      "catching": 62,
+      "throwing": 57,
+      "ground": 40
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "win_05",
+     "name": "Dwight Cornwall",
+     "role": "keeper",
+     "keeper": true,
+     "form": 0,
+     "fitness": 100,
+     "batting": {
+      "technique": 68,
+      "power": 67,
+      "timing": 70,
+      "placement": 64,
+      "running": 43,
+      "vs_pace": 67,
+      "vs_spin": 77,
+      "vs_short": 67,
+      "vs_yorker": 61
+     },
+     "mental": {
+      "temperament": 72,
+      "pressure_response": 81,
+      "aggression": 64,
+      "consistency": 46
+     },
+     "fielding": {
+      "catching": 79,
+      "throwing": 51,
+      "ground": 41
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "win_06",
+     "name": "Nkrumah Greaves",
+     "role": "allrounder",
+     "keeper": false,
+     "form": 0,
+     "fitness": 89,
+     "batting": {
+      "technique": 69,
+      "power": 59,
+      "timing": 53,
+      "placement": 65,
+      "running": 72,
+      "vs_pace": 38,
+      "vs_spin": 54,
+      "vs_short": 70,
+      "vs_yorker": 41
+     },
+     "mental": {
+      "temperament": 72,
+      "pressure_response": 45,
+      "aggression": 54,
+      "consistency": 90
+     },
+     "fielding": {
+      "catching": 34,
+      "throwing": 61,
+      "ground": 82
+     },
+     "bowling": {
+      "style": "spin",
+      "subtype": "leg",
+      "main": 59,
+      "swing": 0,
+      "seam": 0,
+      "accuracy": 51,
+      "control": 63,
+      "variation": 60,
+      "stamina": 76,
+      "repertoire": [
+       "stock",
+       "topspinner",
+       "googly",
+       "flipper",
+       "slider"
+      ]
+     }
+    },
+    {
+     "id": "win_07",
+     "name": "Akeem Beckles",
+     "role": "allrounder",
+     "keeper": false,
+     "form": 0,
+     "fitness": 89,
+     "batting": {
+      "technique": 64,
+      "power": 58,
+      "timing": 51,
+      "placement": 58,
+      "running": 71,
+      "vs_pace": 52,
+      "vs_spin": 62,
+      "vs_short": 59,
+      "vs_yorker": 40
+     },
+     "mental": {
+      "temperament": 59,
+      "pressure_response": 60,
+      "aggression": 59,
+      "consistency": 66
+     },
+     "fielding": {
+      "catching": 60,
+      "throwing": 47,
+      "ground": 57
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "medium",
+      "main": 51,
+      "swing": 48,
+      "seam": 46,
+      "accuracy": 63,
+      "control": 45,
+      "variation": 43,
+      "stamina": 50,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "win_08",
+     "name": "Rovman Cornwall",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 84,
+     "batting": {
+      "technique": 18,
+      "power": 30,
+      "timing": 24,
+      "placement": 22,
+      "running": 53,
+      "vs_pace": 39,
+      "vs_spin": 23,
+      "vs_short": 20,
+      "vs_yorker": 39
+     },
+     "mental": {
+      "temperament": 46,
+      "pressure_response": 72,
+      "aggression": 56,
+      "consistency": 83
+     },
+     "fielding": {
+      "catching": 56,
+      "throwing": 80,
+      "ground": 54
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "fast_medium",
+      "main": 64,
+      "swing": 42,
+      "seam": 59,
+      "accuracy": 72,
+      "control": 70,
+      "variation": 52,
+      "stamina": 79,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "bouncer",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "win_09",
+     "name": "Jahmal Lashley",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 88,
+     "batting": {
+      "technique": 30,
+      "power": 34,
+      "timing": 22,
+      "placement": 28,
+      "running": 69,
+      "vs_pace": 42,
+      "vs_spin": 24,
+      "vs_short": 43,
+      "vs_yorker": 48
+     },
+     "mental": {
+      "temperament": 52,
+      "pressure_response": 85,
+      "aggression": 55,
+      "consistency": 71
+     },
+     "fielding": {
+      "catching": 55,
+      "throwing": 73,
+      "ground": 63
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "fast_medium",
+      "main": 64,
+      "swing": 73,
+      "seam": 50,
+      "accuracy": 49,
+      "control": 53,
+      "variation": 51,
+      "stamina": 62,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "bouncer",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "win_10",
+     "name": "Delroy Cornwall",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 93,
+     "batting": {
+      "technique": 22,
+      "power": 29,
+      "timing": 26,
+      "placement": 29,
+      "running": 39,
+      "vs_pace": 20,
+      "vs_spin": 18,
+      "vs_short": 38,
+      "vs_yorker": 31
+     },
+     "mental": {
+      "temperament": 62,
+      "pressure_response": 53,
+      "aggression": 58,
+      "consistency": 36
+     },
+     "fielding": {
+      "catching": 57,
+      "throwing": 79,
+      "ground": 74
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "fast_medium",
+      "main": 55,
+      "swing": 56,
+      "seam": 64,
+      "accuracy": 59,
+      "control": 88,
+      "variation": 57,
+      "stamina": 59,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "win_11",
+     "name": "Delroy Redwood",
+     "role": "spin",
+     "keeper": false,
+     "form": 0,
+     "fitness": 91,
+     "batting": {
+      "technique": 35,
+      "power": 41,
+      "timing": 37,
+      "placement": 27,
+      "running": 54,
+      "vs_pace": 32,
+      "vs_spin": 27,
+      "vs_short": 18,
+      "vs_yorker": 19
+     },
+     "mental": {
+      "temperament": 47,
+      "pressure_response": 55,
+      "aggression": 29,
+      "consistency": 50
+     },
+     "fielding": {
+      "catching": 70,
+      "throwing": 77,
+      "ground": 58
+     },
+     "bowling": {
+      "style": "spin",
+      "subtype": "left_orthodox",
+      "main": 75,
+      "swing": 0,
+      "seam": 0,
+      "accuracy": 52,
+      "control": 90,
+      "variation": 50,
+      "stamina": 48,
+      "repertoire": [
+       "stock",
+       "topspinner",
+       "slider"
+      ]
+     }
+    },
+    {
+     "id": "win_12",
+     "name": "Jahmal Redwood",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 91,
+     "batting": {
+      "technique": 72,
+      "power": 75,
+      "timing": 65,
+      "placement": 63,
+      "running": 60,
+      "vs_pace": 76,
+      "vs_spin": 61,
+      "vs_short": 74,
+      "vs_yorker": 54
+     },
+     "mental": {
+      "temperament": 54,
+      "pressure_response": 58,
+      "aggression": 61,
+      "consistency": 51
+     },
+     "fielding": {
+      "catching": 68,
+      "throwing": 66,
+      "ground": 63
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "win_13",
+     "name": "Shamar Beckles",
+     "role": "allrounder",
+     "keeper": false,
+     "form": 0,
+     "fitness": 86,
+     "batting": {
+      "technique": 63,
+      "power": 46,
+      "timing": 48,
+      "placement": 53,
+      "running": 42,
+      "vs_pace": 68,
+      "vs_spin": 59,
+      "vs_short": 62,
+      "vs_yorker": 54
+     },
+     "mental": {
+      "temperament": 45,
+      "pressure_response": 43,
+      "aggression": 47,
+      "consistency": 66
+     },
+     "fielding": {
+      "catching": 50,
+      "throwing": 57,
+      "ground": 45
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "medium",
+      "main": 57,
+      "swing": 27,
+      "seam": 57,
+      "accuracy": 62,
+      "control": 48,
+      "variation": 55,
+      "stamina": 51,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "win_14",
+     "name": "Shamar Redwood",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 89,
+     "batting": {
+      "technique": 26,
+      "power": 23,
+      "timing": 31,
+      "placement": 41,
+      "running": 60,
+      "vs_pace": 31,
+      "vs_spin": 33,
+      "vs_short": 28,
+      "vs_yorker": 22
+     },
+     "mental": {
+      "temperament": 48,
+      "pressure_response": 52,
+      "aggression": 54,
+      "consistency": 53
+     },
+     "fielding": {
+      "catching": 62,
+      "throwing": 55,
+      "ground": 52
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "medium",
+      "main": 81,
+      "swing": 46,
+      "seam": 46,
+      "accuracy": 48,
+      "control": 73,
+      "variation": 71,
+      "stamina": 36,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "bouncer",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "win_15",
+     "name": "Jerome Redwood",
+     "role": "spin",
+     "keeper": false,
+     "form": 0,
+     "fitness": 84,
+     "batting": {
+      "technique": 38,
+      "power": 28,
+      "timing": 31,
+      "placement": 24,
+      "running": 46,
+      "vs_pace": 40,
+      "vs_spin": 22,
+      "vs_short": 27,
+      "vs_yorker": 21
+     },
+     "mental": {
+      "temperament": 48,
+      "pressure_response": 47,
+      "aggression": 74,
+      "consistency": 44
+     },
+     "fielding": {
+      "catching": 70,
+      "throwing": 49,
+      "ground": 42
+     },
+     "bowling": {
+      "style": "spin",
+      "subtype": "left_orthodox",
+      "main": 54,
+      "swing": 0,
+      "seam": 0,
+      "accuracy": 48,
+      "control": 74,
+      "variation": 65,
+      "stamina": 65,
+      "repertoire": [
+       "stock",
+       "topspinner",
+       "arm_ball",
+       "slider"
+      ]
+     }
+    },
+    {
+     "id": "win_16",
+     "name": "Rovman Redwood",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 100,
+     "batting": {
+      "technique": 39,
+      "power": 36,
+      "timing": 18,
+      "placement": 36,
+      "running": 52,
+      "vs_pace": 25,
+      "vs_spin": 25,
+      "vs_short": 41,
+      "vs_yorker": 44
+     },
+     "mental": {
+      "temperament": 64,
+      "pressure_response": 65,
+      "aggression": 50,
+      "consistency": 48
+     },
+     "fielding": {
+      "catching": 54,
+      "throwing": 84,
+      "ground": 41
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "fast",
+      "main": 65,
+      "swing": 53,
+      "seam": 53,
+      "accuracy": 57,
+      "control": 66,
+      "variation": 58,
+      "stamina": 66,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "bouncer",
+       "slower_ball"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "sri",
+   "name": "Sri Lanka",
+   "kind": "national",
+   "xi": [
+    "sri_01",
+    "sri_02",
+    "sri_03",
+    "sri_04",
+    "sri_05",
+    "sri_06",
+    "sri_07",
+    "sri_08",
+    "sri_09",
+    "sri_10",
+    "sri_11"
+   ],
+   "players": [
+    {
+     "id": "sri_01",
+     "name": "Sachith Hettiarachi",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 94,
+     "batting": {
+      "technique": 86,
+      "power": 69,
+      "timing": 77,
+      "placement": 81,
+      "running": 58,
+      "vs_pace": 67,
+      "vs_spin": 76,
+      "vs_short": 73,
+      "vs_yorker": 61
+     },
+     "mental": {
+      "temperament": 63,
+      "pressure_response": 56,
+      "aggression": 58,
+      "consistency": 62
+     },
+     "fielding": {
+      "catching": 78,
+      "throwing": 64,
+      "ground": 58
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "sri_02",
+     "name": "Thisara Ranatunga",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 87,
+     "batting": {
+      "technique": 65,
+      "power": 72,
+      "timing": 75,
+      "placement": 71,
+      "running": 58,
+      "vs_pace": 90,
+      "vs_spin": 63,
+      "vs_short": 68,
+      "vs_yorker": 80
+     },
+     "mental": {
+      "temperament": 72,
+      "pressure_response": 46,
+      "aggression": 37,
+      "consistency": 51
+     },
+     "fielding": {
+      "catching": 60,
+      "throwing": 66,
+      "ground": 50
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "sri_03",
+     "name": "Sachith Wijekoon",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 88,
+     "batting": {
+      "technique": 69,
+      "power": 54,
+      "timing": 74,
+      "placement": 47,
+      "running": 69,
+      "vs_pace": 78,
+      "vs_spin": 60,
+      "vs_short": 65,
+      "vs_yorker": 62
+     },
+     "mental": {
+      "temperament": 62,
+      "pressure_response": 53,
+      "aggression": 41,
+      "consistency": 37
+     },
+     "fielding": {
+      "catching": 67,
+      "throwing": 64,
+      "ground": 64
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "sri_04",
+     "name": "Ashen Hettiarachi",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 78,
+     "batting": {
+      "technique": 54,
+      "power": 66,
+      "timing": 72,
+      "placement": 64,
+      "running": 60,
+      "vs_pace": 68,
+      "vs_spin": 67,
+      "vs_short": 84,
+      "vs_yorker": 66
+     },
+     "mental": {
+      "temperament": 49,
+      "pressure_response": 41,
+      "aggression": 62,
+      "consistency": 43
+     },
+     "fielding": {
+      "catching": 63,
+      "throwing": 55,
+      "ground": 63
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "sri_05",
+     "name": "Pavan Hettiarachi",
+     "role": "keeper",
+     "keeper": true,
+     "form": 0,
+     "fitness": 89,
+     "batting": {
+      "technique": 83,
+      "power": 77,
+      "timing": 66,
+      "placement": 77,
+      "running": 59,
+      "vs_pace": 69,
+      "vs_spin": 53,
+      "vs_short": 64,
+      "vs_yorker": 67
+     },
+     "mental": {
+      "temperament": 57,
+      "pressure_response": 47,
+      "aggression": 54,
+      "consistency": 47
+     },
+     "fielding": {
+      "catching": 79,
+      "throwing": 69,
+      "ground": 58
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "sri_06",
+     "name": "Ravindu Hettiarachi",
+     "role": "allrounder",
+     "keeper": false,
+     "form": 0,
+     "fitness": 90,
+     "batting": {
+      "technique": 37,
+      "power": 72,
+      "timing": 75,
+      "placement": 75,
+      "running": 38,
+      "vs_pace": 51,
+      "vs_spin": 58,
+      "vs_short": 48,
+      "vs_yorker": 43
+     },
+     "mental": {
+      "temperament": 55,
+      "pressure_response": 70,
+      "aggression": 73,
+      "consistency": 18
+     },
+     "fielding": {
+      "catching": 68,
+      "throwing": 64,
+      "ground": 61
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "medium",
+      "main": 49,
+      "swing": 72,
+      "seam": 76,
+      "accuracy": 62,
+      "control": 47,
+      "variation": 60,
+      "stamina": 74,
+      "repertoire": [
+       "good_length",
+       "full",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "sri_07",
+     "name": "Pavan Pathirana",
+     "role": "allrounder",
+     "keeper": false,
+     "form": 0,
+     "fitness": 80,
+     "batting": {
+      "technique": 58,
+      "power": 54,
+      "timing": 63,
+      "placement": 50,
+      "running": 54,
+      "vs_pace": 73,
+      "vs_spin": 70,
+      "vs_short": 69,
+      "vs_yorker": 68
+     },
+     "mental": {
+      "temperament": 64,
+      "pressure_response": 73,
+      "aggression": 46,
+      "consistency": 55
+     },
+     "fielding": {
+      "catching": 48,
+      "throwing": 69,
+      "ground": 58
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "medium",
+      "main": 61,
+      "swing": 62,
+      "seam": 67,
+      "accuracy": 75,
+      "control": 52,
+      "variation": 34,
+      "stamina": 83,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short"
+      ]
+     }
+    },
+    {
+     "id": "sri_08",
+     "name": "Ravindu Samarakoon",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 99,
+     "batting": {
+      "technique": 30,
+      "power": 24,
+      "timing": 23,
+      "placement": 32,
+      "running": 68,
+      "vs_pace": 34,
+      "vs_spin": 28,
+      "vs_short": 31,
+      "vs_yorker": 27
+     },
+     "mental": {
+      "temperament": 55,
+      "pressure_response": 75,
+      "aggression": 73,
+      "consistency": 24
+     },
+     "fielding": {
+      "catching": 74,
+      "throwing": 51,
+      "ground": 50
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "fast_medium",
+      "main": 71,
+      "swing": 65,
+      "seam": 63,
+      "accuracy": 58,
+      "control": 64,
+      "variation": 73,
+      "stamina": 63,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "bouncer",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "sri_09",
+     "name": "Thisara Wijekoon",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 90,
+     "batting": {
+      "technique": 34,
+      "power": 24,
+      "timing": 41,
+      "placement": 20,
+      "running": 58,
+      "vs_pace": 30,
+      "vs_spin": 42,
+      "vs_short": 28,
+      "vs_yorker": 18
+     },
+     "mental": {
+      "temperament": 54,
+      "pressure_response": 62,
+      "aggression": 56,
+      "consistency": 57
+     },
+     "fielding": {
+      "catching": 63,
+      "throwing": 63,
+      "ground": 72
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "medium",
+      "main": 68,
+      "swing": 95,
+      "seam": 54,
+      "accuracy": 48,
+      "control": 65,
+      "variation": 60,
+      "stamina": 93,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "bouncer",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "sri_10",
+     "name": "Chamod Ranatunga",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 100,
+     "batting": {
+      "technique": 24,
+      "power": 36,
+      "timing": 34,
+      "placement": 40,
+      "running": 52,
+      "vs_pace": 33,
+      "vs_spin": 37,
+      "vs_short": 35,
+      "vs_yorker": 41
+     },
+     "mental": {
+      "temperament": 58,
+      "pressure_response": 53,
+      "aggression": 65,
+      "consistency": 67
+     },
+     "fielding": {
+      "catching": 42,
+      "throwing": 37,
+      "ground": 63
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "fast",
+      "main": 70,
+      "swing": 68,
+      "seam": 59,
+      "accuracy": 51,
+      "control": 68,
+      "variation": 67,
+      "stamina": 51,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "bouncer",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "sri_11",
+     "name": "Ravindu Jayalath",
+     "role": "spin",
+     "keeper": false,
+     "form": 0,
+     "fitness": 90,
+     "batting": {
+      "technique": 31,
+      "power": 29,
+      "timing": 18,
+      "placement": 26,
+      "running": 58,
+      "vs_pace": 24,
+      "vs_spin": 20,
+      "vs_short": 28,
+      "vs_yorker": 37
+     },
+     "mental": {
+      "temperament": 66,
+      "pressure_response": 57,
+      "aggression": 64,
+      "consistency": 64
+     },
+     "fielding": {
+      "catching": 62,
+      "throwing": 45,
+      "ground": 49
+     },
+     "bowling": {
+      "style": "spin",
+      "subtype": "leg",
+      "main": 61,
+      "swing": 0,
+      "seam": 0,
+      "accuracy": 55,
+      "control": 44,
+      "variation": 44,
+      "stamina": 55,
+      "repertoire": [
+       "stock",
+       "topspinner",
+       "googly"
+      ]
+     }
+    },
+    {
+     "id": "sri_12",
+     "name": "Nuwan Jayalath",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 91,
+     "batting": {
+      "technique": 72,
+      "power": 72,
+      "timing": 59,
+      "placement": 52,
+      "running": 76,
+      "vs_pace": 70,
+      "vs_spin": 64,
+      "vs_short": 80,
+      "vs_yorker": 69
+     },
+     "mental": {
+      "temperament": 66,
+      "pressure_response": 35,
+      "aggression": 58,
+      "consistency": 71
+     },
+     "fielding": {
+      "catching": 66,
+      "throwing": 56,
+      "ground": 66
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "sri_13",
+     "name": "Sachith Weerasingh",
+     "role": "allrounder",
+     "keeper": false,
+     "form": 0,
+     "fitness": 86,
+     "batting": {
+      "technique": 47,
+      "power": 48,
+      "timing": 51,
+      "placement": 72,
+      "running": 47,
+      "vs_pace": 51,
+      "vs_spin": 54,
+      "vs_short": 60,
+      "vs_yorker": 61
+     },
+     "mental": {
+      "temperament": 45,
+      "pressure_response": 54,
+      "aggression": 61,
+      "consistency": 80
+     },
+     "fielding": {
+      "catching": 66,
+      "throwing": 48,
+      "ground": 56
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "medium",
+      "main": 63,
+      "swing": 76,
+      "seam": 42,
+      "accuracy": 41,
+      "control": 63,
+      "variation": 54,
+      "stamina": 58,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "bouncer",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "sri_14",
+     "name": "Ravindu Gunasekara",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 90,
+     "batting": {
+      "technique": 20,
+      "power": 27,
+      "timing": 18,
+      "placement": 23,
+      "running": 57,
+      "vs_pace": 38,
+      "vs_spin": 38,
+      "vs_short": 18,
+      "vs_yorker": 51
+     },
+     "mental": {
+      "temperament": 54,
+      "pressure_response": 83,
+      "aggression": 75,
+      "consistency": 57
+     },
+     "fielding": {
+      "catching": 75,
+      "throwing": 47,
+      "ground": 37
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "fast_medium",
+      "main": 77,
+      "swing": 56,
+      "seam": 63,
+      "accuracy": 67,
+      "control": 68,
+      "variation": 62,
+      "stamina": 56,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "bouncer",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "sri_15",
+     "name": "Thisara Dissanake",
+     "role": "spin",
+     "keeper": false,
+     "form": 0,
+     "fitness": 82,
+     "batting": {
+      "technique": 33,
+      "power": 26,
+      "timing": 28,
+      "placement": 28,
+      "running": 51,
+      "vs_pace": 19,
+      "vs_spin": 19,
+      "vs_short": 26,
+      "vs_yorker": 31
+     },
+     "mental": {
+      "temperament": 71,
+      "pressure_response": 54,
+      "aggression": 78,
+      "consistency": 42
+     },
+     "fielding": {
+      "catching": 73,
+      "throwing": 55,
+      "ground": 54
+     },
+     "bowling": {
+      "style": "spin",
+      "subtype": "off",
+      "main": 66,
+      "swing": 0,
+      "seam": 0,
+      "accuracy": 40,
+      "control": 53,
+      "variation": 58,
+      "stamina": 66,
+      "repertoire": [
+       "stock",
+       "topspinner",
+       "arm_ball",
+       "slider"
+      ]
+     }
+    },
+    {
+     "id": "sri_16",
+     "name": "Lahiru Dissanake",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 94,
+     "batting": {
+      "technique": 27,
+      "power": 27,
+      "timing": 26,
+      "placement": 25,
+      "running": 62,
+      "vs_pace": 22,
+      "vs_spin": 20,
+      "vs_short": 18,
+      "vs_yorker": 30
+     },
+     "mental": {
+      "temperament": 62,
+      "pressure_response": 47,
+      "aggression": 46,
+      "consistency": 41
+     },
+     "fielding": {
+      "catching": 46,
+      "throwing": 85,
+      "ground": 57
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "fast_medium",
+      "main": 64,
+      "swing": 54,
+      "seam": 37,
+      "accuracy": 44,
+      "control": 56,
+      "variation": 55,
+      "stamina": 69,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "bouncer",
+       "slower_ball"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "ban",
+   "name": "Bangladesh",
+   "kind": "national",
+   "xi": [
+    "ban_01",
+    "ban_02",
+    "ban_03",
+    "ban_04",
+    "ban_05",
+    "ban_06",
+    "ban_07",
+    "ban_08",
+    "ban_09",
+    "ban_10",
+    "ban_11"
+   ],
+   "players": [
+    {
+     "id": "ban_01",
+     "name": "Anisul Talukdar",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 88,
+     "batting": {
+      "technique": 73,
+      "power": 69,
+      "timing": 69,
+      "placement": 73,
+      "running": 72,
+      "vs_pace": 84,
+      "vs_spin": 49,
+      "vs_short": 66,
+      "vs_yorker": 78
+     },
+     "mental": {
+      "temperament": 56,
+      "pressure_response": 38,
+      "aggression": 74,
+      "consistency": 49
+     },
+     "fielding": {
+      "catching": 65,
+      "throwing": 60,
+      "ground": 51
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "ban_02",
+     "name": "Mehedi Chowdhuri",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 90,
+     "batting": {
+      "technique": 73,
+      "power": 57,
+      "timing": 64,
+      "placement": 84,
+      "running": 56,
+      "vs_pace": 60,
+      "vs_spin": 81,
+      "vs_short": 72,
+      "vs_yorker": 68
+     },
+     "mental": {
+      "temperament": 47,
+      "pressure_response": 37,
+      "aggression": 41,
+      "consistency": 65
+     },
+     "fielding": {
+      "catching": 38,
+      "throwing": 45,
+      "ground": 44
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "ban_03",
+     "name": "Nayeem Mollah",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 94,
+     "batting": {
+      "technique": 68,
+      "power": 61,
+      "timing": 69,
+      "placement": 68,
+      "running": 62,
+      "vs_pace": 79,
+      "vs_spin": 89,
+      "vs_short": 73,
+      "vs_yorker": 79
+     },
+     "mental": {
+      "temperament": 64,
+      "pressure_response": 59,
+      "aggression": 82,
+      "consistency": 44
+     },
+     "fielding": {
+      "catching": 54,
+      "throwing": 49,
+      "ground": 66
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "ban_04",
+     "name": "Jubayer Majumdar",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 88,
+     "batting": {
+      "technique": 52,
+      "power": 59,
+      "timing": 56,
+      "placement": 58,
+      "running": 58,
+      "vs_pace": 87,
+      "vs_spin": 51,
+      "vs_short": 81,
+      "vs_yorker": 87
+     },
+     "mental": {
+      "temperament": 53,
+      "pressure_response": 87,
+      "aggression": 61,
+      "consistency": 48
+     },
+     "fielding": {
+      "catching": 68,
+      "throwing": 53,
+      "ground": 53
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "ban_05",
+     "name": "Shakil Sarwar",
+     "role": "keeper",
+     "keeper": true,
+     "form": 0,
+     "fitness": 89,
+     "batting": {
+      "technique": 68,
+      "power": 52,
+      "timing": 63,
+      "placement": 60,
+      "running": 55,
+      "vs_pace": 63,
+      "vs_spin": 70,
+      "vs_short": 52,
+      "vs_yorker": 64
+     },
+     "mental": {
+      "temperament": 55,
+      "pressure_response": 51,
+      "aggression": 70,
+      "consistency": 45
+     },
+     "fielding": {
+      "catching": 92,
+      "throwing": 74,
+      "ground": 56
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "ban_06",
+     "name": "Jubayer Sikder",
+     "role": "allrounder",
+     "keeper": false,
+     "form": 0,
+     "fitness": 89,
+     "batting": {
+      "technique": 59,
+      "power": 57,
+      "timing": 64,
+      "placement": 54,
+      "running": 62,
+      "vs_pace": 42,
+      "vs_spin": 67,
+      "vs_short": 42,
+      "vs_yorker": 54
+     },
+     "mental": {
+      "temperament": 63,
+      "pressure_response": 56,
+      "aggression": 70,
+      "consistency": 95
+     },
+     "fielding": {
+      "catching": 47,
+      "throwing": 59,
+      "ground": 72
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "medium",
+      "main": 51,
+      "swing": 45,
+      "seam": 65,
+      "accuracy": 63,
+      "control": 70,
+      "variation": 58,
+      "stamina": 59,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "ban_07",
+     "name": "Anisul Mollah",
+     "role": "allrounder",
+     "keeper": false,
+     "form": 0,
+     "fitness": 91,
+     "batting": {
+      "technique": 45,
+      "power": 55,
+      "timing": 64,
+      "placement": 41,
+      "running": 49,
+      "vs_pace": 55,
+      "vs_spin": 63,
+      "vs_short": 55,
+      "vs_yorker": 63
+     },
+     "mental": {
+      "temperament": 60,
+      "pressure_response": 61,
+      "aggression": 51,
+      "consistency": 50
+     },
+     "fielding": {
+      "catching": 73,
+      "throwing": 71,
+      "ground": 59
+     },
+     "bowling": {
+      "style": "spin",
+      "subtype": "off",
+      "main": 53,
+      "swing": 0,
+      "seam": 0,
+      "accuracy": 51,
+      "control": 51,
+      "variation": 50,
+      "stamina": 51,
+      "repertoire": [
+       "stock",
+       "topspinner",
+       "slider"
+      ]
+     }
+    },
+    {
+     "id": "ban_08",
+     "name": "Rakib Biswasi",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 78,
+     "batting": {
+      "technique": 18,
+      "power": 21,
+      "timing": 26,
+      "placement": 18,
+      "running": 66,
+      "vs_pace": 28,
+      "vs_spin": 31,
+      "vs_short": 22,
+      "vs_yorker": 18
+     },
+     "mental": {
+      "temperament": 65,
+      "pressure_response": 57,
+      "aggression": 61,
+      "consistency": 77
+     },
+     "fielding": {
+      "catching": 60,
+      "throwing": 53,
+      "ground": 60
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "fast",
+      "main": 59,
+      "swing": 73,
+      "seam": 34,
+      "accuracy": 66,
+      "control": 46,
+      "variation": 56,
+      "stamina": 77,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "ban_09",
+     "name": "Rafiq Kabiri",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 90,
+     "batting": {
+      "technique": 26,
+      "power": 18,
+      "timing": 18,
+      "placement": 27,
+      "running": 57,
+      "vs_pace": 18,
+      "vs_spin": 31,
+      "vs_short": 18,
+      "vs_yorker": 28
+     },
+     "mental": {
+      "temperament": 54,
+      "pressure_response": 50,
+      "aggression": 76,
+      "consistency": 65
+     },
+     "fielding": {
+      "catching": 57,
+      "throwing": 70,
+      "ground": 64
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "fast",
+      "main": 68,
+      "swing": 36,
+      "seam": 70,
+      "accuracy": 61,
+      "control": 51,
+      "variation": 60,
+      "stamina": 56,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "bouncer",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "ban_10",
+     "name": "Anisul Hossenin",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 82,
+     "batting": {
+      "technique": 42,
+      "power": 30,
+      "timing": 47,
+      "placement": 37,
+      "running": 64,
+      "vs_pace": 41,
+      "vs_spin": 37,
+      "vs_short": 41,
+      "vs_yorker": 60
+     },
+     "mental": {
+      "temperament": 55,
+      "pressure_response": 64,
+      "aggression": 27,
+      "consistency": 59
+     },
+     "fielding": {
+      "catching": 71,
+      "throwing": 64,
+      "ground": 66
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "fast_medium",
+      "main": 86,
+      "swing": 59,
+      "seam": 46,
+      "accuracy": 69,
+      "control": 41,
+      "variation": 42,
+      "stamina": 72,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "bouncer"
+      ]
+     }
+    },
+    {
+     "id": "ban_11",
+     "name": "Mehedi Kabiri",
+     "role": "spin",
+     "keeper": false,
+     "form": 0,
+     "fitness": 98,
+     "batting": {
+      "technique": 24,
+      "power": 26,
+      "timing": 30,
+      "placement": 29,
+      "running": 42,
+      "vs_pace": 40,
+      "vs_spin": 26,
+      "vs_short": 20,
+      "vs_yorker": 28
+     },
+     "mental": {
+      "temperament": 65,
+      "pressure_response": 46,
+      "aggression": 58,
+      "consistency": 49
+     },
+     "fielding": {
+      "catching": 49,
+      "throwing": 41,
+      "ground": 66
+     },
+     "bowling": {
+      "style": "spin",
+      "subtype": "off",
+      "main": 50,
+      "swing": 0,
+      "seam": 0,
+      "accuracy": 41,
+      "control": 70,
+      "variation": 70,
+      "stamina": 76,
+      "repertoire": [
+       "stock",
+       "topspinner",
+       "arm_ball",
+       "slider"
+      ]
+     }
+    },
+    {
+     "id": "ban_12",
+     "name": "Shakil Sikder",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 86,
+     "batting": {
+      "technique": 71,
+      "power": 67,
+      "timing": 67,
+      "placement": 51,
+      "running": 59,
+      "vs_pace": 68,
+      "vs_spin": 78,
+      "vs_short": 80,
+      "vs_yorker": 67
+     },
+     "mental": {
+      "temperament": 34,
+      "pressure_response": 52,
+      "aggression": 71,
+      "consistency": 75
+     },
+     "fielding": {
+      "catching": 58,
+      "throwing": 54,
+      "ground": 60
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "ban_13",
+     "name": "Anisul Majumdar",
+     "role": "allrounder",
+     "keeper": false,
+     "form": 0,
+     "fitness": 97,
+     "batting": {
+      "technique": 48,
+      "power": 52,
+      "timing": 64,
+      "placement": 76,
+      "running": 70,
+      "vs_pace": 58,
+      "vs_spin": 52,
+      "vs_short": 54,
+      "vs_yorker": 54
+     },
+     "mental": {
+      "temperament": 70,
+      "pressure_response": 58,
+      "aggression": 52,
+      "consistency": 48
+     },
+     "fielding": {
+      "catching": 74,
+      "throwing": 55,
+      "ground": 51
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "medium",
+      "main": 54,
+      "swing": 48,
+      "seam": 71,
+      "accuracy": 58,
+      "control": 47,
+      "variation": 44,
+      "stamina": 60,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "ban_14",
+     "name": "Rafiq Hossenin",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 92,
+     "batting": {
+      "technique": 23,
+      "power": 31,
+      "timing": 32,
+      "placement": 21,
+      "running": 47,
+      "vs_pace": 28,
+      "vs_spin": 24,
+      "vs_short": 38,
+      "vs_yorker": 18
+     },
+     "mental": {
+      "temperament": 58,
+      "pressure_response": 47,
+      "aggression": 39,
+      "consistency": 41
+     },
+     "fielding": {
+      "catching": 61,
+      "throwing": 72,
+      "ground": 52
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "fast_medium",
+      "main": 55,
+      "swing": 60,
+      "seam": 51,
+      "accuracy": 59,
+      "control": 44,
+      "variation": 68,
+      "stamina": 46,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "ban_15",
+     "name": "Jubayer Mollah",
+     "role": "spin",
+     "keeper": false,
+     "form": 0,
+     "fitness": 90,
+     "batting": {
+      "technique": 47,
+      "power": 35,
+      "timing": 31,
+      "placement": 21,
+      "running": 56,
+      "vs_pace": 36,
+      "vs_spin": 30,
+      "vs_short": 34,
+      "vs_yorker": 28
+     },
+     "mental": {
+      "temperament": 60,
+      "pressure_response": 54,
+      "aggression": 39,
+      "consistency": 68
+     },
+     "fielding": {
+      "catching": 60,
+      "throwing": 48,
+      "ground": 51
+     },
+     "bowling": {
+      "style": "spin",
+      "subtype": "left_orthodox",
+      "main": 72,
+      "swing": 0,
+      "seam": 0,
+      "accuracy": 44,
+      "control": 49,
+      "variation": 56,
+      "stamina": 60,
+      "repertoire": [
+       "stock",
+       "topspinner",
+       "arm_ball",
+       "slider"
+      ]
+     }
+    },
+    {
+     "id": "ban_16",
+     "name": "Sabbir Kabiri",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 90,
+     "batting": {
+      "technique": 25,
+      "power": 43,
+      "timing": 42,
+      "placement": 20,
+      "running": 52,
+      "vs_pace": 44,
+      "vs_spin": 24,
+      "vs_short": 48,
+      "vs_yorker": 18
+     },
+     "mental": {
+      "temperament": 49,
+      "pressure_response": 36,
+      "aggression": 49,
+      "consistency": 66
+     },
+     "fielding": {
+      "catching": 65,
+      "throwing": 33,
+      "ground": 53
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "fast",
+      "main": 62,
+      "swing": 59,
+      "seam": 72,
+      "accuracy": 49,
+      "control": 70,
+      "variation": 60,
+      "stamina": 65,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "slower_ball"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "afg",
+   "name": "Afghanistan",
+   "kind": "national",
+   "xi": [
+    "afg_01",
+    "afg_02",
+    "afg_03",
+    "afg_04",
+    "afg_05",
+    "afg_06",
+    "afg_07",
+    "afg_08",
+    "afg_09",
+    "afg_10",
+    "afg_11"
+   ],
+   "players": [
+    {
+     "id": "afg_01",
+     "name": "Zahir Safiullah",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 100,
+     "batting": {
+      "technique": 63,
+      "power": 84,
+      "timing": 65,
+      "placement": 72,
+      "running": 62,
+      "vs_pace": 59,
+      "vs_spin": 76,
+      "vs_short": 76,
+      "vs_yorker": 70
+     },
+     "mental": {
+      "temperament": 51,
+      "pressure_response": 60,
+      "aggression": 58,
+      "consistency": 57
+     },
+     "fielding": {
+      "catching": 42,
+      "throwing": 63,
+      "ground": 67
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "afg_02",
+     "name": "Rahmat Ahmadyar",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 100,
+     "batting": {
+      "technique": 75,
+      "power": 71,
+      "timing": 88,
+      "placement": 60,
+      "running": 65,
+      "vs_pace": 73,
+      "vs_spin": 72,
+      "vs_short": 47,
+      "vs_yorker": 80
+     },
+     "mental": {
+      "temperament": 62,
+      "pressure_response": 50,
+      "aggression": 28,
+      "consistency": 59
+     },
+     "fielding": {
+      "catching": 70,
+      "throwing": 48,
+      "ground": 65
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "afg_03",
+     "name": "Farid Barakzi",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 82,
+     "batting": {
+      "technique": 75,
+      "power": 74,
+      "timing": 68,
+      "placement": 85,
+      "running": 53,
+      "vs_pace": 78,
+      "vs_spin": 77,
+      "vs_short": 85,
+      "vs_yorker": 80
+     },
+     "mental": {
+      "temperament": 74,
+      "pressure_response": 66,
+      "aggression": 47,
+      "consistency": 51
+     },
+     "fielding": {
+      "catching": 71,
+      "throwing": 33,
+      "ground": 51
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "afg_04",
+     "name": "Rahmat Sahak",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 100,
+     "batting": {
+      "technique": 77,
+      "power": 64,
+      "timing": 70,
+      "placement": 85,
+      "running": 47,
+      "vs_pace": 69,
+      "vs_spin": 64,
+      "vs_short": 65,
+      "vs_yorker": 80
+     },
+     "mental": {
+      "temperament": 67,
+      "pressure_response": 52,
+      "aggression": 63,
+      "consistency": 53
+     },
+     "fielding": {
+      "catching": 59,
+      "throwing": 46,
+      "ground": 52
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "afg_05",
+     "name": "Hashmat Stanikzai",
+     "role": "keeper",
+     "keeper": true,
+     "form": 0,
+     "fitness": 86,
+     "batting": {
+      "technique": 69,
+      "power": 58,
+      "timing": 64,
+      "placement": 60,
+      "running": 62,
+      "vs_pace": 57,
+      "vs_spin": 60,
+      "vs_short": 56,
+      "vs_yorker": 78
+     },
+     "mental": {
+      "temperament": 47,
+      "pressure_response": 40,
+      "aggression": 43,
+      "consistency": 58
+     },
+     "fielding": {
+      "catching": 70,
+      "throwing": 68,
+      "ground": 61
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "afg_06",
+     "name": "Rahmat Mangal",
+     "role": "allrounder",
+     "keeper": false,
+     "form": 0,
+     "fitness": 81,
+     "batting": {
+      "technique": 49,
+      "power": 57,
+      "timing": 49,
+      "placement": 49,
+      "running": 47,
+      "vs_pace": 64,
+      "vs_spin": 57,
+      "vs_short": 53,
+      "vs_yorker": 56
+     },
+     "mental": {
+      "temperament": 64,
+      "pressure_response": 60,
+      "aggression": 56,
+      "consistency": 41
+     },
+     "fielding": {
+      "catching": 53,
+      "throwing": 41,
+      "ground": 58
+     },
+     "bowling": {
+      "style": "spin",
+      "subtype": "left_wrist",
+      "main": 55,
+      "swing": 0,
+      "seam": 0,
+      "accuracy": 63,
+      "control": 60,
+      "variation": 54,
+      "stamina": 83,
+      "repertoire": [
+       "stock",
+       "topspinner",
+       "googly",
+       "slider"
+      ]
+     }
+    },
+    {
+     "id": "afg_07",
+     "name": "Karim Sahak",
+     "role": "allrounder",
+     "keeper": false,
+     "form": 0,
+     "fitness": 85,
+     "batting": {
+      "technique": 59,
+      "power": 43,
+      "timing": 53,
+      "placement": 56,
+      "running": 49,
+      "vs_pace": 56,
+      "vs_spin": 61,
+      "vs_short": 47,
+      "vs_yorker": 67
+     },
+     "mental": {
+      "temperament": 59,
+      "pressure_response": 50,
+      "aggression": 48,
+      "consistency": 47
+     },
+     "fielding": {
+      "catching": 60,
+      "throwing": 65,
+      "ground": 52
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "medium",
+      "main": 53,
+      "swing": 22,
+      "seam": 52,
+      "accuracy": 55,
+      "control": 51,
+      "variation": 67,
+      "stamina": 72,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "afg_08",
+     "name": "Naveed Ahmadyar",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 91,
+     "batting": {
+      "technique": 41,
+      "power": 39,
+      "timing": 31,
+      "placement": 22,
+      "running": 53,
+      "vs_pace": 41,
+      "vs_spin": 23,
+      "vs_short": 26,
+      "vs_yorker": 28
+     },
+     "mental": {
+      "temperament": 54,
+      "pressure_response": 67,
+      "aggression": 38,
+      "consistency": 52
+     },
+     "fielding": {
+      "catching": 70,
+      "throwing": 50,
+      "ground": 55
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "fast",
+      "main": 65,
+      "swing": 24,
+      "seam": 66,
+      "accuracy": 58,
+      "control": 57,
+      "variation": 60,
+      "stamina": 68,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "bouncer",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "afg_09",
+     "name": "Qais Safiullah",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 87,
+     "batting": {
+      "technique": 32,
+      "power": 25,
+      "timing": 26,
+      "placement": 28,
+      "running": 56,
+      "vs_pace": 36,
+      "vs_spin": 38,
+      "vs_short": 27,
+      "vs_yorker": 19
+     },
+     "mental": {
+      "temperament": 47,
+      "pressure_response": 62,
+      "aggression": 51,
+      "consistency": 52
+     },
+     "fielding": {
+      "catching": 73,
+      "throwing": 54,
+      "ground": 50
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "fast_medium",
+      "main": 65,
+      "swing": 43,
+      "seam": 46,
+      "accuracy": 75,
+      "control": 67,
+      "variation": 53,
+      "stamina": 71,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "bouncer",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "afg_10",
+     "name": "Hashmat Wardak",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 96,
+     "batting": {
+      "technique": 18,
+      "power": 23,
+      "timing": 29,
+      "placement": 26,
+      "running": 74,
+      "vs_pace": 18,
+      "vs_spin": 20,
+      "vs_short": 19,
+      "vs_yorker": 31
+     },
+     "mental": {
+      "temperament": 57,
+      "pressure_response": 53,
+      "aggression": 32,
+      "consistency": 62
+     },
+     "fielding": {
+      "catching": 60,
+      "throwing": 79,
+      "ground": 46
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "medium",
+      "main": 64,
+      "swing": 43,
+      "seam": 42,
+      "accuracy": 49,
+      "control": 60,
+      "variation": 47,
+      "stamina": 69,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "bouncer",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "afg_11",
+     "name": "Naveed Mangal",
+     "role": "spin",
+     "keeper": false,
+     "form": 0,
+     "fitness": 89,
+     "batting": {
+      "technique": 22,
+      "power": 20,
+      "timing": 41,
+      "placement": 33,
+      "running": 75,
+      "vs_pace": 19,
+      "vs_spin": 26,
+      "vs_short": 36,
+      "vs_yorker": 20
+     },
+     "mental": {
+      "temperament": 69,
+      "pressure_response": 42,
+      "aggression": 49,
+      "consistency": 57
+     },
+     "fielding": {
+      "catching": 46,
+      "throwing": 65,
+      "ground": 71
+     },
+     "bowling": {
+      "style": "spin",
+      "subtype": "left_orthodox",
+      "main": 49,
+      "swing": 0,
+      "seam": 0,
+      "accuracy": 38,
+      "control": 45,
+      "variation": 52,
+      "stamina": 65,
+      "repertoire": [
+       "stock",
+       "topspinner",
+       "slider"
+      ]
+     }
+    },
+    {
+     "id": "afg_12",
+     "name": "Naveed Wardak",
+     "role": "bat",
+     "keeper": false,
+     "form": 0,
+     "fitness": 92,
+     "batting": {
+      "technique": 62,
+      "power": 78,
+      "timing": 79,
+      "placement": 64,
+      "running": 47,
+      "vs_pace": 74,
+      "vs_spin": 79,
+      "vs_short": 69,
+      "vs_yorker": 76
+     },
+     "mental": {
+      "temperament": 55,
+      "pressure_response": 55,
+      "aggression": 61,
+      "consistency": 51
+     },
+     "fielding": {
+      "catching": 66,
+      "throwing": 77,
+      "ground": 61
+     },
+     "bowling": {
+      "style": "none",
+      "repertoire": []
+     }
+    },
+    {
+     "id": "afg_13",
+     "name": "Qais Popalzai",
+     "role": "allrounder",
+     "keeper": false,
+     "form": 0,
+     "fitness": 94,
+     "batting": {
+      "technique": 47,
+      "power": 46,
+      "timing": 48,
+      "placement": 54,
+      "running": 39,
+      "vs_pace": 67,
+      "vs_spin": 58,
+      "vs_short": 45,
+      "vs_yorker": 59
+     },
+     "mental": {
+      "temperament": 36,
+      "pressure_response": 57,
+      "aggression": 65,
+      "consistency": 45
+     },
+     "fielding": {
+      "catching": 56,
+      "throwing": 51,
+      "ground": 48
+     },
+     "bowling": {
+      "style": "spin",
+      "subtype": "left_wrist",
+      "main": 55,
+      "swing": 0,
+      "seam": 0,
+      "accuracy": 49,
+      "control": 39,
+      "variation": 59,
+      "stamina": 56,
+      "repertoire": [
+       "stock",
+       "topspinner",
+       "googly",
+       "flipper",
+       "slider"
+      ]
+     }
+    },
+    {
+     "id": "afg_14",
+     "name": "Rahmat Stanikzai",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 83,
+     "batting": {
+      "technique": 31,
+      "power": 39,
+      "timing": 25,
+      "placement": 25,
+      "running": 86,
+      "vs_pace": 42,
+      "vs_spin": 30,
+      "vs_short": 36,
+      "vs_yorker": 24
+     },
+     "mental": {
+      "temperament": 69,
+      "pressure_response": 51,
+      "aggression": 69,
+      "consistency": 60
+     },
+     "fielding": {
+      "catching": 54,
+      "throwing": 55,
+      "ground": 65
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "fast_medium",
+      "main": 56,
+      "swing": 55,
+      "seam": 64,
+      "accuracy": 55,
+      "control": 39,
+      "variation": 55,
+      "stamina": 53,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "yorker",
+       "slower_ball"
+      ]
+     }
+    },
+    {
+     "id": "afg_15",
+     "name": "Karim Safiullah",
+     "role": "spin",
+     "keeper": false,
+     "form": 0,
+     "fitness": 82,
+     "batting": {
+      "technique": 19,
+      "power": 37,
+      "timing": 34,
+      "placement": 31,
+      "running": 45,
+      "vs_pace": 32,
+      "vs_spin": 26,
+      "vs_short": 18,
+      "vs_yorker": 32
+     },
+     "mental": {
+      "temperament": 42,
+      "pressure_response": 41,
+      "aggression": 79,
+      "consistency": 63
+     },
+     "fielding": {
+      "catching": 67,
+      "throwing": 48,
+      "ground": 61
+     },
+     "bowling": {
+      "style": "spin",
+      "subtype": "left_orthodox",
+      "main": 70,
+      "swing": 0,
+      "seam": 0,
+      "accuracy": 62,
+      "control": 50,
+      "variation": 65,
+      "stamina": 85,
+      "repertoire": [
+       "stock",
+       "topspinner",
+       "arm_ball",
+       "slider"
+      ]
+     }
+    },
+    {
+     "id": "afg_16",
+     "name": "Zahir Noorzai",
+     "role": "pace",
+     "keeper": false,
+     "form": 0,
+     "fitness": 95,
+     "batting": {
+      "technique": 22,
+      "power": 22,
+      "timing": 33,
+      "placement": 26,
+      "running": 64,
+      "vs_pace": 34,
+      "vs_spin": 45,
+      "vs_short": 27,
+      "vs_yorker": 26
+     },
+     "mental": {
+      "temperament": 59,
+      "pressure_response": 51,
+      "aggression": 52,
+      "consistency": 50
+     },
+     "fielding": {
+      "catching": 63,
+      "throwing": 60,
+      "ground": 40
+     },
+     "bowling": {
+      "style": "pace",
+      "subtype": "fast",
+      "main": 64,
+      "swing": 56,
+      "seam": 51,
+      "accuracy": 55,
+      "control": 72,
+      "variation": 48,
+      "stamina": 47,
+      "repertoire": [
+       "good_length",
+       "full",
+       "short",
+       "bouncer",
+       "slower_ball"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}
