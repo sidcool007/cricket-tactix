@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased — M5b: UI aligned to the UI/UX final spec
+
+- Spec palette in `ui/theme.gd` (one token set); batting intents now show the spec descriptors (Rotate Strike, Push for Two, Find the Gap, Find the Boundary, Attack the Boundary) under a large number. Still exactly 1, 2, 3, 4, 6.
+- Scoreboard: target, runs needed from balls, CRR and RRR; batter strike rates.
+- Pause menu (Resume, Scorecard and commentary, Restart and Exit with confirmation); overlays block the controls behind them.
+- Field preview before applying a preset (Apply/Cancel). Presets come from the engine's legal list.
+- Scorecard as aligned tables (R, B, 4s, 6s, SR; O, R, W, Econ), fall of wickets, and a Commentary tab built only from the event log.
+- Safe-area insets applied to the match screen and overlays.
+- `tools/ui_smoke.gd` also checks the five intents, overlays, confirm dialog, field preview and the commentary tab.
+- Not done (see `docs/ui.md` gap list): format/venue/XI/captain setup, splash, teams/stats/settings screens, audio, custom field placement, player cards, device validation.
+
 ## Unreleased — M5: playable match UI
 
 - Code-built Godot UI (`ui/`): menu (10 fictional nations, Rookie/Pro/Legend, pitch presets), toss, full match screen, scorecard overlay, result panel, rematch. Landscape 1280x720 base, scales to 2400x1080 and 1024x768 (checked by screenshot).

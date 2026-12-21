@@ -19,3 +19,8 @@ Landscape base 1280x720, canvas_items stretch, expand aspect. Top bar (score, ro
 
 ## Known gaps
 No audio or haptics, tutorial, settings, accessibility options (font scale, colour-blind palette), highlights/replay, kits. Not tested on a device or touch screen; no profiling.
+
+## Spec gap list (CRICKET_TACTIX_UI_UX_FINAL_SPEC.md)
+Done: palette tokens, five intents with descriptors, scoreboard with target/CRR/RRR, batter SR, over chips, scorecard tables and FoW, event-log commentary, pause with confirmations, field preview, safe-area insets, landscape layout.
+Blocked or pending (engine or assets): format cards (T20 only exists), venue/weather (engine has pitch presets only), Playing XI, captain and wicketkeeper selection (engine has no XI selection yet), custom field placement (engine supports presets only), Player of the Match, key moments, match statistics screen, history, settings and volume controls (no audio yet), splash, teams/squads/player profiles, real portraits and crests (no licensed assets; fictional teams use text identity), custom font (system default for now).
+Device checks (emulator, physical device, profiling) are not done.

@@ -61,6 +61,22 @@ func _init() -> void:
 					m._submit({"bowler": lb[rng.randi() % lb.size()]})
 			await process_frame
 			m.fv.skip()
+		var keys: Array = m._intent_btns.keys()
+		keys.sort()
+		check(keys == [1, 2, 3, 4, 6], "exactly five batting intents 1,2,3,4,6 (no zero)")
+		m._show_pause()
+		check(m._overlay != null and is_instance_valid(m._overlay) and m._overlay.mouse_filter == Control.MOUSE_FILTER_STOP, "pause overlay blocks the match controls")
+		m._confirm("Exit?", "x", "Exit", func() -> void: pass)
+		check(m._overlay != null, "confirm dialog opens")
+		m._show_field_preview()
+		check(m._overlay != null, "field preview opens")
+		m._show_scorecard()
+		var tabs: TabContainer = null
+		for n in m._overlay.find_children("*", "TabContainer", true, false):
+			tabs = n
+		check(tabs != null and tabs.get_tab_count() >= 2 and tabs.get_tab_title(tabs.get_tab_count() - 1) == "Commentary", "scorecard has batting/bowling and commentary tabs")
+		m._close_overlay()
+		check(m._overlay == null, "overlay closes")
 		check(FileAccess.file_exists("user://match_autosave.ctx"), "autosave written")
 		var snap: Dictionary = Checkpoint.load_latest("user://match_autosave.ctx")
 		var r = Engine_.from_dict(snap)
@@ -79,6 +95,7 @@ func _init() -> void:
 		check(Scorecard.verify(m.e).is_empty(), "scorecard consistent after UI match (user %d): %s" % [user, str(Scorecard.verify(m.e))])
 		var rep = Engine_.replay(m.e.rules, m.e.model, m.e.teams[0], m.e.teams[1], m.e.seed_value, m.e.decisions, m.e.cond)
 		check(rep.innings_scores == m.e.innings_scores, "UI match replays exactly")
+		await _until(func(): return not FileAccess.file_exists("user://match_autosave.ctx"), 15.0)
 		check(not FileAccess.file_exists("user://match_autosave.ctx"), "autosave cleared at match end")
 		m.queue_free()
 		await process_frame

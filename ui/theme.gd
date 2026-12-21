@@ -2,22 +2,24 @@ extends RefCounted
 ## Visual language: dark broadcast look, one accent per meaning, generous touch targets.
 ## Everything is drawn from code so the UI scales on any aspect ratio.
 
-const BG := Color("0a1020")
-const PANEL := Color("131d33")
-const PANEL_HI := Color("1c2a47")
-const LINE := Color("2a3b60")
-const TEXT := Color("eef3ff")
-const MUTED := Color("8fa0c4")
-const ACCENT := Color("38e0b0")      # go / positive
-const GOLD := Color("ffc94a")        # highlight
-const DANGER := Color("ff5d73")      # wicket / risk
-const GRASS_A := Color("1f6b45")
-const GRASS_B := Color("1b5f3d")
+const BG := Color("101820")
+const PANEL := Color("18232D")
+const PANEL_HI := Color("22313D")
+const LINE := Color("34424D")
+const TEXT := Color("F4F6F8")
+const MUTED := Color("A9B4BE")
+const ACCENT := Color("55B985")      # success / go
+const GOLD := Color("D8B45A")        # primary accent
+const WARN := Color("E9B44C")
+const DANGER := Color("DC5C5C")      # wicket / critical
+const GRASS_A := Color("247A4B")
+const GRASS_B := Color("1F6B42")
 const PITCH := Color("c9b27c")
 
 ## Risk ladder for batting intents 1, 2, 3, 4, 6 (cool = safe, hot = risky).
 const INTENT_COL := {1: Color("4aa8ff"), 2: Color("38e0b0"), 3: Color("b8e04a"), 4: Color("ffa63d"), 6: Color("ff4f8b")}
 const INTENT_NAME := {1: "Rotate", 2: "Push", 3: "Run hard", 4: "Drive", 6: "Slog"}
+const INTENT_DESC := {1: "Rotate Strike", 2: "Push for Two", 3: "Find the Gap", 4: "Find the Boundary", 6: "Attack the Boundary"}
 const INTENT_RISK := {1: 1, 2: 2, 3: 3, 4: 4, 6: 5}
 const MIN_TOUCH := 64.0
 
@@ -88,3 +90,33 @@ static func chip(text: String, col: Color, size := 15) -> PanelContainer:
 	l.name = "L"
 	p.add_child(l)
 	return p
+
+
+## Insets (in canvas units) that keep content out of cut-outs and rounded corners.
+static func safe_insets(vp: Viewport) -> Dictionary:
+	var out := {"left": 0.0, "top": 0.0, "right": 0.0, "bottom": 0.0}
+	var win := DisplayServer.window_get_size()
+	var scr := DisplayServer.screen_get_size()
+	var sa := DisplayServer.get_display_safe_area()
+	if win.x <= 0 or scr.x <= 0 or sa.size.x <= 0:
+		return out
+	var k: float = vp.get_visible_rect().size.x / float(win.x)
+	out.left = maxf(0.0, float(sa.position.x)) * k
+	out.top = maxf(0.0, float(sa.position.y)) * k
+	out.right = maxf(0.0, float(scr.x - sa.end.x)) * k
+	out.bottom = maxf(0.0, float(scr.y - sa.end.y)) * k
+	return out
+
+
+static func style_tabs(tc: TabContainer) -> void:
+	tc.add_theme_font_size_override("font_size", 18)
+	tc.add_theme_color_override("font_selected_color", GOLD)
+	tc.add_theme_color_override("font_unselected_color", MUTED)
+	tc.add_theme_color_override("font_hovered_color", TEXT)
+	var sel := box(PANEL, 10, GOLD, 0, 12)
+	sel.border_width_bottom = 3
+	var un := box(Color(0, 0, 0, 0), 10, Color(0, 0, 0, 0), 0, 12)
+	tc.add_theme_stylebox_override("tab_selected", sel)
+	tc.add_theme_stylebox_override("tab_hovered", un)
+	tc.add_theme_stylebox_override("tab_unselected", un)
+	tc.add_theme_stylebox_override("panel", box(PANEL, 12, LINE, 1, 14))

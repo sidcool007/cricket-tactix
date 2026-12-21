@@ -33,7 +33,7 @@ var _waiting := ""         # intent | plan | bowler | innings | resume | ""
 var _quit := false
 var _intent_btns := {}
 var _delivery_box: HFlowContainer
-var _field_opt: OptionButton
+var _field_btn: Button
 var _line_btns := {}
 var _mode_btns := {}
 var _dial_btns := {}
@@ -94,8 +94,9 @@ func _build() -> void:
 	add_child(bg)
 	var m := MarginContainer.new()
 	m.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var ins: Dictionary = T.safe_insets(get_viewport())
 	for s in ["left", "right", "top", "bottom"]:
-		m.add_theme_constant_override("margin_" + s, 12)
+		m.add_theme_constant_override("margin_" + s, 12 + int(ins[s]))
 	add_child(m)
 	var root := VBoxContainer.new()
 	root.add_theme_constant_override("separation", 10)
@@ -119,11 +120,12 @@ func _build_top() -> Control:
 	h.add_theme_constant_override("separation", 22)
 	p.add_child(h)
 	var back := Button.new()
-	back.text = "‹"
+	back.text = "II"
+	back.tooltip_text = "Pause"
 	back.custom_minimum_size = Vector2(56, 56)
 	T.style_button(back, T.PANEL_HI)
-	back.add_theme_font_size_override("font_size", 30)
-	back.pressed.connect(func() -> void: exit_requested.emit())
+	back.add_theme_font_size_override("font_size", 22)
+	back.pressed.connect(_show_pause)
 	h.add_child(back)
 	score_lbl = T.label("", 40, T.TEXT, true)
 	h.add_child(score_lbl)
@@ -155,21 +157,20 @@ func _build_left() -> Control:
 	var p := T.panel(12)
 	p.custom_minimum_size.x = 250
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 6)
+	v.add_theme_constant_override("separation", 4)
 	p.add_child(v)
 	v.add_child(T.label("BATTING", 13, T.MUTED))
-	bat_lbl = T.label("", 20, T.TEXT)
+	bat_lbl = T.label("", 17, T.TEXT)
 	v.add_child(bat_lbl)
 	v.add_child(HSeparator.new())
 	v.add_child(T.label("BOWLING", 13, T.MUTED))
 	bowl_lbl = T.label("", 20, T.TEXT)
 	v.add_child(bowl_lbl)
-	bowl_sub = T.label("", 14, T.MUTED)
+	bowl_sub = T.label("", 13, T.MUTED)
 	bowl_sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(bowl_sub)
 	v.add_child(HSeparator.new())
-	v.add_child(T.label("PARTNERSHIP", 13, T.MUTED))
-	part_lbl = T.label("", 18, T.TEXT)
+	part_lbl = T.label("", 16, T.MUTED)
 	v.add_child(part_lbl)
 	return p
 
@@ -282,11 +283,24 @@ func _build_intent_box() -> Control:
 	hb.add_theme_constant_override("separation", 12)
 	for i in [1, 2, 3, 4, 6]:
 		var b := Button.new()
-		b.text = "%d\n%s" % [i, T.INTENT_NAME[i]]
 		b.custom_minimum_size = Vector2(110, 104)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.add_theme_font_size_override("font_size", 26)
 		T.style_button(b, T.INTENT_COL[i].darkened(0.55), T.TEXT, 20)
+		var vb := VBoxContainer.new()
+		vb.set_anchors_preset(Control.PRESET_FULL_RECT)
+		vb.alignment = BoxContainer.ALIGNMENT_CENTER
+		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.add_theme_constant_override("separation", 0)
+		var num := T.label(str(i), 44, T.TEXT, true)
+		num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		num.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.add_child(num)
+		var ds := T.label(T.INTENT_DESC[i], 14, T.INTENT_COL[i].lightened(0.45))
+		ds.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ds.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.add_child(ds)
+		b.add_child(vb)
 		b.pressed.connect(func() -> void: _submit({"intent": i}))
 		_intent_btns[i] = b
 		hb.add_child(b)
@@ -303,7 +317,11 @@ func _build_plan_box() -> Control:
 	_delivery_box = HFlowContainer.new()
 	_delivery_box.add_theme_constant_override("h_separation", 8)
 	_delivery_box.add_theme_constant_override("v_separation", 8)
-	v.add_child(_delivery_box)
+	_delivery_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var drow := HBoxContainer.new()
+	drow.add_theme_constant_override("separation", 12)
+	drow.add_child(_delivery_box)
+	v.add_child(drow)
 	var row := HFlowContainer.new()
 	row.add_theme_constant_override("h_separation", 12)
 	row.add_theme_constant_override("v_separation", 8)
@@ -320,13 +338,12 @@ func _build_plan_box() -> Control:
 			spec[2][key] = b
 			seg.add_child(b)
 		row.add_child(seg)
-	_field_opt = OptionButton.new()
-	_field_opt.custom_minimum_size = Vector2(170, 52)
-	_field_opt.item_selected.connect(func(i: int) -> void:
-		my_plan.f = _field_opt.get_item_metadata(i)
-		field_chip.get_node("L").text = "Field: " + T.FIELD_NAME.get(my_plan.f, my_plan.f)
-		fv.set_field(my_plan.f))
-	row.add_child(_field_opt)
+	_field_btn = Button.new()
+	_field_btn.custom_minimum_size = Vector2(190, 52)
+	T.style_button(_field_btn, T.PANEL_HI, T.TEXT, 12)
+	_field_btn.pressed.connect(_show_field_preview)
+	_field_btn.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	drow.add_child(_field_btn)
 	var go := Button.new()
 	go.text = "BOWL"
 	go.custom_minimum_size = Vector2(140, 56)
@@ -361,6 +378,10 @@ func _build_auto_box() -> Control:
 
 
 # ------------------------------------------------------------------ helpers
+
+func _sr(runs: int, balls: int) -> String:
+	return "-" if balls == 0 else "%.0f" % (float(runs) * 100.0 / float(balls))
+
 
 func _nm(id: String) -> String:
 	if id == "":
@@ -629,6 +650,10 @@ func _banner(ev: Dictionary) -> void:
 
 
 func _comment(ev: Dictionary) -> void:
+	comm_lbl.text = _comment_text(ev)
+
+
+func _comment_text(ev: Dictionary) -> String:
 	var b := _nm(ev.bowler)
 	var s := _nm(ev.striker)
 	var d: String = {"yorker": "yorker", "good_length": "good-length ball", "full": "full ball", "short": "short ball",
@@ -652,7 +677,7 @@ func _comment(ev: Dictionary) -> void:
 		txt = "%s works the %s for %d." % [s, d, ev.bat_runs]
 	if ev.dropped_catch != "":
 		txt += " Dropped!"
-	comm_lbl.text = txt
+	return txt
 
 
 # ------------------------------------------------------------------ refresh
@@ -664,9 +689,9 @@ func _refresh() -> void:
 	var team: String = e.teams[e.bat_team].name if e.innings >= 0 else ""
 	score_lbl.text = "%s %d/%d" % [team.to_upper().substr(0, 3), v.runs, v.wkts] if e.innings >= 0 else ""
 	var crr: float = float(v.runs) * 6.0 / maxf(1.0, float(v.legal_balls))
-	detail_lbl.text = "%s ov   RR %.2f" % [_overs(int(v.legal_balls)), crr] if e.innings >= 0 else ""
+	detail_lbl.text = "%s ov   CRR %.2f" % [_overs(int(v.legal_balls)), crr] if e.innings >= 0 else ""
 	if e.innings == 1 and e.status != "complete":
-		chase_lbl.text = "Need %d off %d  (RRR %.1f)" % [maxi(0, e.target - e.runs), v.balls_left, v.required_rate]
+		chase_lbl.text = "Target %d  |  Need %d from %d balls  |  RRR %.2f" % [e.target, maxi(0, e.target - e.runs), v.balls_left, v.required_rate]
 	elif e.innings == 0:
 		chase_lbl.text = "1st innings"
 	else:
@@ -679,7 +704,7 @@ func _refresh() -> void:
 	if v.striker != "":
 		var bs: Dictionary = e.batter_state.get(v.striker, {"runs": 0, "balls": 0})
 		var ns: Dictionary = e.batter_state.get(v.non_striker, {"runs": 0, "balls": 0})
-		bat_lbl.text = "%s*  %d (%d)\n%s  %d (%d)" % [_nm(v.striker), bs.runs, bs.balls, _nm(v.non_striker), ns.runs, ns.balls]
+		bat_lbl.text = "%s*\n%d (%d)  SR %s\n%s\n%d (%d)  SR %s" % [_nm(v.striker), bs.runs, bs.balls, _sr(bs.runs, bs.balls), _nm(v.non_striker), ns.runs, ns.balls, _sr(ns.runs, ns.balls)]
 	if v.bowler != "":
 		var st: Dictionary = v.bowler_stats.get(v.bowler, {"balls": 0, "runs": 0, "wkts": 0})
 		bowl_lbl.text = "%s\n%s-%d-%d" % [_nm(v.bowler), _overs(int(st.balls)), st.runs, st.wkts]
@@ -700,7 +725,7 @@ func _refresh() -> void:
 			break
 		pr += int(pe.total_runs)
 		pb += 1 if pe.legal else 0
-	part_lbl.text = "%d off %d" % [pr, pb]
+	part_lbl.text = "Partnership  %d off %d" % [pr, pb]
 	_refresh_over_row()
 	_refresh_dial()
 
@@ -762,17 +787,12 @@ func _build_plan_options() -> void:
 		b.pressed.connect(_pick_plan.bind("d", d))
 		b.set_meta("d", d)
 		_delivery_box.add_child(b)
-	_field_opt.clear()
 	var fields: Array = e.legal_field_presets()
 	if not (my_plan.f in fields):
 		my_plan.f = "balanced" if "balanced" in fields else fields[0]
-	for f in fields:
-		_field_opt.add_item(T.FIELD_NAME.get(f, f))
-		_field_opt.set_item_metadata(_field_opt.item_count - 1, f)
-		if f == my_plan.f:
-			_field_opt.select(_field_opt.item_count - 1)
 	fv.set_field(my_plan.f)
 	field_chip.get_node("L").text = "Field: " + T.FIELD_NAME.get(my_plan.f, my_plan.f)
+	_field_btn.text = "Field: %s  ›" % T.FIELD_NAME.get(my_plan.f, my_plan.f)
 	_refresh_plan_buttons()
 
 
@@ -860,51 +880,214 @@ func _show_result() -> void:
 	fade.tween_property(banner, "modulate:a", 0.0, 0.6)
 
 
-func _show_scorecard() -> void:
-	if _overlay:
+func _open_overlay(margin := 40, dismiss := true) -> VBoxContainer:
+	if _overlay and is_instance_valid(_overlay):
 		_overlay.queue_free()
 	_overlay = Control.new()
 	_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_overlay)
 	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.7)
+	dim.color = Color(0, 0, 0, 0.72)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_overlay.add_child(dim)
 	var m := MarginContainer.new()
 	m.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var ins: Dictionary = T.safe_insets(get_viewport())
 	for s in ["left", "right", "top", "bottom"]:
-		m.add_theme_constant_override("margin_" + s, 40)
+		m.add_theme_constant_override("margin_" + s, margin + int(ins[s]))
 	_overlay.add_child(m)
-	var p := T.panel(16)
+	var p := T.panel(18, T.PANEL_HI)
 	m.add_child(p)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 8)
+	v.add_theme_constant_override("separation", 10)
 	p.add_child(v)
+	return v
+
+
+func _close_overlay() -> void:
+	if _overlay and is_instance_valid(_overlay):
+		_overlay.queue_free()
+	_overlay = null
+
+
+func _btn(text: String, col: Color, cb: Callable, size := 20) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size = Vector2(0, 60)
+	b.add_theme_font_size_override("font_size", size)
+	T.style_button(b, col)
+	b.pressed.connect(cb)
+	return b
+
+
+func _show_pause() -> void:
+	_pause_req = true
+	var v := _open_overlay(160)
+	var t := T.label("PAUSED", 34, T.GOLD, true)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	v.add_child(_btn("Resume", T.ACCENT.darkened(0.35), func() -> void:
+		_pause_req = false
+		_close_overlay(), 24))
+	v.add_child(_btn("Scorecard & commentary", T.PANEL, _show_scorecard))
+	v.add_child(_btn("Restart match", T.PANEL, func() -> void: _confirm("Restart match?", "The current match will be lost and a new one starts with the same teams.", "Restart", func() -> void: rematch_requested.emit())))
+	v.add_child(_btn("Exit to menu", T.PANEL, func() -> void: _confirm("Exit to menu?", "Your match is saved after every ball. You can continue it from the main menu.", "Exit", func() -> void: exit_requested.emit())))
+
+
+func _confirm(title: String, body: String, ok_text: String, ok: Callable) -> void:
+	var v := _open_overlay(200)
+	v.add_child(T.label(title, 30, T.GOLD, true))
+	var b := T.label(body, 20, T.TEXT)
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(b)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	var c := _btn("Cancel", T.PANEL, _show_pause)
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(c)
+	var o := _btn(ok_text, T.DANGER.darkened(0.3), func() -> void:
+		_close_overlay()
+		ok.call())
+	o.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(o)
+	v.add_child(row)
+
+
+func _show_field_preview() -> void:
+	var fields: Array = e.legal_field_presets()
+	var pick: Array = [my_plan.f]
+	var v := _open_overlay(30)
+	v.add_child(T.label("FIELD PLACEMENT", 24, T.GOLD, true))
+	var h := HBoxContainer.new()
+	h.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	h.add_theme_constant_override("separation", 14)
+	v.add_child(h)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 6)
+	list.custom_minimum_size.x = 230
+	h.add_child(list)
+	var prev := Control.new()
+	prev.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	prev.clip_contents = true
+	var pv = FieldView.new()
+	pv.set_script(FieldView)
+	pv.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pv.set_field(my_plan.f)
+	prev.add_child(pv)
+	h.add_child(prev)
+	var btns := {}
+	for f in fields:
+		var b := Button.new()
+		b.text = T.FIELD_NAME.get(f, f)
+		b.custom_minimum_size = Vector2(0, 52)
+		btns[f] = b
+		b.pressed.connect(func() -> void:
+			pick[0] = f
+			pv.set_field(f)
+			for k in btns:
+				T.style_button(btns[k], T.ACCENT.darkened(0.3) if k == f else T.PANEL, T.TEXT, 12))
+		list.add_child(b)
+	for k in btns:
+		T.style_button(btns[k], T.ACCENT.darkened(0.3) if k == pick[0] else T.PANEL, T.TEXT, 12)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	var c := _btn("Cancel", T.PANEL, _close_overlay)
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(c)
+	var a := _btn("Apply", T.ACCENT.darkened(0.3), func() -> void:
+		my_plan.f = pick[0]
+		fv.set_field(my_plan.f)
+		field_chip.get_node("L").text = "Field: " + T.FIELD_NAME.get(my_plan.f, my_plan.f)
+		_field_btn.text = "Field: %s  ›" % T.FIELD_NAME.get(my_plan.f, my_plan.f)
+		_close_overlay(), 22)
+	a.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(a)
+	v.add_child(row)
+
+
+func _grid(cols: int) -> GridContainer:
+	var g := GridContainer.new()
+	g.columns = cols
+	g.add_theme_constant_override("h_separation", 18)
+	g.add_theme_constant_override("v_separation", 6)
+	return g
+
+
+func _cell(g: GridContainer, text: String, col := T.TEXT, right := true, size := 18) -> void:
+	var l := T.label(text, size, col)
+	if right:
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	g.add_child(l)
+
+
+func _show_scorecard() -> void:
+	var v := _open_overlay(30)
 	var tabs := TabContainer.new()
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	T.style_tabs(tabs)
 	v.add_child(tabs)
-	for inn in range(e.innings_scores.size() + (1 if e.status == "in_play" or e.status == "need_bowler" else 0)):
+	var live: bool = e.status == "in_play" or e.status == "need_bowler"
+	for inn in range(e.innings_scores.size() + (1 if live else 0)):
 		var sc: Dictionary = Scorecard.build(e.events, inn)
 		var bt: int = e.innings_scores[inn].bat_team if inn < e.innings_scores.size() else e.bat_team
 		var page := ScrollContainer.new()
-		page.name = "%s %d/%d" % [e.teams[bt].name, sc.total, sc.wkts]
+		page.name = "%s %d-%d" % [e.teams[bt].name, sc.total, sc.wkts]
 		var col := VBoxContainer.new()
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.add_theme_constant_override("separation", 10)
 		page.add_child(col)
+		var g := _grid(7)
+		g.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		for hd in ["BATTER", "", "R", "B", "4s", "6s", "SR"]:
+			_cell(g, hd, T.MUTED, hd != "" and hd != "BATTER", 14)
 		for id in sc.order:
 			var b: Dictionary = sc.batters[id]
-			var how: String = "not out" if b.out == "" else b.out.replace("_", " ")
-			col.add_child(T.label("%-18s %-12s %3d (%d)  4s %d  6s %d" % [_nm(id), how, b.runs, b.balls, b.fours, b.sixes], 17))
-		col.add_child(HSeparator.new())
-		col.add_child(T.label("Extras %d   Total %d/%d (%s ov)" % [sc.extras_total, sc.total, sc.wkts, _overs(sc.legal_balls)], 17, T.GOLD))
-		col.add_child(HSeparator.new())
+			_cell(g, _nm(id), T.TEXT, false)
+			_cell(g, "not out" if b.out == "" else b.out.replace("_", " "), T.MUTED, false, 15)
+			_cell(g, str(b.runs), T.TEXT)
+			_cell(g, str(b.balls), T.MUTED)
+			_cell(g, str(b.fours), T.MUTED)
+			_cell(g, str(b.sixes), T.MUTED)
+			_cell(g, _sr(b.runs, b.balls), T.MUTED)
+		col.add_child(g)
+		col.add_child(T.label("Extras %d   Total %d/%d (%s ov)" % [sc.extras_total, sc.total, sc.wkts, _overs(sc.legal_balls)], 18, T.GOLD))
+		if sc.fow.size() > 0:
+			var f := T.label("Fall of wickets: " + ", ".join(sc.fow.map(func(x): return "%d-%d (%s, %s ov)" % [x.wkt, x.runs, _nm(x.batter), _overs(int(x.balls))])), 15, T.MUTED)
+			f.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			col.add_child(f)
+		var bg := _grid(5)
+		bg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		for hd in ["BOWLER", "O", "R", "W", "ECON"]:
+			_cell(bg, hd, T.MUTED, hd != "BOWLER", 14)
 		for id in sc.bowlers:
 			var w: Dictionary = sc.bowlers[id]
-			col.add_child(T.label("%-18s %s-%d-%d" % [_nm(id), _overs(w.balls), w.runs, w.wkts], 17, T.MUTED))
+			_cell(bg, _nm(id), T.TEXT, false)
+			_cell(bg, _overs(w.balls), T.TEXT)
+			_cell(bg, str(w.runs), T.TEXT)
+			_cell(bg, str(w.wkts), T.TEXT)
+			_cell(bg, "-" if w.balls == 0 else "%.2f" % (float(w.runs) * 6.0 / float(w.balls)), T.MUTED)
+		col.add_child(bg)
 		tabs.add_child(page)
-	var close := Button.new()
-	close.text = "Close"
-	close.custom_minimum_size = Vector2(0, 60)
-	T.style_button(close, T.PANEL_HI)
-	close.pressed.connect(func() -> void: _overlay.queue_free())
-	v.add_child(close)
+	# commentary: newest first, built from the engine event log only
+	var cp := ScrollContainer.new()
+	cp.name = "Commentary"
+	var cc := VBoxContainer.new()
+	cc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cc.add_theme_constant_override("separation", 6)
+	cp.add_child(cc)
+	var counts := {}
+	var lines: Array = []
+	for ev in e.events:
+		counts[ev.innings] = int(counts.get(ev.innings, 0)) + (1 if ev.legal else 0)
+		var tag := "%d.%s" % [ev.innings + 1, _overs(int(counts[ev.innings]))]
+		lines.append([tag, ev])
+	lines.reverse()
+	for ln in lines.slice(0, 120):
+		var ev: Dictionary = ln[1]
+		var cl := T.label("%s   %s" % [ln[0], _comment_text(ev)], 17, T.DANGER if ev.wicket != null else T.TEXT)
+		cl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		cl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cc.add_child(cl)
+	tabs.add_child(cp)
+	v.add_child(_btn("Close", T.PANEL, _close_overlay))
