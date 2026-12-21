@@ -57,3 +57,7 @@ Online multiplayer, backend infrastructure, monetisation, exhaustive real-player
 - Seeded **Scenario and Daily Challenge** modes (e.g. "14 needed off 6, 2 wickets in hand"): the deterministic engine makes these offline, fair and shareable. Post-slice.
 - Progression through career, seasons, form, rivalries and milestones; cosmetics only. No energy timers, loot boxes or pay-to-win (as in CLAUDE.md).
 - Highlights and replays generated from the event log; shareable scorecards.
+
+## Decisions (owner-approved, Dec 2026)
+- Play-mode dial per match: Full control, Stance (plays on until changed or stopped; pauses on wicket, over end, powerplay end, milestone, tight finish) and Sim. Career wrappers (captain, then manager) follow the first slice; a single-batter career is out of the first wave.
+- Opposition, Stance and Sim AI is local, rule-based expected-value code: no LLM or API calls and no running cost. It sees public information only and knows the published model; difficulty changes decision quality, never outcomes.

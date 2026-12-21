@@ -32,3 +32,13 @@ Legal-ball counting, strike change (odd runs, over end, run-outs), over/bowler l
 
 ## Player model (M2)
 Delivery quality blends bowler skill, accuracy, conditions (swing, seam, turn, bounce, dew) and fatigue; batter quality blends skill, confidence, settling-in, pressure response and matchup (vs short, vs yorker). Line and mode shift wides, dismissal type and risk. If the bowler repeats a delivery, batters read it (`predict`); variation mode reduces that. The stock good-length ball is the safe default; variations win through matchups, conditions and unpredictability, not on raw averages. All numbers are provisional until M4 calibration.
+
+
+## Captain AI (M3)
+
+- Input: `MatchEngine.view()` only (public state). Output: delivery/line/mode/field plan and batting intent through normal engine inputs, so every AI decision is in the decision log.
+- Method: expected value over `Resolver.expected_probs()` (execution marginalised), next-state value from `data/ai/resource_v1.json` (runs still to come by overs left and wickets; built by value iteration). Chasing converts to a logistic win probability around the target.
+- Intent choice is softmax over expected values scaled to their spread; the bowler stage-searches delivery, then mode and line, then field.
+- Difficulty: easy {noise 2.5, lapse 0.25, temp 0.8}, normal {0.8, 0.08, 0.30}, hard {0.08, 0.01, 0.12}. No outcome rigging.
+- Regenerate the table after any `intent_base` or model change: `godot --headless --path . --script res://tools/gen_resource_dp.gd 2>&1 | tail -1 > /tmp/dp.json && cp /tmp/dp.json data/ai/resource_v1.json`.
+- Limits: scoring calibration pending (M4); run-out always dismisses the striker; no overthrows, super over, penalties or DLS.

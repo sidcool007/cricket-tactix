@@ -188,6 +188,40 @@ func required_rate() -> float:
 	return float(target - runs) * float(rules.balls_per_over) / float(balls_left())
 
 
+## Public information only: what a human watching the match could know. AI decisions are
+## made from this and nothing else (no RNG state, no seed, no hidden batter confidence).
+## `players` shares references with the engine and must be treated as read-only.
+func view() -> Dictionary:
+	var stats := {}
+	var recent: Array = []
+	for ev in events:
+		if ev.innings != innings:
+			continue
+		var b: String = ev.bowler
+		if not stats.has(b):
+			stats[b] = {"balls": 0, "runs": 0, "wkts": 0}
+		if ev.legal:
+			stats[b].balls += 1
+		stats[b].runs += int(ev.total_runs)
+		if ev.wicket != null:
+			stats[b].wkts += 1
+		if b == bowler:
+			recent.append({"delivery": ev.delivery, "line": ev.line, "runs": int(ev.total_runs), "wicket": ev.wicket != null})
+	if recent.size() > 6:
+		recent = recent.slice(recent.size() - 6)
+	var bs: Dictionary = batter_state.get(striker, {"balls": 0, "runs": 0})
+	return {
+		"innings": innings, "bat_team": bat_team, "bowl_team": bowl_team(), "status": status,
+		"runs": runs, "wkts": wkts, "legal_balls": legal_balls, "over": over_index(),
+		"phase": phase(), "balls_left": balls_left(), "target": target, "required_rate": required_rate(),
+		"free_hit": free_hit, "pressure": pressure(), "bowler": bowler, "striker": striker, "non_striker": non_striker,
+		"striker_balls": int(bs.balls), "striker_runs": int(bs.runs),
+		"bowler_balls": bowler_balls.duplicate(), "bowler_stats": stats, "bowler_recent": recent,
+		"cond": cond, "players": _players, "xi_bowl": teams[bowl_team()].xi,
+		"legal_fields": legal_field_presets() if bowler != "" else [],
+	}
+
+
 # ---------- inputs ----------
 
 func set_bowler(id: String) -> Dictionary:

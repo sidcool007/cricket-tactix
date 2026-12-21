@@ -69,10 +69,9 @@ static func resolve(model: Dictionary, rules: Dictionary, ctx: Dictionary, rng) 
 
 	# 1. Bowler execution quality (accuracy, delivery difficulty, plan mode).
 	var diff := float(model.execution_difficulty.get(delivery, 1.0))
-	var ep: Dictionary = model.execution_probs
-	var me: Dictionary = model.mode_exec[mode]
-	var p_good := clampf((ep.good_base + ep.good_per_accuracy * acc) / diff + me.good, 0.02, 0.9)
-	var p_poor := clampf(maxf(ep.poor_min, ep.poor_base + ep.poor_per_accuracy * acc) * diff + me.poor, 0.02, 0.6)
+	var xp: Dictionary = execution_probs(model, acc, delivery, mode)
+	var p_good: float = xp.good
+	var p_poor: float = xp.poor
 	var r: int = rng.rand_int(10000)
 	if r < int(p_poor * 10000.0):
 		res.execution = "poor"
@@ -98,47 +97,8 @@ static func resolve(model: Dictionary, rules: Dictionary, ctx: Dictionary, rng) 
 
 	# 3. Batter response: intent x delivery x line x mode x execution x field x skill x state.
 	var mental: Dictionary = striker.mental
-	var bt := batter_quality(model, striker, style, delivery, ctx.bstate, ctx.pressure)
 	var noise: float = float(rng.rand_int(2001) - 1000) / 1000.0 * (1.0 - float(mental.consistency) / 100.0) * pm.consistency_noise
-	# Repetition: a batter who has seen the same delivery repeatedly reads it.
-	var read: float = float(ctx.predict) * pm.predictability_to_skill * (1.5 - float(bowler.bowling.variation) / 100.0) * float(model.mode_predict[mode])
-	var kb: float = (bt.hit - bq.eff) / 100.0 + noise + read
-	var kw: float = (bt.def - bq.eff) / 100.0 + noise + read
-	var sk: Dictionary = model.skill
-	var cond: Dictionary = ctx.cond
-	var f_bound := clampf(1.0 + sk.boundary_per_point * kb, sk.clamp_min, sk.clamp_max)
-	var f_dot := clampf(1.0 - sk.dot_per_point * kb, sk.clamp_min, sk.clamp_max)
-	var f_wkt := clampf(1.0 - sk.wicket_per_point * kw, sk.clamp_min, sk.clamp_max)
-	# conditions: quick outfield / small ground / dew help the batter
-	f_bound *= 1.0 + pm.outfield_bound * (float(cond.outfield) - 0.5) - pm.boundary_size_bound * (float(cond.boundary_size) - 0.5) + pm.dew_bound * float(cond.dew)
-	# settling in: new batters are more vulnerable; temperament shortens it
-	var settle: float = minf(1.0, float(ctx.bstate.balls) / float(pm.settle_balls))
-	f_wkt *= 1.0 + (1.0 - settle) * (pm.settle_wicket_base - pm.settle_wicket_per_temperament * float(mental.temperament))
-	if intent >= 4:  # aggression only matters when going big
-		f_bound *= 1.0 + (float(mental.aggression) - 50.0) * pm.aggression_bound
-		f_wkt *= 1.0 + (float(mental.aggression) - 50.0) * pm.aggression_wicket
-	var f_run: float = 1.0 + (float(striker.batting.running) - 50.0) * pm.running_runs - (float(ctx.field_avg.ground) - 58.0) * pm.ground_runs
-	var base: Array = model.intent_base[str(intent)]
-	var dm: Array = model.delivery_mult[delivery]
-	var em: Array = model.execution_mult[res.execution]
-	var emd: Dictionary = model.execution_mult_delivery.get(delivery, {})
-	if emd.has(res.execution):
-		em = emd[res.execution]
-	var fm: Array = model.field_mult[ctx.field]
-	var lm: Array = model.line_mult[ctx.line]
-	var mm: Array = model.mode_mult[mode]
-	var weights: Array = []
-	for i in 7:
-		var w: float = float(base[i]) * float(dm[i]) * float(em[i]) * float(fm[i]) * float(lm[i]) * float(mm[i])
-		if i == 0:
-			w *= f_dot
-		elif i == 1 or i == 2 or i == 3:
-			w *= f_run
-		elif i == 4 or i == 5:
-			w *= f_bound
-		else:
-			w *= f_wkt
-		weights.append(int(round(w * 100.0)))
+	var weights: Array = outcome_weights(model, ctx, bq, res.execution, noise)
 	var outcome: int = rng.weighted_index(weights)
 
 	if outcome != 6:
@@ -159,6 +119,87 @@ static func resolve(model: Dictionary, rules: Dictionary, ctx: Dictionary, rng) 
 			res.extra = "leg_bye"
 			res.extra_runs = 1
 	return res
+
+
+## Relative weights (dot, 1, 2, 3, 4, 6, wicket) for the batter's response. Pure function:
+## no RNG, so the AI can reuse it to estimate expected outcomes.
+static func outcome_weights(model: Dictionary, ctx: Dictionary, bq: Dictionary, execution: String, noise: float) -> Array:
+	var pm: Dictionary = model.player_model
+	var bowler: Dictionary = ctx.bowler
+	var striker: Dictionary = ctx.striker
+	var delivery: String = ctx.delivery
+	var intent: int = ctx.intent
+	var style: String = bowler.bowling.style
+	var mode: String = ctx.mode
+	var mental: Dictionary = striker.mental
+	var bt := batter_quality(model, striker, style, delivery, ctx.bstate, ctx.pressure)
+	# Repetition: a batter who has seen the same delivery repeatedly reads it.
+	var read: float = float(ctx.predict) * pm.predictability_to_skill * (1.5 - float(bowler.bowling.variation) / 100.0) * float(model.mode_predict[mode])
+	var kb: float = (bt.hit - bq.eff) / 100.0 + noise + read
+	var kw: float = (bt.def - bq.eff) / 100.0 + noise + read
+	var sk: Dictionary = model.skill
+	var cond: Dictionary = ctx.cond
+	var f_bound := clampf(1.0 + sk.boundary_per_point * kb, sk.clamp_min, sk.clamp_max)
+	var f_dot := clampf(1.0 - sk.dot_per_point * kb, sk.clamp_min, sk.clamp_max)
+	var f_wkt := clampf(1.0 - sk.wicket_per_point * kw, sk.clamp_min, sk.clamp_max)
+	# conditions: quick outfield / small ground / dew help the batter
+	f_bound *= 1.0 + pm.outfield_bound * (float(cond.outfield) - 0.5) - pm.boundary_size_bound * (float(cond.boundary_size) - 0.5) + pm.dew_bound * float(cond.dew)
+	# settling in: new batters are more vulnerable; temperament shortens it
+	var settle: float = minf(1.0, float(ctx.bstate.balls) / float(pm.settle_balls))
+	f_wkt *= 1.0 + (1.0 - settle) * (pm.settle_wicket_base - pm.settle_wicket_per_temperament * float(mental.temperament))
+	if intent >= 4:  # aggression only matters when going big
+		f_bound *= 1.0 + (float(mental.aggression) - 50.0) * pm.aggression_bound
+		f_wkt *= 1.0 + (float(mental.aggression) - 50.0) * pm.aggression_wicket
+	var f_run: float = 1.0 + (float(striker.batting.running) - 50.0) * pm.running_runs - (float(ctx.field_avg.ground) - 58.0) * pm.ground_runs
+	var base: Array = model.intent_base[str(intent)]
+	var dm: Array = model.delivery_mult[delivery]
+	var em: Array = model.execution_mult[execution]
+	var emd: Dictionary = model.execution_mult_delivery.get(delivery, {})
+	if emd.has(execution):
+		em = emd[execution]
+	var fm: Array = model.field_mult[ctx.field]
+	var lm: Array = model.line_mult[ctx.line]
+	var mm: Array = model.mode_mult[mode]
+	var weights: Array = []
+	for i in 7:
+		var w: float = float(base[i]) * float(dm[i]) * float(em[i]) * float(fm[i]) * float(lm[i]) * float(mm[i])
+		if i == 0:
+			w *= f_dot
+		elif i == 1 or i == 2 or i == 3:
+			w *= f_run
+		elif i == 4 or i == 5:
+			w *= f_bound
+		else:
+			w *= f_wkt
+		weights.append(int(round(w * 100.0)))
+	return weights
+
+static func execution_probs(model: Dictionary, acc: float, delivery: String, mode: String) -> Dictionary:
+	var diff := float(model.execution_difficulty.get(delivery, 1.0))
+	var ep: Dictionary = model.execution_probs
+	var me: Dictionary = model.mode_exec[mode]
+	var p_good := clampf((ep.good_base + ep.good_per_accuracy * acc) / diff + me.good, 0.02, 0.9)
+	var p_poor := clampf(maxf(ep.poor_min, ep.poor_base + ep.poor_per_accuracy * acc) * diff + me.poor, 0.02, 0.6)
+	return {"good": p_good, "poor": p_poor}
+
+
+## Expected probabilities (dot, 1, 2, 3, 4, 6, wicket) for ctx, averaged over bowler execution
+## quality, with no batter noise. Used by the AI to compare options; not used for outcomes.
+static func expected_probs(model: Dictionary, ctx: Dictionary) -> Array:
+	var bq := bowler_quality(model, ctx.bowler, ctx.cond, int(ctx.spell_balls))
+	var xp := execution_probs(model, bq.acc, ctx.delivery, ctx.mode)
+	var out := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+	var parts := [["poor", xp.poor], ["good", xp.good], ["average", 1.0 - xp.poor - xp.good]]
+	for part in parts:
+		var w: Array = outcome_weights(model, ctx, bq, part[0], 0.0)
+		var tot := 0.0
+		for x in w:
+			tot += float(x)
+		if tot <= 0.0:
+			continue
+		for i in 7:
+			out[i] += float(part[1]) * float(w[i]) / tot
+	return out
 
 
 static func _resolve_wicket(model: Dictionary, ctx: Dictionary, delivery: String, intent: int,

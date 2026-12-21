@@ -34,3 +34,8 @@ static func nations() -> Dictionary:
 static func conditions(id: String = "balanced") -> Dictionary:
 	var d: Dictionary = load_json("res://data/models/conditions_v1.json")
 	return d.presets[id].duplicate()
+
+
+## Runs-still-to-come table used by the AI (see tools/gen_resource_table.gd).
+static func resource(id: String = "resource_v1") -> Dictionary:
+	return load_json("res://data/ai/%s.json" % id)

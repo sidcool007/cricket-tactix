@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased — M3: captain AI and auto-play
+
+- `engine/ai/captain_ai.gd`: local, deterministic expected-value AI (no LLM/API, zero running cost). Uses `Resolver.expected_probs()` and a runs-still-to-come table (`data/ai/resource_v1.json`, value iteration on the game's own model; regenerate with `tools/gen_resource_dp.gd` whenever `intent_base` or the model changes). Batting first maximises expected total; chasing maximises win probability.
+- Fairness: AI sees only `Engine.view()` (public information: no RNG, seed or hidden batter confidence). Batter chooses intent seeing the field but not the delivery. AI uses its own RNG stream; the toss winner is drawn from it, not the engine RNG, so decision-log replay stays exact. The AI knows the published model, as an engine knows the rules.
+- Difficulty (noise, lapse, softmax temperature) changes decision quality only. Stances attack/balanced/defend scale the cost of a wicket.
+- `engine/ai/auto_play.gd`: Sim (whole match) and Stance mode (`play_until_interrupt`: wicket, over end, powerplay end, 50/100, tight finish, match over).
+- Intent economy reshaped into a risk ladder so the best intent depends on wicket value and field.
+- Measured (fixed seeds, nations alternated): hard beats random 95% (76/80), hard beats easy 84%, hard beats normal 61%.
+- Known: AI-vs-AI scoring is not calibrated (about 45% dots, 8.6% fours, 8% sixes, 147.9 avg); deferred to M4.
+- `tests/test_ai.gd`: legality, determinism and exact replay, no hidden information, situational judgement, stance ordering, strength and ladder, interrupt coverage. Mutation-checked.
+
 ## Unreleased — M2: player model
 
 - Player schema v2 (`data/teams/nations_v2.json`): batting (technique, power, timing, placement, running, vs pace/spin/short/yorker), mental (temperament, pressure response, aggression, consistency), bowling (main, swing, seam, accuracy, control, variation, stamina), fielding, fitness, form. No v1 migration (pre-release).
