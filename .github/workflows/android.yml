@@ -1,0 +1,52 @@
+name: android-debug-apk
+# Builds a debug-signed, sideloadable APK. Uses a throwaway debug keystore generated on the runner.
+# No signing secrets exist in this repository. A release (Play Store) build needs the owner's keystore.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "feat/**"]
+
+env:
+  GODOT_VERSION: 4.4.1-stable
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install Godot and export templates
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}"
+          curl -sL -o godot.zip "$base/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          curl -sL -o tpz.zip "$base/Godot_v${GODOT_VERSION}_export_templates.tpz"
+          unzip -q godot.zip && sudo mv "Godot_v${GODOT_VERSION}_linux.x86_64" /usr/local/bin/godot
+          tpl="$HOME/.local/share/godot/export_templates/${GODOT_VERSION/-/.}"
+          mkdir -p "$tpl" && unzip -q tpz.zip -d /tmp/tpl && mv /tmp/tpl/templates/* "$tpl/"
+      - name: Debug keystore and editor settings
+        run: |
+          keytool -genkeypair -v -keystore debug.keystore -storepass android -keypass android \
+            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.4.tres" <<EOT
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "$PWD/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOT
+      - name: Import and export
+        run: |
+          godot --headless --import || true
+          mkdir -p build
+          godot --headless --export-debug "Android Debug" build/cricket-tactix-debug.apk
+          ls -l build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cricket-tactix-debug-apk
+          path: build/cricket-tactix-debug.apk

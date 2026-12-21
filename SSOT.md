@@ -61,3 +61,7 @@ Online multiplayer, backend infrastructure, monetisation, exhaustive real-player
 ## Decisions (owner-approved, Dec 2026)
 - Play-mode dial per match: Full control, Stance (plays on until changed or stopped; pauses on wicket, over end, powerplay end, milestone, tight finish) and Sim. Career wrappers (captain, then manager) follow the first slice; a single-batter career is out of the first wave.
 - Opposition, Stance and Sim AI is local, rule-based expected-value code: no LLM or API calls and no running cost. It sees public information only and knows the published model; difficulty changes decision quality, never outcomes.
+
+## Decisions (owner delegated, 2026-12-21)
+- Licence: proprietary, all rights reserved (`LICENSE`); revisit if open-sourcing is wanted.
+- Android baseline: landscape only, arm64-v8a, minimum API 24 (Android 7.0; Godot 4.4 floor), target mid-range phones from about 2019. Debug APKs from CI (`android.yml`, throwaway debug keystore, no secrets, no INTERNET permission). Release signing needs the owner's keystore and is not set up.
