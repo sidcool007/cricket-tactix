@@ -50,7 +50,8 @@ jobs:
         run: |
           godot --headless --import || true
           mkdir -p build
-          godot --headless --export-debug "Android Debug" build/cricket-tactix-debug.apk
+          ls "$HOME/.local/share/godot/export_templates/"*/ | head -20
+          godot --headless --verbose --export-debug "Android Debug" build/cricket-tactix-debug.apk
           ls -l build
       - uses: actions/upload-artifact@v4
         with:
