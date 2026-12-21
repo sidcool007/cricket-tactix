@@ -144,7 +144,7 @@ func test_snapshot_resume_equals_uninterrupted(t) -> void:
 			if e.status == "need_bowler":
 				e.set_bowler(pol.pick_bowler(e))
 			var b: Dictionary = pol.pick_ball(e)
-			e.play_ball(b.d, b.i, b.f)
+			e.play_ball(b.d, b.i, b.f, b.l, b.m)
 		var snap: Dictionary = str_to_var(var_to_str(e.to_dict()))   # full serialisation round trip
 		var resumed = Engine_.from_dict(snap)
 		t.eq(var_to_str(resumed.to_dict()), var_to_str(e.to_dict()), "snapshot round-trips exactly")
@@ -155,7 +155,7 @@ func test_snapshot_resume_equals_uninterrupted(t) -> void:
 			if resumed.status == "need_bowler":
 				resumed.set_bowler(pol.pick_bowler(resumed))
 			var b2: Dictionary = pol.pick_ball(resumed)
-			resumed.play_ball(b2.d, b2.i, b2.f)
+			resumed.play_ball(b2.d, b2.i, b2.f, b2.l, b2.m)
 		t.eq(var_to_str(resumed.events), var_to_str(full.events), "resumed match == uninterrupted match (cut %d)" % cut)
 
 

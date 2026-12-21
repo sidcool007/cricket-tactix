@@ -29,3 +29,6 @@ Legal-ball counting, strike change (odd runs, over end, run-outs), over/bowler l
 - Not yet: super over, penalty runs, overthrows, wides with extra runs, leg-side stumpings on wides, retired/substitute, DLS (never to be faked), line input, bowler fatigue/conditions, real AI (the baseline policy is a harness tool only).
 - Run-out always dismisses the striker; non-crossing catches are not modelled.
 - Cross-platform float determinism unverified on ARM hardware.
+
+## Player model (M2)
+Delivery quality blends bowler skill, accuracy, conditions (swing, seam, turn, bounce, dew) and fatigue; batter quality blends skill, confidence, settling-in, pressure response and matchup (vs short, vs yorker). Line and mode shift wides, dismissal type and risk. If the bowler repeats a delivery, batters read it (`predict`); variation mode reduces that. The stock good-length ball is the safe default; variations win through matchups, conditions and unpredictability, not on raw averages. All numbers are provisional until M4 calibration.

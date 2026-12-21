@@ -3,7 +3,7 @@
 
 Country names are used as plain labels; every player, rating and name here is
 invented. No logos, kits or governing-body marks. Output is deterministic.
-Usage: python3 tools/gen_sample_data.py > data/teams/nations_v1.json
+Usage: python3 tools/gen_sample_data.py > data/teams/nations_v2.json
 """
 import json
 import random
@@ -43,7 +43,6 @@ def clamp(v, lo=18, hi=95):
 
 
 def make_player(rng, nation, idx, role, used):
-    first, last = None, None
     while True:
         first = rng.choice(NATIONS[nation][1])
         last = rng.choice(NATIONS[nation][2])
@@ -54,23 +53,27 @@ def make_player(rng, nation, idx, role, used):
     bump = 8 if star else 0
     bat_mean = {"bat": 68, "keeper": 62, "allrounder": 56, "pace": 28, "spin": 28}[role] + bump
     bowl_mean = {"bat": 0, "keeper": 0, "allrounder": 56, "pace": 66, "spin": 66}[role] + bump
+    g = rng.gauss
     p = {
         "id": f"{nation.lower()}_{idx:02d}",
         "name": f"{first} {last}",
         "role": role,
         "keeper": role == "keeper",
         "form": 0,
+        "fitness": clamp(g(90, 6), 60, 100),
         "batting": {
-            "technique": clamp(rng.gauss(bat_mean, 7)),
-            "power": clamp(rng.gauss(bat_mean, 9)),
-            "timing": clamp(rng.gauss(bat_mean, 7)),
-            "vs_pace": clamp(rng.gauss(bat_mean, 8)),
-            "vs_spin": clamp(rng.gauss(bat_mean, 8)),
+            "technique": clamp(g(bat_mean, 7)), "power": clamp(g(bat_mean, 9)),
+            "timing": clamp(g(bat_mean, 7)), "placement": clamp(g(bat_mean, 8)),
+            "running": clamp(g(58, 10)),
+            "vs_pace": clamp(g(bat_mean, 8)), "vs_spin": clamp(g(bat_mean, 8)),
+            "vs_short": clamp(g(bat_mean, 10)), "vs_yorker": clamp(g(bat_mean, 10)),
+        },
+        "mental": {
+            "temperament": clamp(g(58 + bump / 2, 10)), "pressure_response": clamp(g(55 + bump / 2, 12)),
+            "aggression": clamp(g(55 if role != "bat" else 60, 14)), "consistency": clamp(g(55 + bump / 2, 12)),
         },
         "fielding": {
-            "catching": clamp(rng.gauss(60, 10)),
-            "throwing": clamp(rng.gauss(58, 10)),
-            "ground": clamp(rng.gauss(58, 10)),
+            "catching": clamp(g(60, 10)), "throwing": clamp(g(58, 10)), "ground": clamp(g(58, 10)),
         },
     }
     if role == "keeper":
@@ -79,20 +82,21 @@ def make_player(rng, nation, idx, role, used):
         style = "spin" if role == "spin" else "pace"
         if role == "allrounder":
             style = "spin" if rng.random() < 0.35 else "pace"
-        skill = clamp(rng.gauss(bowl_mean, 7))
-        variation = clamp(rng.gauss(55, 12))
-        acc = clamp(rng.gauss(58, 9))
+        main = clamp(g(bowl_mean, 7))
+        variation = clamp(g(55, 12))
+        acc = clamp(g(58, 9))
         if style == "pace":
             rep = ["good_length", "full"]
-            if skill > 50:
+            if main > 50:
                 rep.append("short")
-            if variation > 48 and skill > 55:
+            if variation > 48 and main > 55:
                 rep.append("yorker")
-            if skill > 62:
+            if main > 62:
                 rep.append("bouncer")
             if variation > 42:
                 rep.append("slower_ball")
             sub = rng.choice(["fast", "fast_medium", "medium"]) if role != "allrounder" else "medium"
+            swing, seam = clamp(g(55, 14)), clamp(g(55, 14))
         else:
             sub = rng.choice(["off", "leg", "left_orthodox", "left_wrist"])
             rep = ["stock", "topspinner"]
@@ -102,8 +106,10 @@ def make_player(rng, nation, idx, role, used):
                 rep.append("flipper" if sub in ("leg", "left_wrist") else "arm_ball")
             if variation > 48:
                 rep.append("slider")
-        p["bowling"] = {"style": style, "subtype": sub, "skill": skill, "accuracy": acc,
-                        "variation": variation, "repertoire": sorted(set(rep), key=rep.index)}
+            swing, seam = 0, 0
+        p["bowling"] = {"style": style, "subtype": sub, "main": main, "swing": swing, "seam": seam,
+                        "accuracy": acc, "control": clamp(g(58, 10)), "variation": variation,
+                        "stamina": clamp(g(62, 12)), "repertoire": sorted(set(rep), key=rep.index)}
     else:
         p["bowling"] = {"style": "none", "repertoire": []}
     return p
@@ -117,7 +123,7 @@ def main():
         players = [make_player(rng, code, i + 1, role, used) for i, role in enumerate(ROLES)]
         teams.append({"id": code.lower(), "name": name, "kind": "national",
                       "xi": [p["id"] for p in players[:11]], "players": players})
-    out = {"schema_version": 1, "content_status": "FICTIONAL_PLAYERS_PLACEHOLDER", "teams": teams}
+    out = {"schema_version": 2, "content_status": "FICTIONAL_PLAYERS_PLACEHOLDER", "teams": teams}
     json.dump(out, sys.stdout, indent=1)
     print()
 

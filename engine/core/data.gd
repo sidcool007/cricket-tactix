@@ -15,13 +15,13 @@ static func rules(id: String = "t20_v1") -> Dictionary:
 	return load_json("res://data/rules/%s.json" % id)
 
 
-static func model(id: String = "resolution_v1") -> Dictionary:
+static func model(id: String = "resolution_v2") -> Dictionary:
 	return load_json("res://data/models/%s.json" % id)
 
 
 ## Returns {team_id: team_dict} from the sample nations file.
 static func nations() -> Dictionary:
-	var d: Dictionary = load_json("res://data/teams/nations_v1.json")
+	var d: Dictionary = load_json("res://data/teams/nations_v2.json")
 	var out := {}
 	for t in d.teams:
 		var by_id := {}
@@ -29,3 +29,8 @@ static func nations() -> Dictionary:
 			by_id[p.id] = p
 		out[t.id] = {"id": t.id, "name": t.name, "xi": t.xi, "players": t.players}
 	return out
+
+
+static func conditions(id: String = "balanced") -> Dictionary:
+	var d: Dictionary = load_json("res://data/models/conditions_v1.json")
+	return d.presets[id].duplicate()

@@ -25,7 +25,7 @@ godot --headless --script res://tools/sim_runner.gd -- --matches 200 --seed 1
 Sample squads are fictional (`python3 tools/gen_sample_data.py`).
 
 ## Roadmap
-M1 engine skeleton (done) → M2 player model and fuller batting/bowling resolution → M3 fielding, dismissals, AI v1 → M4 batch calibration against sourced data → M5 greybox playable match (toss, XI, intents, delivery picker, scorecard) + web playtest build → M6 Android build, save/recovery on device → M7 animation, audio, polish → M8 leagues, seasons, challenges.
+M1 engine skeleton (done) → M2 player model (done, provisional numbers) → M3 fielding, dismissals, AI v1 → M4 batch calibration against sourced data → M5 greybox playable match (toss, XI, intents, delivery picker, scorecard) + web playtest build → M6 Android build, save/recovery on device → M7 animation, audio, polish → M8 leagues, seasons, challenges.
 
 ## Project instructions
 Read [CLAUDE.md](CLAUDE.md) before making changes. Approved product decisions belong in [SSOT.md](SSOT.md).
@@ -35,3 +35,5 @@ Real player identities, likenesses, team/league marks, competition branding, kit
 
 ## Status
 Engine tests pass locally (headless). Nothing has been run on an Android device. Match probabilities are uncalibrated placeholders; no realism is claimed.
+## Planned play modes (after the first slice)
+Per match, a control dial: **Full control** (every ball), **Stance** (attack/balanced/defend, plays on until changed, pauses on wicket, over end, milestones or a tight finish) and **Sim** (auto-play the whole match). Career wrappers: captain career, then manager career (squad, transfers, finances). Stance and Sim use the same AI as the opposition (M3), and every auto decision goes through the normal decision log, so replay stays exact.

@@ -5,8 +5,11 @@ extends RefCounted
 
 const Rng = preload("res://engine/core/rng.gd")
 const Resolver = preload("res://engine/resolve/resolver.gd")
-const SCHEMA_VERSION := 1
+const Data = preload("res://engine/core/data.gd")
+const SCHEMA_VERSION := 2
 const INTENTS := [1, 2, 3, 4, 6]
+const LINES := ["off", "stump", "leg"]
+const MODES := ["control", "standard", "attack", "variation"]
 
 var rules: Dictionary
 var model: Dictionary
@@ -32,15 +35,18 @@ var free_hit := false
 var target := 0
 var innings_scores: Array = []
 var result := {}
+var cond: Dictionary = {}       # pitch/weather for this match
+var batter_state := {}         # id -> {balls, runs, conf} (this innings)
 var _players := {}
 
 
-func _init(rules_d: Dictionary, model_d: Dictionary, team_a: Dictionary, team_b: Dictionary, seed_v: int) -> void:
+func _init(rules_d: Dictionary, model_d: Dictionary, team_a: Dictionary, team_b: Dictionary, seed_v: int, cond_d: Dictionary = {}) -> void:
 	rules = rules_d
 	model = model_d
 	teams = [team_a.duplicate(true), team_b.duplicate(true)]
 	seed_value = seed_v
 	rng = Rng.new(seed_v)
+	cond = cond_d.duplicate() if not cond_d.is_empty() else Data.conditions("balanced")
 	_index_players()
 	for t in teams:
 		assert(t.xi.size() == 11, "XI must have 11 players")
@@ -86,7 +92,43 @@ func start_innings() -> void:
 	last_over_bowler = ""
 	bowler_balls = {}
 	free_hit = false
+	batter_state = {}
+	_init_batter(striker)
+	_init_batter(non_striker)
 	status = "need_bowler"
+
+
+func _init_batter(id: String) -> void:
+	batter_state[id] = {"balls": 0, "runs": 0, "conf": int(model.player_model.conf_start)}
+
+
+## 0..1: how much the situation weighs on the batting side (chase rate, death overs, wickets down).
+func pressure() -> float:
+	var p := 0.0
+	if innings == 1:
+		p = clampf((required_rate() - 7.0) / 8.0, 0.0, 1.0)
+	if phase() == "death":
+		p = maxf(p, 0.25)
+	p += 0.03 * float(maxi(0, wkts - 5))
+	return clampf(p, 0.0, 1.0)
+
+
+## Share of this bowler's recent balls (this innings) that repeated `delivery`.
+func _predictability(delivery: String) -> float:
+	var window := int(model.player_model.predictability_window)
+	var same := 0
+	var seen := 0
+	var i := events.size() - 1
+	while i >= 0 and seen < window:
+		var ev: Dictionary = events[i]
+		if ev.innings != innings:
+			break
+		if ev.bowler == bowler:
+			seen += 1
+			if ev.delivery == delivery:
+				same += 1
+		i -= 1
+	return float(same) / float(window)
 
 
 # ---------- queries (what the player/AI is allowed to choose) ----------
@@ -160,7 +202,7 @@ func set_bowler(id: String) -> Dictionary:
 
 
 ## Resolves one delivery. Returns the event, or {"error": ...} with no state change.
-func play_ball(delivery: String, intent: int, field: String) -> Dictionary:
+func play_ball(delivery: String, intent: int, field: String, line: String = "stump", mode: String = "standard") -> Dictionary:
 	if status != "in_play":
 		return {"error": "not in play"}
 	if not (delivery in legal_deliveries(bowler)):
@@ -169,23 +211,35 @@ func play_ball(delivery: String, intent: int, field: String) -> Dictionary:
 		return {"error": "invalid intent"}
 	if not (field in legal_field_presets(bowler)):
 		return {"error": "field preset not allowed now: " + field}
-	decisions.append({"t": "ball", "d": delivery, "i": intent, "f": field})
+	if not (line in LINES):
+		return {"error": "invalid line: " + line}
+	if not (mode in MODES):
+		return {"error": "invalid mode: " + mode}
+	decisions.append({"t": "ball", "d": delivery, "i": intent, "f": field, "l": line, "m": mode})
 
 	var fielding: Array = []
 	var keeper_id := ""
+	var ground := 0.0
+	var throwing := 0.0
 	for id in teams[bowl_team()].xi:
-		fielding.append(_players[id])
-		if _players[id].keeper:
+		var fp: Dictionary = _players[id]
+		fielding.append(fp)
+		ground += float(fp.fielding.ground)
+		throwing += float(fp.fielding.throwing)
+		if fp.keeper:
 			keeper_id = id
 	var ctx := {"bowler": _players[bowler], "striker": _players[striker], "delivery": delivery,
-		"intent": intent, "field": field, "free_hit": free_hit, "fielders": fielding, "keeper_id": keeper_id}
+		"intent": intent, "field": field, "line": line, "mode": mode, "free_hit": free_hit,
+		"fielders": fielding, "keeper_id": keeper_id, "cond": cond,
+		"bstate": batter_state[striker], "spell_balls": int(bowler_balls.get(bowler, 0)),
+		"pressure": pressure(), "predict": _predictability(delivery), "field_avg": {"ground": ground / fielding.size(), "throwing": throwing / fielding.size()}}
 	var res: Dictionary = Resolver.resolve(model, rules, ctx, rng)
-	return _apply(res, delivery, intent, field)
+	return _apply(res, delivery, intent, field, line, mode)
 
 
 # ---------- state transition ----------
 
-func _apply(res: Dictionary, delivery: String, intent: int, field: String) -> Dictionary:
+func _apply(res: Dictionary, delivery: String, intent: int, field: String, line: String, mode: String) -> Dictionary:
 	var bpo := int(rules.balls_per_over)
 	var is_legal: bool = res.extra != "wide" and res.extra != "no_ball"
 	var total: int = res.bat_runs + res.extra_runs
@@ -193,11 +247,25 @@ func _apply(res: Dictionary, delivery: String, intent: int, field: String) -> Di
 		"v": 1, "n": events.size(), "innings": innings, "bat_team": bat_team,
 		"over": over_index(), "ball_in_over": legal_balls % bpo, "phase": phase(), "legal": is_legal,
 		"bowler": bowler, "striker": striker, "non_striker": non_striker,
-		"delivery": delivery, "intent": intent, "field": field,
+		"delivery": delivery, "intent": intent, "field": field, "line": line, "mode": mode,
 		"execution": res.execution, "extra": res.extra, "bat_runs": res.bat_runs,
 		"extra_runs": res.extra_runs, "total_runs": total, "boundary": res.boundary,
 		"free_hit": free_hit, "wicket": res.wicket, "dropped_catch": res.dropped_catch,
 	}
+	var pm: Dictionary = model.player_model
+	var bs: Dictionary = batter_state[striker]
+	if res.extra != "wide":
+		bs.balls += 1
+	bs.runs += res.bat_runs
+	if res.boundary != "":
+		bs.conf += int(pm.conf_boundary)
+	elif res.bat_runs > 0:
+		bs.conf += int(pm.conf_run)
+	elif res.wicket == null and res.extra != "wide":
+		bs.conf += int(pm.conf_dot)
+	if res.dropped_catch != "":
+		bs.conf += int(pm.conf_drop)
+	bs.conf = clampi(bs.conf, 0, 100)
 	runs += total
 	if is_legal:
 		legal_balls += 1
@@ -212,6 +280,7 @@ func _apply(res: Dictionary, delivery: String, intent: int, field: String) -> Di
 		else:
 			var incoming: String = teams[bat_team].xi[next_batter]
 			next_batter += 1
+			_init_batter(incoming)
 			if swap_runs % 2 == 1:      # run-out after an odd number of completed runs
 				striker = non_striker
 				non_striker = incoming
@@ -274,7 +343,7 @@ func to_dict() -> Dictionary:
 	return {
 		"schema_version": SCHEMA_VERSION, "rules": rules, "model": model, "teams": teams,
 		"seed": seed_value, "rng": rng.to_dict(), "decisions": decisions, "events": events,
-		"status": status, "toss": toss, "innings": innings, "bat_team": bat_team, "runs": runs,
+		"cond": cond, "batter_state": batter_state, "status": status, "toss": toss, "innings": innings, "bat_team": bat_team, "runs": runs,
 		"wkts": wkts, "legal_balls": legal_balls, "striker": striker, "non_striker": non_striker,
 		"bowler": bowler, "last_over_bowler": last_over_bowler, "next_batter": next_batter,
 		"bowler_balls": bowler_balls, "free_hit": free_hit, "target": target,
@@ -282,8 +351,13 @@ func to_dict() -> Dictionary:
 	}
 
 
+## Returns null for a snapshot of an unsupported schema (no released saves exist
+## before v2, so there is no v1 migration; add one here when schema 3 ships).
 static func from_dict(d: Dictionary):
-	var e = load("res://engine/match/match_engine.gd").new(d.rules, d.model, d.teams[0], d.teams[1], d.seed)
+	if int(d.get("schema_version", 0)) != SCHEMA_VERSION:
+		return null
+	var e = load("res://engine/match/match_engine.gd").new(d.rules, d.model, d.teams[0], d.teams[1], d.seed, d.cond)
+	e.batter_state = d.batter_state.duplicate(true)
 	e.rng.from_dict(d.rng)
 	e.decisions = d.decisions.duplicate(true)
 	e.events = d.events.duplicate(true)
@@ -308,8 +382,8 @@ static func from_dict(d: Dictionary):
 
 
 ## Rebuilds a match from seed + decision log alone (debugging, replays, recovery).
-static func replay(rules_d: Dictionary, model_d: Dictionary, ta: Dictionary, tb: Dictionary, seed_v: int, log: Array):
-	var e = load("res://engine/match/match_engine.gd").new(rules_d, model_d, ta, tb, seed_v)
+static func replay(rules_d: Dictionary, model_d: Dictionary, ta: Dictionary, tb: Dictionary, seed_v: int, log: Array, cond_d: Dictionary = {}):
+	var e = load("res://engine/match/match_engine.gd").new(rules_d, model_d, ta, tb, seed_v, cond_d)
 	for d in log:
 		match d.t:
 			"toss":
@@ -320,6 +394,6 @@ static func replay(rules_d: Dictionary, model_d: Dictionary, ta: Dictionary, tb:
 				var r: Dictionary = e.set_bowler(d.id)
 				assert(r.is_empty(), "replay: bad bowler")
 			"ball":
-				var ev: Dictionary = e.play_ball(d.d, d.i, d.f)
+				var ev: Dictionary = e.play_ball(d.d, d.i, d.f, d.get("l", "stump"), d.get("m", "standard"))
 				assert(not ev.has("error"), "replay: bad ball")
 	return e

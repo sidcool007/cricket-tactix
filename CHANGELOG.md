@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased — M1: deterministic engine skeleton
+## Unreleased — M2: player model
+
+- Player schema v2 (`data/teams/nations_v2.json`): batting (technique, power, timing, placement, running, vs pace/spin/short/yorker), mental (temperament, pressure response, aggression, consistency), bowling (main, swing, seam, accuracy, control, variation, stamina), fielding, fitness, form. No v1 migration (pre-release).
+- Pitch/conditions presets (`data/models/conditions_v1.json`); bowler plan (line and mode); batter confidence, settling-in, bowler fatigue, pressure; repetition "read" penalty.
+- Resolution model v2 (`data/models/resolution_v2.json`); snapshot schema 2, older snapshots are refused, not guessed.
+- Tests: `tests/test_model.gd` checks each factor moves outcomes the right way, intents stay uncertain, matchups matter, no variation dominates, spamming a delivery is punished. Two deliberate breakages (repetition term removed, matchup blend zeroed) were caught.
+- Limitation: probabilities are provisional and uncalibrated. The baseline-policy batch sim gives about 8.9 runs/over and 168 per innings, higher than typical international T20; calibration is M4.
+
+## M1: deterministic engine skeleton
 - Added Godot 4.4.1 project, PCG32 RNG, versioned T20 rules and resolution model data.
 - Added authoritative match engine, delivery resolver, event log, replay, snapshots, atomic checkpoints, event-derived scorecard with consistency checks.
 - Added fictional sample squads for ten major nations (`tools/gen_sample_data.py`) and league structure placeholders.

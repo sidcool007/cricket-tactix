@@ -19,7 +19,7 @@ func pick_bowler(e) -> String:
 	var opts: Array = e.legal_bowlers()
 	var w: Array = []
 	for id in opts:
-		var s := float(e.player(id).bowling.skill)
+		var s := float(e.player(id).bowling.main)
 		if e.phase() == "death":
 			s = s * s / 40.0
 		w.append(int(s))
@@ -59,7 +59,9 @@ func pick_ball(e) -> Dictionary:
 		field = "death_overs"
 	elif e.player(e.bowler).bowling.style == "spin" and "spin_attack" in presets:
 		field = "spin_attack"
-	return {"d": delivery, "i": intent, "f": field}
+	var line: String = ["off", "stump", "leg"][rng.weighted_index([4, 5, 1])]
+	var mode: String = ["control", "standard", "attack", "variation"][rng.weighted_index([3, 5, 2, 1])]
+	return {"d": delivery, "i": intent, "f": field, "l": line, "m": mode}
 
 
 ## Plays a match to completion. Returns the engine.
@@ -78,5 +80,5 @@ func play_match(e) -> void:
 		assert(r.is_empty(), "policy chose illegal bowler")
 		while e.status == "in_play":
 			var b := pick_ball(e)
-			var ev: Dictionary = e.play_ball(b.d, b.i, b.f)
+			var ev: Dictionary = e.play_ball(b.d, b.i, b.f, b.l, b.m)
 			assert(not ev.has("error"), "policy chose illegal ball: " + str(ev))
