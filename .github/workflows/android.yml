@@ -26,6 +26,11 @@ jobs:
           unzip -q godot.zip && sudo mv "Godot_v${GODOT_VERSION}_linux.x86_64" /usr/local/bin/godot
           tpl="$HOME/.local/share/godot/export_templates/${GODOT_VERSION/-/.}"
           mkdir -p "$tpl" && unzip -q tpz.zip -d /tmp/tpl && mv /tmp/tpl/templates/* "$tpl/"
+      - name: Android SDK packages Godot 4.4 validates
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "build-tools;35.0.1" "platforms;android-35" "cmdline-tools;latest" "ndk;28.1.13356709"
       - name: Debug keystore and editor settings
         run: |
           keytool -genkeypair -v -keystore debug.keystore -storepass android -keypass android \
@@ -40,6 +45,7 @@ jobs:
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           EOT
+          cat "$HOME/.config/godot/editor_settings-4.4.tres"
       - name: Import and export
         run: |
           godot --headless --import || true
