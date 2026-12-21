@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — M6a: Android debug APK in CI
+
+- `export_presets.cfg` (arm64, no INTERNET permission), `.github/workflows/android.yml` (throwaway debug keystore, no secrets), ETC2/ASTC import enabled. APK builds in CI (about 90 s). Not tested on a device. Licence: proprietary; baseline in SSOT.md.
+
 ## Unreleased — M5c: broadcast field and HUD (per UI/UX spec)
 
 - Ground redrawn with stands, crowd, advertising ring, floodlights, mown stripes; player tokens with initials (fielders, WK, bowler, striker, non-striker).
