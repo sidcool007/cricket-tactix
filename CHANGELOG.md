@@ -20,3 +20,4 @@
 - Restyle applied to every screen: splash uses the diagonal-slab logo, gold tick on screen titles, numbered challenge cards. Removed the unused stadium-art class.
 - Balance: player-skill edge compressed (`skill` 0.3) after probes showed blowouts and a 100% strongest-team win rate. Innings SD 55 to 30, 100+ run margins 25% to 2%, close finishes 8% to 30%.
 - Dev tooling: `--drive=cup` plays a whole Tactix Cup through the UI; `tests/spread_probe.gd`, `tests/strength_probe.gd`, `tests/margin_probe.gd`.
+- Legibility floor: no text below 16 canvas px (about 9 dp on a typical phone).

@@ -2,10 +2,13 @@ class_name UI
 extends RefCounted
 ## Layout/builder helpers shared by every screen.
 
+const MIN_FONT := 16
+
 static func label(text: String, size: int = Tok.S_BODY, color: Color = Tok.TEXT, font: String = "body", align: int = HORIZONTAL_ALIGNMENT_LEFT) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", size)
+	# Legibility floor: the 720 px canvas maps to about 0.57 dp per px on a typical phone, so 16 px is about 9 dp.
+	l.add_theme_font_size_override("font_size", maxi(size, MIN_FONT))
 	l.add_theme_color_override("font_color", color)
 	l.add_theme_font_override("font", Tok.font(font))
 	l.horizontal_alignment = align
