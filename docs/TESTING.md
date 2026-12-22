@@ -35,7 +35,7 @@ Not run: a Legend-level T20 batting sweep (stopped to restart at smaller scale),
 ### 2026-12-22 (balance sweep and restyle)
 | Check | Result |
 |---|---|
-| Engine tests after the predictability rule | 11,598 checks, 0 failures (the count varies slightly with the random path of the generated matches; it was 11,643 before) |
+| Engine tests after the predictability rule, with new daily-streak and read-rule tests | 11,609 checks, 0 failures (the count varies slightly with the random path of the generated matches; it was 11,643 before) |
 | Batting sweep, full T20, 24 matches, Veteran and Legend | See CALIBRATION.md. Fixed intents lose clearly. Always-4 fell from 162 to 113 average runs |
 | Bowling sweep, full T20, 24 matches, Veteran | Varying deliveries beat any repeated one. Coach hint 54% against 50% for a random mix |
 | Calibration, 400 matches | 8.05 runs/over, 39.7% dots, chase 49.2% |

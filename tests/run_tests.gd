@@ -16,8 +16,36 @@ func _init() -> void:
 	test_free_hit_and_extras()
 	test_powerplay_field()
 	test_super_over_and_result()
+	test_daily_and_read_rule()
 	print("\n%d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
+
+func test_daily_and_read_rule() -> void:
+	print("Daily streak and predictability rule")
+	ok(Streak.live(10, 4, 10) == 4, "streak alive on same day")
+	ok(Streak.live(10, 4, 11) == 4, "streak alive next day")
+	ok(Streak.live(10, 4, 12) == 0, "streak lapses after a missed day")
+	ok(Streak.after_win(-1, 0, 100) == 1, "first win starts a streak")
+	ok(Streak.after_win(99, 3, 100) == 4, "consecutive day extends")
+	ok(Streak.after_win(100, 3, 100) == 3, "second win the same day does not extend")
+	ok(Streak.after_win(90, 7, 100) == 1, "gap resets to one")
+	# repeating an attacking intent raises the bowling side's skill bonus; ones and variety do not
+	var m := SimLib.make_match(5, 0, 1, 1, 20)
+	m.toss(true)
+	if m.s.phase == "toss":
+		m.elect("bat")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	m.set_bowler(AI.quick_bowler(m, rng))
+	if m.cur().field_stale:
+		m.set_field(AI.quick_field(m))
+	var dv: Dictionary = AI.quick_delivery(m, rng)
+	ok(float(m.ball_ctx(4, dv).read_pen) == 0.0, "no read bonus on a fresh innings")
+	for i in 3:
+		m.play_ball(4, AI.quick_delivery(m, rng))
+	ok(float(m.ball_ctx(4, dv).read_pen) > 0.0, "repeating intent 4 gives the bowlers a read")
+	ok(float(m.ball_ctx(1, dv).read_pen) == 0.0, "intent 1 is never read")
+	ok(float(m.ball_ctx(6, dv).read_pen) == 0.0, "switching intent clears the read")
 
 func run_match(seed_v: int, a: int, b: int, diff: int = 1, overs: int = 20, collect: Array = []) -> CricketMatch:
 	var m := SimLib.make_match(seed_v, a, b, diff, overs)

@@ -254,13 +254,13 @@ func daily_done() -> bool:
 ## Streak shown to the player; it lapses if yesterday was missed.
 func daily_streak() -> int:
 	var d: Dictionary = profile.daily
-	return int(d.streak) if int(d.done_day) >= today() - 1 else 0
+	return Streak.live(int(d.done_day), int(d.streak), today())
 
 func _record_daily(won: bool) -> void:
 	if not won or daily_done():
 		return
 	var d: Dictionary = profile.daily
-	d.streak = daily_streak() + 1
+	d.streak = Streak.after_win(int(d.done_day), int(d.streak), today())
 	d.best = maxi(int(d.best), int(d.streak))
 	d.wins = int(d.wins) + 1
 	d.done_day = today()
