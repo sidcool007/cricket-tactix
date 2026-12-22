@@ -1,5 +1,8 @@
 # Changelog
 
+## M5e — Commentary feed
+- Right panel now shows a rolling 3-ball commentary feed (newest ball larger; wickets red, boundaries gold) instead of a single overwritten line. UI only; engine untouched.
+
 ## Unreleased — M5d: home, settings, audio, tutorial
 
 - Hero home screen (PLAY, CONTINUE MATCH, Settings); match setup is its own screen.

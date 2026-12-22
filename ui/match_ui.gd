@@ -53,7 +53,8 @@ var bat_lbl: Label
 var bowl_lbl: Label
 var bowl_sub: Label
 var over_row: HBoxContainer
-var comm_lbl: Label
+var comm_box: VBoxContainer
+var _comm_log: Array = []
 var banner: Label
 var pressure_bar: ProgressBar
 var hint_lbl: Label
@@ -254,10 +255,11 @@ func _build_right() -> Control:
 	pressure_bar.add_theme_stylebox_override("fill", T.box(T.GOLD, 8))
 	v.add_child(pressure_bar)
 	v.add_child(HSeparator.new())
-	comm_lbl = T.label("", 15, T.TEXT)
-	comm_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	comm_lbl.custom_minimum_size.x = 210
-	v.add_child(comm_lbl)
+	v.add_child(T.label("COMMENTARY", 13, T.MUTED))
+	comm_box = VBoxContainer.new()
+	comm_box.add_theme_constant_override("separation", 4)
+	comm_box.custom_minimum_size.x = 210
+	v.add_child(comm_box)
 	return p
 
 
@@ -686,7 +688,21 @@ func _banner(ev: Dictionary) -> void:
 
 
 func _comment(ev: Dictionary) -> void:
-	comm_lbl.text = _comment_text(ev)
+	_comm_log.push_front({"t": _comment_text(ev), "w": ev.wicket != null, "b": ev.boundary != ""})
+	while _comm_log.size() > 3:
+		_comm_log.pop_back()
+	_clear(comm_box)
+	for i in _comm_log.size():
+		var it: Dictionary = _comm_log[i]
+		var col: Color = T.TEXT if i == 0 else T.MUTED
+		if i == 0 and it.w:
+			col = T.DANGER
+		elif i == 0 and it.b:
+			col = T.GOLD
+		var l := T.label(it.t, 15 if i == 0 else 13, col)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 210
+		comm_box.add_child(l)
 
 
 func _comment_text(ev: Dictionary) -> String:
