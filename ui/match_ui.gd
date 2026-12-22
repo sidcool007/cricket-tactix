@@ -4,6 +4,8 @@ extends Control
 ## Control dial: full (every ball) | stance (AI plays on with your stance until it needs you) | sim.
 
 const T = preload("res://ui/theme.gd")
+const S = preload("res://ui/settings.gd")
+const Sfx = preload("res://ui/sfx.gd")
 const FieldView = preload("res://ui/field_view.gd")
 const CaptainAI = preload("res://engine/ai/captain_ai.gd")
 const Auto = preload("res://engine/ai/auto_play.gd")
@@ -287,6 +289,8 @@ func _build_controls() -> Control:
 		hint_on = on
 		_update_hint())
 	h.add_child(tip_btn)
+	S.load_all()
+	tip_btn.button_pressed = S.coach_default
 	return h
 
 
@@ -617,10 +621,23 @@ func _choose_bowler() -> void:
 func _present(ev: Dictionary) -> void:
 	_banner(ev)
 	_comment(ev)
+	S.load_all()
 	if ev.wicket != null:
-		Input.vibrate_handheld(60)
+		Sfx.play("wicket")
+		if S.haptics:
+			Input.vibrate_handheld(60)
+	elif ev.boundary == "6":
+		Sfx.play("bat")
+		Sfx.play("six")
+		if S.haptics:
+			Input.vibrate_handheld(40)
 	elif ev.boundary != "":
-		Input.vibrate_handheld(25)
+		Sfx.play("bat")
+		Sfx.play("four")
+		if S.haptics:
+			Input.vibrate_handheld(25)
+	elif ev.extra == "" and int(ev.bat_runs) > 0:
+		Sfx.play("bat")
 	fv.play(ev, 1.15 if mode == "full" else 0.65)
 	await fv.finished
 	if _quit:
@@ -904,6 +921,8 @@ func _show_result() -> void:
 		T.style_button(b, T.PANEL_HI if spec[0] != "Rematch" else Color("1f8f6b"))
 		b.pressed.connect(spec[1])
 		hb.add_child(b)
+	if you_won:
+		Sfx.play("win")
 	banner.text = "YOU WON!" if you_won else ("TIED" if r.winner == -1 else "DEFEAT")
 	banner.add_theme_color_override("font_color", T.ACCENT if you_won else T.DANGER)
 	banner.modulate.a = 1.0

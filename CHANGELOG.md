@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — M5d: home, settings, audio, tutorial
+
+- Hero home screen (PLAY, CONTINUE MATCH, Settings); match setup is its own screen.
+- Settings: master volume, sound effects, vibration, coach hint default; persisted in `user://settings.cfg`.
+- Original procedurally synthesised SFX (click, bat, four, six, wicket, win); no third-party audio. Not heard on a device yet: levels are untested.
+- First-run How to play card.
+
 ## Unreleased — M6a: Android debug APK in CI
 
 - `export_presets.cfg` (arm64, no INTERNET permission), `.github/workflows/android.yml` (throwaway debug keystore, no secrets), ETC2/ASTC import enabled. APK builds in CI (about 90 s). Not tested on a device. Licence: proprietary; baseline in SSOT.md.
