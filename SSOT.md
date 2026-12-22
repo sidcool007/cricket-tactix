@@ -43,3 +43,12 @@ Build deterministic unit/invariant tests and batch simulations. Track scoring, d
 
 ## Explicitly deferred
 Online multiplayer, backend infrastructure, monetisation, exhaustive real-player databases, every league/competition, custom field editor, career mode, auctions, and additional formats are not first-slice requirements.
+
+## Decisions log
+| Date | Decision | Reason |
+|---|---|---|
+| 2026-12-22 | Stack: Godot 4.4 / GDScript, GL Compatibility renderer, pure-GDScript engine separate from UI. | The repository held only documents; Godot was the proposed baseline and suits a 2D offline Android game. |
+| 2026-12-22 | **Portrait phone orientation** (720x1280 base, `canvas_items`/`expand` stretch). | Owner confirmed the game is for portrait Android phones. The supplied mock-ups were landscape and were adapted. |
+| 2026-12-22 | Launch content is **fictional** (8 teams, procedural players, 6 venues). Real teams, players and leagues stay out until rights are cleared. | Rights and licensing rules above. |
+| 2026-12-22 | Added Tactix Cup (8-team league plus playoffs) and 8 Challenge scenarios on top of Quick Match. | Replay value beyond a single match; all modes use the same engine. |
+| 2026-12-22 | Four AI difficulty levels (Rookie, Pro, Veteran, Legend) change AI decision quality and execution only. Coach hints on Rookie and Pro only. | "No secret outcome rigging" rule. |

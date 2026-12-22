@@ -653,7 +653,8 @@ func _build_bowl_action() -> void:
 	_tip_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tip_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tip_lbl.custom_minimum_size = Vector2(120, 0)
-	_tip_lbl.clip_text = true
+	_tip_lbl.max_lines_visible = 2
+	_tip_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row3.add_child(_tip_lbl)
 	_bowl_btn = GButton.make("BOWL", "primary", 32)
 	_bowl_btn.custom_minimum_size = Vector2(230, 56)
