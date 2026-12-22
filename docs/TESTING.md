@@ -39,3 +39,10 @@ Not run: a Legend-level T20 batting sweep (stopped to restart at smaller scale),
 | Batting sweep, full T20, 24 matches, Veteran and Legend | See CALIBRATION.md. Fixed intents lose clearly. Always-4 fell from 162 to 113 average runs |
 | Bowling sweep, full T20, 24 matches, Veteran | Varying deliveries beat any repeated one. Coach hint 54% against 50% for a random mix |
 | Calibration, 400 matches | 8.05 runs/over, 39.7% dots, chase 49.2% |
+
+### 2026-12-22 (spread and strength pass)
+| Check | Result |
+|---|---|
+| Engine tests | 12,189 checks, 0 failures |
+| UI-driven Tactix Cup (`--drive=cup`) | Full cup completed through real buttons: 9 user matches, 2,145 presses, stage `done`, no script errors (run before the spread fix) |
+| Spread and strength probes | See CALIBRATION.md |

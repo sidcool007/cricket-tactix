@@ -7,7 +7,8 @@ Targets are broad T20 ranges, not a fit to a specific dataset. **No real match d
 
 | Knob | Value | Effect |
 |---|---|---|
-| `offset` | 21.0 | Global batter-versus-bowler balance |
+| `offset` | 43.0 | Global batter-versus-bowler balance (retuned together with `skill`) |
+| `skill` | 0.3 | Compresses the player-skill part of the edge so team and player gaps matter, but do not decide every match |
 | `b4`, `b6` | 0.80, 0.85 | Boundary conversion scalars |
 | `w` | 0.55 | Wicket scalar |
 | `fit` | 0.5 | Scales the delivery-versus-intent fit term. At 1.0 a single delivery policy (short ball, good length) beat the AI by far too much. |
@@ -33,6 +34,24 @@ Finding that prompted the rule: before it, fixed "always 4" scored 162 on averag
 After the rule (win% / avg runs). Veteran: always1 8 / 100.5, always2 8 / 107.9, always3 29 / 123.4, always4 12 / 112.7, always6 0 / 73.4, random mix 29 / 139.3, smart mix 38 / 150.0. Legend: always1 0 / 99.1, always2 4 / 105.7, always3 8 / 111.8, always4 4 / 100.2, always6 0 / 58.8, random mix 29 / 131.5, smart mix 38 / 147.4.
 Bowling at Veteran (conceded / user win%): random mix 128.0 / 50, good length 154.8 / 29, yorker 142.8 / 38, short 177.5 / 17, slower 152.1 / 33, AI policy 142.2 / 46, coach hint 114.5 / 54. Varying deliveries beats any single repeated one, and the coach is a modest help (about 11% fewer runs than a random mix), not a cheat code.
 Re-calibration, 400 matches: 8.05 runs/over, 39.7% dots, 17.6% boundaries, 6.09 wkts/inn, chase win 49.2%, 4 ties, phases 8.78 / 7.51 / 8.24. Sample size 24 per policy: differences under about 15 points are noise.
+
+## Spread and team-strength pass
+Problem found by driving a full Tactix Cup through the UI: several wins by 150+ runs. Measured with `tests/spread_probe.gd` (300 AI-vs-AI matches, mixed teams and pitches) the old model gave an innings-total SD of about 55 runs, 24 to 26% of matches decided by 100+ runs and only 7 to 9% close finishes, and `tests/strength_probe.gd` showed the strongest team beating the weakest in 100% of 300 matches. Real T20 is closer to SD 30 to 35 with blowouts of a few percent.
+Cause: the exponential skill edge amplified the gap between players and teams. Fix: a `skill` factor on the skill part of the edge (decision effects, repetition and read penalties, stay at full weight), with `offset` retuned.
+
+| Measure | Before | After (skill 0.3, offset 43) |
+|---|---|---|
+| Innings total SD | 55 | 30 |
+| Wins by 100+ runs | 24 to 26% | 2% |
+| Close finishes (within 10 runs or 6 balls) | 7 to 9% | 30% |
+| Strongest vs weakest team | 100% | 91% |
+| Tier 76 vs 70 (teams 0 and 3) | not measured | 78% |
+| Tier 71 vs 66 (teams 2 and 5) | not measured | 62% |
+| Runs/over, dots, wickets/inn (300 matches) | 8.05, 39.7%, 6.09 | 7.96, 39.8%, 6.0 |
+| Chase win rate | 49% | 55% (slightly chase-favoured, not yet addressed) |
+
+Exploit sweep after the change, full T20 at Veteran / Legend, 24 matches (win% / avg runs): always1 0 / 99 and 0 / 99, always2 8 / 119 and 4 / 117, always3 12 / 132 and 4 / 131, always4 21 / 129 and 0 / 124, always6 0 / 92 and 0 / 80, random mix 29 / 148 and 17 / 141, smart mix 38 / 161 and 25 / 156. Bowling at Veteran (conceded / win%): random mix 146 / 58, good length 174 / 42, yorker 160 / 46, short 190 / 17, slower 171 / 38, AI policy 156 / 58, coach hint 134 / 67. Smart play and varied bowling still win; no single repeated choice is competitive.
+Open risk: the 91% strongest-versus-weakest figure may still be high for a league where the best team should lose now and then. Team tiers could be compressed if the Tactix Cup feels predictable.
 
 ## Known issues
 - Death-over scoring (8.4 runs/over) is still below typical real T20 death overs; chase win 50% is plausible but unvalidated.

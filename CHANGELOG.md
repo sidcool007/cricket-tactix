@@ -18,3 +18,5 @@
 - Hit effects: tapering ribbon behind boundary shots and a brief hit-stop on contact for fours, sixes and wickets.
 - Engine: predictability rule so repeating one attacking intent no longer works. Balance sweep results in docs/CALIBRATION.md.
 - Restyle applied to every screen: splash uses the diagonal-slab logo, gold tick on screen titles, numbered challenge cards. Removed the unused stadium-art class.
+- Balance: player-skill edge compressed (`skill` 0.3) after probes showed blowouts and a 100% strongest-team win rate. Innings SD 55 to 30, 100+ run margins 25% to 2%, close finishes 8% to 30%.
+- Dev tooling: `--drive=cup` plays a whole Tactix Cup through the UI; `tests/spread_probe.gd`, `tests/strength_probe.gd`, `tests/margin_probe.gd`.

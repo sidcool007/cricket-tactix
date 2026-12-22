@@ -52,8 +52,26 @@ func _process(_dt: float) -> void:
 			if done_matches >= target_matches:
 				_finish()
 				return
-			Game.go("setup", {"mode": "quick"})
+			if mode == "cup":
+				Game.go("tournament")
+			else:
+				Game.go("setup", {"mode": "quick"})
+		"tournament":
+			var tb: Array = []
+			_visible_buttons(sc, tb)
+			var tstage: String = String(Game.profile.tournament.get("stage", ""))
+			if tstage == "done" or done_matches >= target_matches:
+				print("DRIVE CUP stage=", tstage, " user_matches=", done_matches)
+				_finish()
+				return
+			for want in ["START THE CUP", "PLAY MATCH"]:
+				for b in tb:
+					if _label(b) == want:
+						_press(b)
+						return
 		"setup":
+			if mode == "cup" and sc.has_method("setup") and sc.get("mode") == "tournament":
+				pass
 			var btns: Array = []
 			_visible_buttons(sc, btns)
 			for b in btns:
@@ -107,7 +125,7 @@ func _process(_dt: float) -> void:
 			done_matches += 1
 			print("DRIVE MATCH DONE  presses=", presses, "  result=", Game.cm.s.result.get("text", "?"), "  ms=", Time.get_ticks_msec() - t0)
 			Game.cm = null
-			Game.go("menu", {}, false)
+			Game.go("tournament" if mode == "cup" else "menu", {}, false)
 
 func _finish() -> void:
 	print("DRIVE OK presses=", presses, " matches=", done_matches, " seen=", seen)

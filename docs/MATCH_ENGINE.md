@@ -16,7 +16,7 @@ scorecard invariants still hold.
 2. **RNG**: seeded from `(match seed, innings, ball counter)`. Resuming from a save therefore reproduces the same future.
 3. **Bowler execution** (spread) → wide / no-ball roll (line and difficulty affect spread).
 4. **Sector** sampling from the intent's base shot map, line, and field.
-5. **Outcome weights** from the intent table, modified by skill edge `(bat_eff − bow_eff − offset)/50 + delivery fit×fit`, pressure, field strength, pitch and phase.
+5. **Outcome weights** from the intent table, modified by skill edge `(bat_eff − bow_eff − offset)/50 × skill + delivery fit×fit + (rep_pen − read_pen)/50`, pressure, field strength, pitch and phase.
 6. **Resolution**: dot / 1 / 2 / 3 / 4 / 6 / wicket, plus byes, leg-byes and overthrows. Wicket kind and fielder are sampled from sector, delivery and field (bowled, caught, LBW, run-out, stumped, hit-wicket).
 7. **Apply** (`_apply`): updates cards, strike rotation (odd runs, end of over), fall of wickets, free hit, milestones, innings end, result.
 8. **Event** dictionary returned: innings, over/ball label, bowler, batter, intent, delivery, quality, extra, runs, boundary, wicket details, sector/angle/distance, flags, running score, commentary text.

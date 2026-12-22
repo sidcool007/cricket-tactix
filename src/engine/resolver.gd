@@ -111,8 +111,6 @@ static func bow_eff(c: Dictionary) -> float:
 		if c.venue.get("dew", false) and c.inn_no == 1:
 			s -= 4.0
 	s -= c.bowl_fat
-	s -= c.rep_pen
-	s += float(c.get("read_pen", 0.0))
 	s += c.bowl_morale
 	match c.tactic:
 		"control": s += 1.5
@@ -151,7 +149,7 @@ static func sector_weights(c: Dictionary) -> Array:
 	return w
 
 # Calibration knobs (see docs/CALIBRATION.md). offset recentres skill edge so equal teams are neutral.
-static var CAL := {"offset": 21.0, "b4": 0.80, "b6": 0.85, "w": 0.55, "fit": 0.5, "death": 8.0}
+static var CAL := {"offset": 43, "skill": 0.3, "b4": 0.80, "b6": 0.85, "w": 0.55, "fit": 0.5, "death": 8.0}
 static var _neutral_cache: Dictionary = {}
 
 static func _fm(cv: Array, fq: float, intent: int) -> Array:
@@ -178,7 +176,10 @@ static func _neutral(intent: int) -> Array:
 static func dist(c: Dictionary, sector: int, eq: float = 0.0) -> Dictionary:
 	var b: Dictionary = BASE[c.intent]
 	var d: Dictionary = DEL[c.dtype]
-	var edge: float = (bat_eff(c) - bow_eff(c) - CAL.offset) / 50.0 + float(FIT[c.intent][c.dtype]) * CAL.fit - eq * 1.2
+	var edge: float = (bat_eff(c) - bow_eff(c) - CAL.offset) / 50.0 * CAL.skill + float(FIT[c.intent][c.dtype]) * CAL.fit - eq * 1.2
+	# Decision-driven effects are applied outside the skill compression so tactics keep their full weight:
+	# a bowler repeating a delivery (rep_pen) helps the batter, a batter repeating an intent (read_pen) helps the bowler.
+	edge += (c.rep_pen - float(c.get("read_pen", 0.0))) / 50.0
 	match c.line:
 		"off": if c.intent >= 4: edge -= .05
 		"leg": edge += .06
