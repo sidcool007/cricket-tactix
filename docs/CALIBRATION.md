@@ -20,9 +20,12 @@ runs/over 8.10 · dots 39.6% · boundaries 17.7% of balls · 13.2 fours + 5.5 si
 Per intent (batting ball outcomes): 1 → 0.80 runs/ball, 2.4% wicket; 2 → 1.04, 4.4%; 3 → 1.36, 5.7%; 4 → 1.62, 6.1%; 6 → 1.87, 11.1%.
 Higher intents pay more and cost more wickets, as intended.
 
-## Exploit check (fixed bowling policies, T10, Pro, 40 matches, before `death` knob)
-Concede spread across policies is now about 71 to 92 runs, down from about 102 to 188 at `fit` = 1.0. The coach-hint oracle still concedes least; hints exist only on Rookie and Pro.
-Batch results at the final settings are in the TESTING.md results log.
+## Exploit check (final settings, T10, Pro, 30 matches per policy)
+Batting, fixed intent every ball (win% / avg runs): always1 0 / 48.7, always2 3 / 60.7, always3 33 / 78.6, always4 37 / 86.6, always6 33 / 77.7 (6.9 wkts), random 23 / 75.0, smart 47 / 96.2. No fixed intent beats the smart policy; spamming 1s or 2s loses almost every match.
+
+Bowling, fixed delivery every ball (runs conceded / user win%): random 74.5 / 70, good length 82.1 / 50, yorker 76.5 / 53, short 88.6 / 43, slower 82.4 / 50, AI quick policy 75.6 / 63, coach hint 66.8 / 83. No single repeated delivery is dominant. The coach hint concedes about 10% fewer runs than random. Its win rate is only weakly above the others and sits within noise at this sample size. After the first run showed the hint at 65.0 / 87, it was changed to a seeded pick among the top three options (40/35/25%), not the single best.
+
+Caveat: "random" bowling winning 70% shows the harness favours the user side generally (the scripted batter policy is stronger than the AI batter's reads), so compare policies against each other, not against 50%.
 
 ## Known issues
 - Death-over scoring (8.4 runs/over) is still below typical real T20 death overs; chase win 50% is plausible but unvalidated.
