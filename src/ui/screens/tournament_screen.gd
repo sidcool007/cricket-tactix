@@ -15,8 +15,11 @@ func setup(_a: Dictionary) -> void:
 func _new_cup() -> void:
 	var body: VBoxContainer = f.body
 	var sel := {"team": int(Game.profile.settings.team), "diff": int(Game.profile.settings.diff)}
-	body.add_child(UI.label("Eight teams, one trophy. Win your league rounds, make the top four, then win the semi-final and the final.", 22, Tok.TEXT, "body"))
-	var row := UI.hbox([], 18)
+	var intro := UI.label("Eight teams, one trophy. Win your league rounds, make the top four, then win the semi-final and the final.", 20, Tok.TEXT, "body")
+	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	intro.custom_minimum_size = Vector2(300, 0)
+	body.add_child(intro)
+	var row := UI.vbox([], 12)
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(row)
 	var left := UI.vbox([UI.label("CHOOSE YOUR TEAM", 17, Tok.GOLD, "bold")], 6)
@@ -30,8 +33,8 @@ func _new_cup() -> void:
 	var tbtns: Array = []
 	for i in 8:
 		var tm: Dictionary = Game.world[i]
-		var b := GButton.make(String(tm.name).to_upper(), "tab", 20)
-		b.custom_minimum_size = Vector2(0, 60)
+		var b := GButton.make(String(tm.name).to_upper(), "tab", 17)
+		b.custom_minimum_size = Vector2(0, 64)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.selected = i == sel.team
 		var ii: int = i
@@ -47,7 +50,7 @@ func _new_cup() -> void:
 	for lv in Difficulty.LEVELS:
 		var tl := Tile.make(String(lv.name).to_upper(), lv.desc, [Tok.SUCCESS, Tok.BLUE, Tok.WARN, Tok.DANGER][lv.id])
 		tl.title_size = 30
-		tl.custom_minimum_size = Vector2(0, 76)
+		tl.custom_minimum_size = Vector2(0, 84)
 		tl.selected = lv.id == sel.diff
 		var di: int = lv.id
 		tl.pressed.connect(func():
@@ -56,7 +59,7 @@ func _new_cup() -> void:
 		right.add_child(tl)
 		dbtns.append([lv.id, tl])
 	var go := GButton.make("START THE CUP", "primary", 32)
-	go.custom_minimum_size = Vector2(0, 70)
+	go.custom_minimum_size = Vector2(0, 76)
 	go.pressed.connect(func():
 		var rng := RandomNumberGenerator.new()
 		rng.randomize()
@@ -76,15 +79,17 @@ func _hub() -> void:
 	elif stage == "final": stage_txt = "THE FINAL"
 	elif stage == "done": stage_txt = "TOURNAMENT COMPLETE"
 	f.head.add_child(UI.label(stage_txt, 24, Tok.GOLD, "display"))
-	var row := UI.hbox([], 14)
-	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_child(row)
+	var row := UI.vbox([], 12)
+	var hsc := UI.scroll(row)
+	body.add_child(hsc)
+	var rv := UI.vbox([], 12)
+	row.add_child(rv)
+	rv.add_child(_next_card())
 	# standings
 	var tv := UI.vbox([], 2)
 	var tw := UI.vbox([UI.label("STANDINGS", 15, Tok.GOLD, "bold"), UI.panel(tv, Color(Tok.SURFACE, 0.95), 10)], 6)
-	tw.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(tw)
-	var W := [30, 0, 36, 36, 36, 46, 70]
+	var W := [30, 0, 34, 34, 34, 44, 64]
 	tv.add_child(_trow(["#", "TEAM", "P", "W", "L", "PTS", "NRR"], W, Tok.TEXT_2, false))
 	var tb := Tournament.table(t)
 	for k in tb.size():
@@ -101,12 +106,7 @@ func _hub() -> void:
 			d.color = Tok.GOLD_DARK
 			tv.add_child(d)
 	tv.add_child(UI.label("Top four reach the semi-finals.", 14, Tok.TEXT_2, "body"))
-	# right column
-	var rv := UI.vbox([], 10)
-	rv.custom_minimum_size = Vector2(430, 0)
-	row.add_child(rv)
-	rv.add_child(_next_card())
-	rv.add_child(_leaders())
+	row.add_child(_leaders())
 	var foot := UI.hbox([UI.spacer()], 10)
 	var ab := GButton.make("ABANDON CUP", "ghost", 18)
 	ab.custom_minimum_size = Vector2(190, 44)
@@ -115,7 +115,7 @@ func _hub() -> void:
 		Game.save_profile()
 		Game.go("tournament", {}, false))
 	foot.add_child(ab)
-	rv.add_child(foot)
+	row.add_child(foot)
 
 func _trow(cells: Array, W: Array, col: Color, bold: bool) -> HBoxContainer:
 	var h := HBoxContainer.new()

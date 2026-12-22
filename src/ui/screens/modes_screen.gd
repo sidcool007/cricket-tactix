@@ -2,7 +2,7 @@ extends Control
 
 func setup(_a: Dictionary) -> void:
 	var f := Frame.build(self, "Choose Mode", true, 6)
-	var row := UI.hbox([], 16)
+	var row := UI.vbox([], 14)
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	f.body.add_child(row)
 	var t: Dictionary = Game.profile.tournament
@@ -24,29 +24,34 @@ func setup(_a: Dictionary) -> void:
 		b.add_theme_stylebox_override("normal", Tok.box(Color(Tok.SURFACE, 0.95), 16, Tok.DIVIDER, 2, 8, 16))
 		b.add_theme_stylebox_override("hover", Tok.box(Color("22313D"), 16, acc, 3, 10, 16))
 		b.add_theme_stylebox_override("pressed", Tok.box(Color("1B2831"), 16, acc, 3, 0, 16))
-		var v := UI.vbox([], 10)
-		v.set_anchors_preset(Control.PRESET_FULL_RECT)
-		v.offset_left = 20
-		v.offset_right = -20
-		v.offset_top = 20
+		var h := UI.hbox([], 14)
+		h.set_anchors_preset(Control.PRESET_FULL_RECT)
+		h.offset_left = 16
+		h.offset_right = -16
+		h.offset_top = 14
+		h.offset_bottom = -14
+		var art := ModeArt.new()
+		art.kind = String(c[5])
+		art.accent = acc
+		art.custom_minimum_size = Vector2(190, 0)
+		h.add_child(art)
+		var v := UI.vbox([], 6)
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var bar := ColorRect.new()
 		bar.color = acc
 		bar.custom_minimum_size = Vector2(60, 6)
 		bar.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		v.add_child(bar)
-		v.add_child(UI.label(c[0], 44, Tok.TEXT, "display"))
-		var d := UI.label(c[1], 21, Tok.TEXT_2, "body")
+		v.add_child(UI.label(c[0], 38, Tok.TEXT, "display"))
+		var d := UI.label(c[1], 19, Tok.TEXT_2, "body")
 		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		d.custom_minimum_size = Vector2(200, 0)
 		v.add_child(d)
-		var art := ModeArt.new()
-		art.kind = String(c[5])
-		art.accent = acc
-		art.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		art.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		v.add_child(art)
-		v.add_child(UI.label(String(c[2]).to_upper(), 24, acc, "display"))
-		_ignore(v)
-		b.add_child(v)
+		v.add_child(UI.spacer())
+		v.add_child(UI.label(String(c[2]).to_upper(), 22, acc, "display"))
+		h.add_child(v)
+		_ignore(h)
+		b.add_child(h)
 		var cb: Callable = c[4]
 		b.pressed.connect(func():
 			Sfx.play("click")

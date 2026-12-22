@@ -33,6 +33,13 @@ func _ready() -> void:
 		_dev_shot(dev)
 	else:
 		show_screen("splash")
+		if dev.has("drive"):
+			Game.set_setting("anim", 0)
+			Engine.time_scale = float(dev.get("scale", "4"))
+			var bot := DriveBot.new()
+			bot.main = self
+			bot.target_matches = int(dev.get("matches", "1"))
+			add_child(bot)
 
 func _dev_args() -> Dictionary:
 	## Developer-only screenshot hook: godot -- --shot=menu --out=/path.png --wait=1.0 --args='{"k":1}'
@@ -48,6 +55,8 @@ func _dev_shot(dev: Dictionary) -> void:
 	var args: Dictionary = JSON.parse_string(dev.get("args", "{}"))
 	if dev.has("devsetup"):
 		DevSetup.run(dev.devsetup, args)
+		if not DevSetup.summary.is_empty():
+			args = DevSetup.summary
 	Game.go(dev.shot, args, false)
 	await get_tree().create_timer(float(dev.get("wait", "1.0"))).timeout
 	if dev.has("after"):

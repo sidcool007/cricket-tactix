@@ -25,9 +25,12 @@ var step_btns: Array = []
 var next_btn: GButton
 var back_btn: GButton
 var msg: Label
+var squad_tab := 0
 
 func setup(a: Dictionary) -> void:
 	mode = String(a.get("mode", "quick"))
+	step = int(a.get("step", 0))
+	squad_tab = int(a.get("tab", 0))
 	var st: Dictionary = Game.profile.settings
 	overs = int(st.overs)
 	diff = int(st.diff)
@@ -48,25 +51,33 @@ func setup(a: Dictionary) -> void:
 	content = f2.body
 	title_lbl = f2.head.get_child(1)
 	if mode != "tournament":
+		var steps := UI.hbox([], 8)
 		for i in 3:
-			var b := GButton.make("%d  %s" % [i + 1, ["MATCH", "TEAMS", "SQUAD"][i]], "tab", 22)
-			b.custom_minimum_size = Vector2(150, 50)
+			var b := GButton.make("%d  %s" % [i + 1, ["MATCH", "TEAMS", "SQUAD"][i]], "tab", 21)
+			b.custom_minimum_size = Vector2(0, 50)
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			var ii: int = i
 			b.pressed.connect(func(): _go_step(ii))
-			f2.head.add_child(b)
+			steps.add_child(b)
 			step_btns.append(b)
-	var foot := UI.hbox([], 10)
-	msg = UI.label("", 20, Tok.WARN, "bold")
-	msg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		f2.root.add_child(steps)
+		f2.root.move_child(steps, 1)
+	var foot := UI.vbox([], 6)
+	msg = UI.label("", 19, Tok.WARN, "bold", HORIZONTAL_ALIGNMENT_CENTER)
+	msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	msg.custom_minimum_size = Vector2(300, 0)
 	foot.add_child(msg)
+	var fb := UI.hbox([], 10)
+	foot.add_child(fb)
 	back_btn = GButton.make("PREVIOUS", "secondary", 24)
-	back_btn.custom_minimum_size = Vector2(170, 62)
+	back_btn.custom_minimum_size = Vector2(200, 66)
 	back_btn.pressed.connect(func(): _go_step(step - 1))
-	foot.add_child(back_btn)
+	fb.add_child(back_btn)
 	next_btn = GButton.make("NEXT", "primary", 28)
-	next_btn.custom_minimum_size = Vector2(260, 62)
+	next_btn.custom_minimum_size = Vector2(0, 66)
+	next_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	next_btn.pressed.connect(_next)
-	foot.add_child(next_btn)
+	fb.add_child(next_btn)
 	f2.root.add_child(foot)
 	_reset_xi()
 	_render()
@@ -129,43 +140,42 @@ func _render() -> void:
 
 # ------------------------------------------------------------------------------ step 1
 func _step_match() -> void:
-	var row := UI.hbox([], 18)
-	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	content.add_child(row)
-	var left := UI.vbox([UI.label("FORMAT", 17, Tok.GOLD, "bold")], 8)
-	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(left)
+	content.add_child(UI.label("FORMAT", 16, Tok.GOLD, "bold"))
+	var fr := UI.hbox([], 8)
+	content.add_child(fr)
 	for f in FORMATS:
-		var t := Tile.make(f.name, f.sub, Tok.GOLD)
-		t.title_size = 40
-		t.custom_minimum_size = Vector2(0, 92)
-		t.disabled = not f.on
 		if not f.on:
-			t.badge = "COMING LATER"
-		t.selected = f.on and f.overs == overs
+			continue
+		var t := Tile.make(f.name, String(f.sub).split(" · ")[0], Tok.GOLD)
+		t.title_size = 40
+		t.custom_minimum_size = Vector2(0, 96)
+		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		t.selected = f.overs == overs
 		var ov: int = f.overs
 		t.pressed.connect(func():
 			overs = ov
 			_save_prefs()
 			_render())
-		left.add_child(t)
-	var right := UI.vbox([UI.label("DIFFICULTY", 17, Tok.GOLD, "bold")], 8)
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(right)
+		fr.add_child(t)
+	var later := UI.label("ODI and Test arrive in a later update.", 15, Tok.TEXT_2, "body")
+	content.add_child(later)
+	content.add_child(UI.spacer(false, 4))
+	content.add_child(UI.label("DIFFICULTY", 16, Tok.GOLD, "bold"))
 	for lv in Difficulty.LEVELS:
 		var t2 := Tile.make(String(lv.name).to_upper(), lv.desc, [Tok.SUCCESS, Tok.BLUE, Tok.WARN, Tok.DANGER][lv.id])
-		t2.title_size = 36
-		t2.custom_minimum_size = Vector2(0, 92)
+		t2.title_size = 34
+		t2.custom_minimum_size = Vector2(0, 104)
 		t2.selected = lv.id == diff
 		var di: int = lv.id
 		t2.pressed.connect(func():
 			diff = di
 			_save_prefs()
 			_render())
-		right.add_child(t2)
-	var note := UI.label("Difficulty changes how well the AI captains and executes. It never rigs a ball.", 17, Tok.TEXT_2, "body")
+		content.add_child(t2)
+	var note := UI.label("Difficulty changes how well the AI captains and executes. It never rigs a ball.", 16, Tok.TEXT_2, "body")
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	right.add_child(note)
+	note.custom_minimum_size = Vector2(300, 0)
+	content.add_child(note)
 
 # ------------------------------------------------------------------------------ step 2
 func _team_btn(i: int, selected: bool, cb: Callable, disabled: bool = false) -> Button:
@@ -181,17 +191,25 @@ func _team_btn(i: int, selected: bool, cb: Callable, disabled: bool = false) -> 
 	b.add_theme_stylebox_override("hover", s if selected else Tok.box(Color("2B3D4B"), 10, Tok.GOLD_DARK, 2, 3, 6))
 	b.add_theme_stylebox_override("pressed", s)
 	b.add_theme_stylebox_override("disabled", Tok.box(Color("151E26"), 10, Color("232E37"), 1, 0, 6))
-	var h := UI.hbox([Crest.make(t, 40), UI.vbox([UI.label(String(t.name).to_upper(), 21, Tok.TEXT if not disabled else Tok.TEXT_2, "display"),
-		UI.label("Rating %d  ·  %s" % [int(t.tier), t.bio.split(".")[0]], 14, Tok.TEXT_2, "body")], -3)], 10)
+	var tv := UI.vbox([_clip(UI.label(String(t.name).to_upper(), 20, Tok.TEXT if not disabled else Tok.TEXT_2, "display")),
+		_clip(UI.label("Rating %d  ·  %s" % [int(t.tier), t.bio.split(".")[0]], 13, Tok.TEXT_2, "body"))], -3)
+	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var h := UI.hbox([Crest.make(t, 40), tv], 8)
 	h.set_anchors_preset(Control.PRESET_FULL_RECT)
 	h.offset_left = 8
 	h.offset_top = 4
+	h.offset_right = -6
 	_ignore(h)
 	b.add_child(h)
 	b.pressed.connect(func():
 		Sfx.play("click")
 		cb.call())
 	return b
+
+func _clip(l: Label) -> Label:
+	l.clip_text = true
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return l
 
 func _ignore(n: Node) -> void:
 	if n is Control:
@@ -200,7 +218,7 @@ func _ignore(n: Node) -> void:
 		_ignore(c)
 
 func _step_teams() -> void:
-	var cols := UI.hbox([], 16)
+	var cols := UI.vbox([], 8)
 	content.add_child(cols)
 	for side in 2:
 		var v := UI.vbox([UI.label("YOUR TEAM" if side == 0 else "OPPONENT", 17, Tok.GOLD, "bold")], 6)
@@ -224,14 +242,17 @@ func _step_teams() -> void:
 		v.add_child(grid)
 		cols.add_child(v)
 	# venue
-	content.add_child(UI.label("VENUE & CONDITIONS", 17, Tok.GOLD, "bold"))
-	var vr := UI.hbox([], 6)
+	content.add_child(UI.label("VENUE & CONDITIONS", 16, Tok.GOLD, "bold"))
+	var vr := GridContainer.new()
+	vr.columns = 3
+	vr.add_theme_constant_override("h_separation", 6)
+	vr.add_theme_constant_override("v_separation", 6)
 	var names: Array = ["RANDOM"]
 	for v2 in Content.VENUES:
 		names.append(String(v2.name).to_upper())
 	for k in names.size():
-		var b := GButton.make(names[k], "tab", 16)
-		b.custom_minimum_size = Vector2(0, 44)
+		var b := GButton.make(names[k], "tab", 15)
+		b.custom_minimum_size = Vector2(0, 46)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.selected = (k - 1) == venue_i
 		var kk: int = k - 1
@@ -246,7 +267,8 @@ func _step_teams() -> void:
 		var vd: Dictionary = Content.VENUES[venue_i]
 		var pit: Dictionary = Content.PITCHES[vd.pitch]
 		txt = "%s, %s  ·  %s: %s  ·  Par score about %d  ·  %s" % [vd.name, vd.city, pit.name, pit.desc, int(pit.par), "Night match under lights, dew likely" if vd.night else "Day match"]
-	var l := UI.label(txt, 19, Tok.TEXT, "body")
+	var l := UI.label(txt, 17, Tok.TEXT, "body")
+	l.custom_minimum_size = Vector2(300, 0)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.add_child(UI.panel(l, Color(Tok.SURFACE, 0.94), 12))
 
@@ -254,11 +276,28 @@ func _step_teams() -> void:
 func _step_squad() -> void:
 	var team: Dictionary = Game.world[mine]
 	var oppt: Dictionary = Game.world[opp]
-	var sub := UI.hbox([Crest.make(team, 34), UI.label(String(team.name).to_upper(), 26, Tok.TEXT, "display"), UI.label("v", 22, Tok.TEXT_2, "bold"),
-		Crest.make(oppt, 34), UI.label(String(oppt.name).to_upper(), 26, Tok.TEXT_2, "display"), UI.spacer(),
-		UI.label("%d / 11 selected" % chosen.size(), 22, Tok.GOLD if chosen.size() == 11 else Tok.WARN, "bold")], 10)
+	var tn := UI.label(String(team.name).to_upper(), 22, Tok.TEXT, "display")
+	tn.clip_text = true
+	tn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var on_ := UI.label(String(oppt.name).to_upper(), 22, Tok.TEXT_2, "display")
+	on_.clip_text = true
+	on_.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var sub := UI.hbox([Crest.make(team, 32), tn, UI.label("v", 20, Tok.TEXT_2, "bold"), Crest.make(oppt, 32), on_], 8)
 	content.add_child(sub)
-	var row := UI.hbox([], 14)
+	var tabs := UI.hbox([], 8)
+	content.add_child(tabs)
+	var tb := [["PICK SQUAD  %d / 11" % chosen.size(), 0], ["ORDER & ROLES", 1]]
+	for tt in tb:
+		var tbtn := GButton.make(tt[0], "tab", 20)
+		tbtn.custom_minimum_size = Vector2(0, 52)
+		tbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tbtn.selected = tt[1] == squad_tab
+		var tv: int = tt[1]
+		tbtn.pressed.connect(func():
+			squad_tab = tv
+			_render())
+		tabs.add_child(tbtn)
+	var row := UI.vbox([], 8)
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	content.add_child(row)
 	# left: squad
@@ -267,20 +306,21 @@ func _step_squad() -> void:
 	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var sqw := UI.vbox([UI.label("SQUAD  (tap to pick or drop)", 15, Tok.GOLD, "bold"), sc], 4)
 	sqw.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(sqw)
+	sqw.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	if squad_tab == 0:
+		row.add_child(sqw)
 	for i in team.squad.size():
 		var p: Dictionary = team.squad[i]
 		var on: bool = chosen.has(i)
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(0, 50)
+		b.custom_minimum_size = Vector2(0, 56)
 		var sbn := Tok.box(Color("2D4252") if on else Tok.ELEVATED, 8, Tok.GOLD if on else Tok.DIVIDER, 2 if on else 1, 0, 4)
 		for st in ["normal", "hover", "pressed", "focus"]:
 			b.add_theme_stylebox_override(st, sbn)
 		var rc: Color = {"BAT": Tok.BLUE, "BOWL": Tok.DANGER, "AR": Tok.GREEN_LIGHT, "WK": Tok.WARN}[p.role]
 		var h := UI.hbox([Frame.chip(String(p.role), rc), UI.label(Pl.short_name(p), 21, Tok.TEXT, "bold"),
-			UI.spacer(), UI.label(String(Pl.KIND_LABEL.get(String(p.kind), "")) if Pl.can_bowl(p) else "", 15, Tok.TEXT_2, "body"),
-			UI.label("BAT %d" % Pl.bat_ovr(p), 17, Tok.TEXT, "bold"), UI.label("BWL %d" % Pl.bowl_ovr(p) if Pl.can_bowl(p) else "BWL -", 17, Tok.TEXT_2, "bold")], 10)
+			UI.spacer(), UI.label("B%d" % Pl.bat_ovr(p), 18, Tok.TEXT, "bold"), UI.label("W%d" % Pl.bowl_ovr(p) if Pl.can_bowl(p) else "W-", 18, Tok.TEXT_2, "bold")], 10)
 		h.set_anchors_preset(Control.PRESET_FULL_RECT)
 		h.offset_left = 8
 		h.offset_right = -52
@@ -289,7 +329,7 @@ func _step_squad() -> void:
 		var ii: int = i
 		b.pressed.connect(func(): _toggle(ii))
 		var info := GButton.make("i", "ghost", 18)
-		info.custom_minimum_size = Vector2(42, 50)
+		info.custom_minimum_size = Vector2(48, 56)
 		info.pressed.connect(func(): PlayerCard.open(self, team.squad[ii], team))
 		var rowh := UI.hbox([b, info], 4)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -298,17 +338,18 @@ func _step_squad() -> void:
 	var xv := UI.vbox([], 4)
 	var xs := UI.scroll(xv)
 	var xw := UI.vbox([UI.hbox([UI.label("YOUR XI · BATTING ORDER", 15, Tok.GOLD, "bold"), UI.spacer()], 4), xs], 4)
-	xw.custom_minimum_size = Vector2(480, 0)
-	row.add_child(xw)
+	xw.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	if squad_tab == 1:
+		row.add_child(xw)
 	for k in chosen.size():
 		var i: int = chosen[k]
 		var p: Dictionary = team.squad[i]
 		var line := UI.hbox([], 4)
-		var nm := UI.label("%d  %s" % [k + 1, Pl.short_name(p)], 20, Tok.TEXT, "bold")
+		var nm := UI.label("%d  %s" % [k + 1, Pl.short_name(p)], 21, Tok.TEXT, "bold")
 		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		line.add_child(nm)
 		var cb := GButton.make("C", "tab", 17)
-		cb.custom_minimum_size = Vector2(40, 40)
+		cb.custom_minimum_size = Vector2(52, 48)
 		cb.selected = k == cap_pos
 		var kk: int = k
 		cb.pressed.connect(func():
@@ -316,7 +357,7 @@ func _step_squad() -> void:
 			_render())
 		line.add_child(cb)
 		var kb := GButton.make("WK", "tab", 17)
-		kb.custom_minimum_size = Vector2(50, 40)
+		kb.custom_minimum_size = Vector2(62, 48)
 		kb.selected = i == keeper_sq
 		var sqi: int = i
 		kb.pressed.connect(func():
@@ -324,12 +365,12 @@ func _step_squad() -> void:
 			_render())
 		line.add_child(kb)
 		var up := GButton.make("UP", "ghost", 15)
-		up.custom_minimum_size = Vector2(44, 40)
+		up.custom_minimum_size = Vector2(60, 48)
 		up.disabled = k == 0
 		up.pressed.connect(func(): _move(kk, -1))
 		line.add_child(up)
 		var dn := GButton.make("DN", "ghost", 15)
-		dn.custom_minimum_size = Vector2(44, 40)
+		dn.custom_minimum_size = Vector2(60, 48)
 		dn.disabled = k == chosen.size() - 1
 		dn.pressed.connect(func(): _move(kk, 1))
 		line.add_child(dn)

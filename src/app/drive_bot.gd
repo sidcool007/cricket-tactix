@@ -1,0 +1,109 @@
+class_name DriveBot
+extends Node
+## Developer-only UI driver: presses real buttons the way a player would, to prove a full match can be played through the UI.
+## Enabled with `--drive=<mode>`; has no effect in normal builds.
+
+var main: Control
+var mode := "quick"
+var presses := 0
+var log_lines: Array = []
+var t0 := 0
+var rng := RandomNumberGenerator.new()
+var target_matches := 1
+var done_matches := 0
+var seen := {}
+
+func _ready() -> void:
+	rng.seed = 7
+	t0 = Time.get_ticks_msec()
+
+func _visible_buttons(n: Node, out: Array) -> void:
+	if n is BaseButton and n.is_visible_in_tree() and not n.disabled:
+		out.append(n)
+	for c in n.get_children():
+		_visible_buttons(c, out)
+
+func _label(b: Node) -> String:
+	if b is Tile:
+		return String(b.title)
+	return String(b.text)
+
+func _press(b: BaseButton) -> void:
+	presses += 1
+	seen[_label(b)] = seen.get(_label(b), 0) + 1
+	b.pressed.emit()
+
+func _process(_dt: float) -> void:
+	if main == null or main.screen == null:
+		return
+	if Time.get_ticks_msec() - t0 > 240000:
+		print("DRIVE TIMEOUT presses=", presses, " screen=", main.current_name)
+		get_tree().quit(2)
+		return
+	var sc: Control = main.screen
+	var name: String = main.current_name
+	match name:
+		"splash":
+			return
+		"menu":
+			if done_matches >= target_matches:
+				_finish()
+				return
+			Game.go("setup", {"mode": "quick"})
+		"setup":
+			var btns: Array = []
+			_visible_buttons(sc, btns)
+			for b in btns:
+				if _label(b) in ["START MATCH", "PLAY MATCH"] and sc.step == 2:
+					_press(b)
+					return
+			for b in btns:
+				if _label(b) == "NEXT":
+					_press(b)
+					return
+		"match":
+			var btns: Array = []
+			var top: Node = sc.overlay if (sc.overlay != null and is_instance_valid(sc.overlay)) else sc
+			_visible_buttons(top, btns)
+			if btns.is_empty():
+				return
+			var pri := ["HEADS", "BAT FIRST", "PLAY BALL", "START OVER", "START INNINGS 2", "START SUPER OVER", "BOWL"]
+			for p in pri:
+				for b in btns:
+					if _label(b) == p:
+						_press(b)
+						return
+			if sc.overlay != null and is_instance_valid(sc.overlay):
+				# unknown overlay: try to close or continue
+				for b in btns:
+					if _label(b).begins_with("START") or _label(b) in ["RESUME", "CLOSE"]:
+						_press(b)
+						return
+				return
+			if sc.busy:
+				return
+			# batting intents
+			var intents: Array = []
+			for b in btns:
+				if b is Tile and _label(b) in ["1", "2", "3", "4", "6"]:
+					intents.append(b)
+			if not intents.is_empty():
+				_press(intents[rng.randi() % intents.size()])
+				return
+			# random delivery tile occasionally
+			var dls: Array = []
+			for b in btns:
+				if b is Tile:
+					dls.append(b)
+			if not dls.is_empty() and rng.randf() < 0.7:
+				_press(dls[rng.randi() % dls.size()])
+				return
+		"result":
+			done_matches += 1
+			print("DRIVE MATCH DONE  presses=", presses, "  result=", Game.cm.s.result.get("text", "?"), "  ms=", Time.get_ticks_msec() - t0)
+			Game.cm = null
+			Game.go("menu", {}, false)
+
+func _finish() -> void:
+	print("DRIVE OK presses=", presses, " matches=", done_matches, " seen=", seen)
+	get_tree().quit(0)

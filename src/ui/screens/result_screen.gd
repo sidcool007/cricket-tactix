@@ -21,27 +21,32 @@ func setup(a: Dictionary) -> void:
 	hero.add_child(hv)
 	var head_txt := "VICTORY" if won else ("MATCH TIED" if r.type == "tie" else "DEFEAT")
 	var hc := Tok.GOLD if won else (Tok.WARN if r.type == "tie" else Tok.DANGER)
-	hv.add_child(UI.label(head_txt, 64, hc, "display", HORIZONTAL_ALIGNMENT_CENTER))
-	hv.add_child(UI.label(String(r.text), 26, Tok.TEXT, "bold", HORIZONTAL_ALIGNMENT_CENTER))
-	var sc := UI.hbox([UI.spacer()], 40)
+	hv.add_child(UI.label(head_txt, 60, hc, "display", HORIZONTAL_ALIGNMENT_CENTER))
+	var rt := UI.label(String(r.text), 24, Tok.TEXT, "bold", HORIZONTAL_ALIGNMENT_CENTER)
+	rt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rt.custom_minimum_size = Vector2(300, 0)
+	hv.add_child(rt)
+	var sc := UI.hbox([], 10)
 	for side in 2:
 		var tm: Dictionary = m.team(side)
-		sc.add_child(UI.hbox([Crest.make(tm, 46), UI.vbox([UI.label(String(tm.name).to_upper(), 24, Tok.TEXT, "display"),
-			UI.label(Game._score_text(m, side), 30, Tok.GOLD_LIGHT, "display")], -4)], 12))
-	sc.add_child(UI.spacer())
+		var nl := UI.label(String(tm.name).to_upper(), 20, Tok.TEXT, "display")
+		nl.clip_text = true
+		var blk := UI.hbox([Crest.make(tm, 44), UI.vbox([nl, UI.label(Game._score_text(m, side), 28, Tok.GOLD_LIGHT, "display")], -4)], 10)
+		blk.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		blk.get_child(1).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sc.add_child(blk)
 	hv.add_child(sc)
 	body.add_child(hero)
 	# --- middle: MoM + highlights
-	var mid := UI.hbox([], 12)
+	var mid := UI.vbox([], 10)
 	mid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_child(mid)
 	var left := UI.vbox([], 10)
-	left.custom_minimum_size = Vector2(420, 0)
 	mid.add_child(left)
 	var mom: Dictionary = r.get("mom", {})
 	if not mom.is_empty():
 		var p: Dictionary = m.team(mom.side).xi[mom.i]
-		left.add_child(UI.panel(UI.vbox([UI.label("PLAYER OF THE MATCH", 15, Tok.GOLD, "bold"), UI.label(String(p.name).to_upper(), 34, Tok.TEXT, "display"),
+		left.add_child(UI.panel(UI.vbox([UI.label("PLAYER OF THE MATCH", 15, Tok.GOLD, "bold"), UI.label(String(p.name).to_upper(), 30, Tok.TEXT, "display"),
 			UI.label("%s  ·  %s" % [m.team(mom.side).name, _mom_line(mom)], 18, Tok.TEXT_2, "bold")], 2), Color(Tok.SURFACE, 0.94), 14))
 	if ctx.get("mode", "") == "scenario":
 		var st: int = info.get("stars", 0)
@@ -52,12 +57,14 @@ func setup(a: Dictionary) -> void:
 	if not newly.is_empty():
 		var av := UI.vbox([UI.label("ACHIEVEMENTS UNLOCKED", 15, Tok.GOLD, "bold")], 4)
 		for id in newly:
-			av.add_child(UI.label(Game.ACHIEVEMENTS[id][0] + "  -  " + Game.ACHIEVEMENTS[id][1], 18, Tok.TEXT, "bold"))
+			var al := UI.label(Game.ACHIEVEMENTS[id][0] + "  -  " + Game.ACHIEVEMENTS[id][1], 17, Tok.TEXT, "bold")
+			al.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			al.custom_minimum_size = Vector2(300, 0)
+			av.add_child(al)
 		left.add_child(UI.panel(av, Color(Tok.SURFACE, 0.94), 14, 10, Tok.GOLD))
 		Sfx.play("coin")
-	left.add_child(UI.spacer())
 	var right := UI.vbox([], 6)
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var holder := UI.vbox([], 0)
 	var scr := UI.scroll(holder)
 	var tabs := UI.hbox([], 8)
@@ -70,7 +77,7 @@ func setup(a: Dictionary) -> void:
 		if m.s.inn[i].synthetic:
 			continue
 		var b := GButton.make(String(m.team(m.s.inn[i].bat).abbr) + (" · SUPER OVER" if m.s.inn[i].so else ""), "tab", 19)
-		b.custom_minimum_size = Vector2(120, 44)
+		b.custom_minimum_size = Vector2(110, 48)
 		var ii: int = i
 		b.pressed.connect(func():
 			for x in btns: x[1].selected = x[0] == ii
@@ -78,8 +85,10 @@ func setup(a: Dictionary) -> void:
 		tabs.add_child(b)
 		btns.append([i, b])
 	right.add_child(tabs)
-	right.add_child(UI.panel(scr, Color(Tok.SURFACE, 0.94), 12))
-	scr.custom_minimum_size = Vector2(0, 150)
+	var spn := UI.panel(scr, Color(Tok.SURFACE, 0.94), 12)
+	spn.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right.add_child(spn)
+	scr.custom_minimum_size = Vector2(0, 260)
 	mid.add_child(right)
 	if not btns.is_empty():
 		btns[0][1].selected = true
@@ -94,9 +103,9 @@ func setup(a: Dictionary) -> void:
 			main_btn = GButton.make("CONTINUE", "primary", 28)
 			main_btn.pressed.connect(func(): _leave("tournament"))
 		"scenario":
-			main_btn = GButton.make("CHALLENGES", "primary", 28)
+			main_btn = GButton.make("CHALLENGES", "primary", 24)
 			main_btn.pressed.connect(func(): _leave("challenges"))
-			var retry := GButton.make("RETRY", "secondary", 28)
+			var retry := GButton.make("RETRY", "secondary", 24)
 			retry.custom_minimum_size = Vector2(0, 64)
 			retry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			retry.pressed.connect(func():
@@ -106,13 +115,13 @@ func setup(a: Dictionary) -> void:
 					Game.start_scenario(sc2))
 			act.add_child(retry)
 		_:
-			main_btn = GButton.make("PLAY AGAIN", "primary", 28)
+			main_btn = GButton.make("PLAY AGAIN", "primary", 26)
 			main_btn.pressed.connect(func(): _leave("setup", {"mode": "quick", "rematch": true}))
-	main_btn.custom_minimum_size = Vector2(0, 64)
+	main_btn.custom_minimum_size = Vector2(0, 72)
 	main_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	act.add_child(main_btn)
-	var menu := GButton.make("MAIN MENU", "secondary", 28)
-	menu.custom_minimum_size = Vector2(0, 64)
+	var menu := GButton.make("MAIN MENU", "secondary", 24)
+	menu.custom_minimum_size = Vector2(0, 72)
 	menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	menu.pressed.connect(func(): _leave("menu"))
 	act.add_child(menu)
@@ -155,9 +164,9 @@ func _confetti() -> void:
 	cp.amount = 90
 	cp.lifetime = 2.6
 	cp.explosiveness = 0.8
-	cp.position = Vector2(640, -10)
+	cp.position = Vector2(360, -10)
 	cp.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	cp.emission_rect_extents = Vector2(620, 4)
+	cp.emission_rect_extents = Vector2(340, 4)
 	cp.direction = Vector2(0, 1)
 	cp.spread = 20.0
 	cp.gravity = Vector2(0, 420)

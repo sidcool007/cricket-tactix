@@ -29,8 +29,11 @@ static func build(m: CricketMatch, idx: int) -> Control:
 	var xi_w: Array = m.s.teams[n.bowl].xi
 	var v := UI.vbox([], 4)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var head := UI.hbox([UI.label(innings_title(m, idx).to_upper(), 30, Tok.TEXT, "display"), UI.spacer(),
-		UI.label("%d/%d" % [n.runs, n.wkts], 38, Tok.GOLD, "display"), UI.label("(%s ov)" % m.over_text(n.balls), 22, Tok.TEXT_2, "bold")], 10)
+	var ttl := UI.label(innings_title(m, idx).to_upper(), 26, Tok.TEXT, "display")
+	ttl.clip_text = true
+	ttl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var head := UI.hbox([ttl,
+		UI.label("%d/%d" % [n.runs, n.wkts], 36, Tok.GOLD, "display"), UI.label("(%s ov)" % m.over_text(n.balls), 20, Tok.TEXT_2, "bold")], 10)
 	v.add_child(head)
 	v.add_child(UI.divider())
 	var W := [0, 40, 40, 36, 36, 62]
@@ -69,12 +72,16 @@ static func build(m: CricketMatch, idx: int) -> Control:
 		et += "   (" + ", ".join(parts) + ")"
 	v.add_child(UI.label(et, 19, Tok.TEXT_2, "bold"))
 	if not dnb.is_empty():
-		v.add_child(UI.label("Did not bat: " + ", ".join(dnb), 17, Tok.TEXT_2))
+		var dl := UI.label("Did not bat: " + ", ".join(dnb), 16, Tok.TEXT_2)
+		dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		dl.custom_minimum_size = Vector2(300, 0)
+		v.add_child(dl)
 	if not n.fow.is_empty():
 		var f: Array = []
 		for w in n.fow:
 			f.append("%d-%d (%s, %s ov)" % [w.runs, w.wkts, Pl.short_name(xi_b[w.i]), w.over])
-		var fl := UI.label("Fall of wickets: " + ", ".join(f), 16, Tok.TEXT_2)
+		var fl := UI.label("Fall of wickets: " + ", ".join(f), 15, Tok.TEXT_2)
+		fl.custom_minimum_size = Vector2(300, 0)
 		fl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(fl)
 	v.add_child(UI.spacer(false, 6))

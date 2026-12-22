@@ -2,7 +2,35 @@ class_name DevSetup
 extends RefCounted
 ## Developer-only helpers for automated screenshots (no effect unless --devsetup is passed).
 
+static var summary: Dictionary = {}
+
 static func run(kind: String, args: Dictionary) -> void:
+	if kind == "cup":
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 5
+		Game.profile.tournament = Tournament.create(0, 1, 5)
+		return
+	if kind == "result":
+		var m2 := Game.new_match_for(args.get("a", 0), args.get("b", 1), {"seed": args.get("seed", 12), "diff": 1})
+		m2.toss(true)
+		if m2.s.phase == "toss":
+			m2.elect("bat")
+		var guard := 0
+		while m2.s.phase != "done" and guard < 700:
+			guard += 1
+			if m2.s.phase == "break":
+				m2.continue_after_break()
+				continue
+			m2.ai_prepare()
+			var inn2 := m2.cur()
+			if inn2.bowler < 0:
+				m2.set_bowler(AI.quick_bowler(m2, RandomNumberGenerator.new()))
+				if inn2.field_stale: m2.set_field(AI.quick_field(m2))
+			m2.step_quick()
+		Game.cm = m2
+		Game.cm_ctx = {"mode": "quick"}
+		summary = Game.complete_match()
+		return
 	if kind == "match":
 		var m := Game.new_match_for(args.get("a", 0), args.get("b", 1), {"seed": args.get("seed", 12), "diff": args.get("diff", 1)})
 		m.toss(true)
@@ -23,3 +51,28 @@ static func run(kind: String, args: Dictionary) -> void:
 
 static func after(kind: String, main: Node) -> void:
 	await main.get_tree().process_frame
+	var scr: Node = _find(main)
+	if scr == null:
+		return
+	match kind:
+		"startover":
+			scr.m.set_field(scr.m.cur().field)
+			scr._close_overlay()
+			scr._next()
+		"card":
+			scr._open_card()
+		"pause":
+			scr._open_pause()
+		"field":
+			scr._close_overlay()
+			scr._open_plan(false)
+	await main.get_tree().create_timer(0.4).timeout
+
+static func _find(n: Node) -> Node:
+	if n.has_method("_close_overlay"):
+		return n
+	for c in n.get_children():
+		var r := _find(c)
+		if r:
+			return r
+	return null

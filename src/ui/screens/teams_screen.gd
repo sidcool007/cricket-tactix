@@ -7,23 +7,26 @@ var title: Label
 func setup(_a: Dictionary) -> void:
 	sel = int(Game.profile.settings.team)
 	var f := Frame.build(self, "Teams & Players", true, 5)
-	var row := UI.hbox([], 14)
-	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	f.body.add_child(row)
-	var lv := UI.vbox([], 6)
-	var ls := UI.scroll(lv)
-	ls.custom_minimum_size = Vector2(300, 0)
-	ls.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	row.add_child(ls)
+	var col := UI.vbox([], 10)
+	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	f.body.add_child(col)
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	col.add_child(grid)
 	var btns: Array = []
 	for i in 8:
 		var t: Dictionary = Game.world[i]
-		var b := GButton.make("", "tab", 20)
-		b.custom_minimum_size = Vector2(0, 64)
+		var b := GButton.make("", "tab", 18)
+		b.custom_minimum_size = Vector2(0, 84)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.selected = i == sel
-		var h := UI.hbox([Crest.make(t, 36), UI.label(String(t.name).to_upper(), 20, Tok.TEXT, "display")], 10)
+		var cr := Crest.make(t, 38)
+		var h := UI.vbox([cr, UI.label(String(t.abbr), 15, Tok.TEXT, "display", HORIZONTAL_ALIGNMENT_CENTER)], 0)
 		h.set_anchors_preset(Control.PRESET_FULL_RECT)
-		h.offset_left = 10
+		h.alignment = BoxContainer.ALIGNMENT_CENTER
+		cr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		for c in h.get_children():
 			c.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -33,19 +36,18 @@ func setup(_a: Dictionary) -> void:
 			sel = ii
 			for k in btns: k[1].selected = k[0] == ii
 			_fill())
-		lv.add_child(b)
+		grid.add_child(b)
 		btns.append([i, b])
 	squad_box = UI.vbox([], 4)
 	var rs := UI.scroll(squad_box)
-	row.add_child(rs)
+	col.add_child(rs)
 	_fill()
 
 func _fill() -> void:
 	for c in squad_box.get_children():
 		c.queue_free()
 	var t: Dictionary = Game.world[sel]
-	squad_box.add_child(UI.hbox([Crest.make(t, 50), UI.vbox([UI.label(String(t.name).to_upper(), 36, Tok.TEXT, "display"),
-		UI.label(String(t.bio), 18, Tok.TEXT_2, "body")], -2), UI.spacer(),
+	squad_box.add_child(UI.hbox([Crest.make(t, 50), _hdr(t), UI.spacer(),
 		UI.vbox([UI.label(str(int(t.tier)), 36, Tok.GOLD, "display", HORIZONTAL_ALIGNMENT_CENTER), UI.label("TEAM RATING", 12, Tok.TEXT_2, "bold")], -4)], 12))
 	var order: Array = range(t.squad.size())
 	order.sort_custom(func(a, b): return Pl.overall(t.squad[a]) > Pl.overall(t.squad[b]))
@@ -53,14 +55,18 @@ func _fill() -> void:
 		var p: Dictionary = t.squad[i]
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(0, 52)
+		b.custom_minimum_size = Vector2(0, 62)
 		var sb := Tok.box(Color(Tok.ELEVATED, 0.95), 8, Tok.DIVIDER, 1, 0, 4)
 		for s in ["normal", "pressed", "focus"]:
 			b.add_theme_stylebox_override(s, sb)
 		b.add_theme_stylebox_override("hover", Tok.box(Color("2B3D4B"), 8, Tok.GOLD_DARK, 2, 0, 4))
 		var rc: Color = {"BAT": Tok.BLUE, "BOWL": Tok.DANGER, "AR": Tok.GREEN_LIGHT, "WK": Tok.WARN}[p.role]
-		var h := UI.hbox([Frame.chip(String(p.role), rc), UI.label(String(p.name), 21, Tok.TEXT, "bold"), UI.spacer(),
-			UI.label(Pl.style_text(p), 16, Tok.TEXT_2, "body"), UI.label("OVR %d" % Pl.overall(p), 22, Tok.GOLD, "display")], 12)
+		var nm := UI.label(String(p.name), 21, Tok.TEXT, "bold")
+		nm.clip_text = true
+		var st := UI.label(Pl.style_text(p), 14, Tok.TEXT_2, "body")
+		st.clip_text = true
+		var h := UI.hbox([Frame.chip(String(p.role), rc), UI.vbox([nm, st], -3), UI.spacer(), UI.label("%d" % Pl.overall(p), 28, Tok.GOLD, "display")], 12)
+		h.get_child(1).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.set_anchors_preset(Control.PRESET_FULL_RECT)
 		h.offset_left = 10
 		h.offset_right = -10
@@ -71,3 +77,13 @@ func _fill() -> void:
 		var pp: Dictionary = p
 		b.pressed.connect(func(): PlayerCard.open(self, pp, t))
 		squad_box.add_child(b)
+
+func _hdr(t: Dictionary) -> Control:
+	var n := UI.label(String(t.name).to_upper(), 30, Tok.TEXT, "display")
+	n.clip_text = true
+	var bio := UI.label(String(t.bio), 15, Tok.TEXT_2, "body")
+	bio.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bio.custom_minimum_size = Vector2(260, 0)
+	var v := UI.vbox([n, bio], -2)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return v
