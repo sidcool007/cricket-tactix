@@ -30,6 +30,7 @@ var top_l1: Label
 var top_l2: Label
 var top_crest_holder: Control
 var top_panel: PanelContainer
+var tension: Control
 var pp_badge: Label
 var bat_lbls: Array = []
 var bowl_lbl: Label
@@ -140,6 +141,8 @@ func _build_top() -> Control:
 	top_l2.clip_text = true
 	h2.add_child(top_l1)
 	h2.add_child(top_l2)
+	tension = Tension.new()
+	v.add_child(tension)
 	return p
 
 func _card(title: String) -> Array:
@@ -435,6 +438,13 @@ func _hud() -> void:
 		var proj := int(round(info.crr * inn.rules.overs)) if inn.balls > 0 else 0
 		top_l1.text = ("SUPER OVER" if inn.so else "1ST INNINGS")
 		top_l2.text = "CRR %.2f%s" % [info.crr, ("  ·  PROJ %d" % proj) if inn.balls >= 12 else ""]
+	if inn.target > 0:
+		var ratio := clampf(float(inn.runs) / float(maxi(inn.target, 1)), 0.0, 1.0)
+		# Pressure: required rate against the rate the innings has been scoring, plus wickets lost.
+		var pr: float = clampf((float(info.rrr) - 7.5) / 6.0 + float(inn.wkts) * 0.04, 0.0, 1.0)
+		tension.set_state(ratio, pr)
+	else:
+		tension.set_state(float(inn.balls) / float(maxi(inn.rules.overs * 6, 1)), -1.0)
 	pp_badge.visible = info.powerplay and not inn.so
 	pp_badge.text = "POWERPLAY"
 	fh_badge.visible = inn.free_hit and m.s.phase == "play"
@@ -476,6 +486,23 @@ func _hud_over() -> void:
 		d.sym = b.sym
 		d.kind = b.kind
 		over_row.add_child(d)
+
+## Thin progress strip: chase progress (or innings progress), tinted by pressure on the batting side.
+class Tension extends Control:
+	var v := 0.0
+	var pressure := -1.0
+	func _init() -> void:
+		custom_minimum_size = Vector2(0, 8)
+	func set_state(val: float, pr: float) -> void:
+		v = val
+		pressure = pr
+		queue_redraw()
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.08), true)
+		var col := Tok.GOLD_DARK
+		if pressure >= 0.0:
+			col = Tok.SUCCESS.lerp(Tok.WARN, clampf(pressure * 2.0, 0.0, 1.0)).lerp(Tok.DANGER, clampf(pressure * 2.0 - 1.0, 0.0, 1.0))
+		draw_rect(Rect2(0, 0, size.x * clampf(v, 0.0, 1.0), size.y), col, true)
 
 class BallDot extends Control:
 	var sym := ""

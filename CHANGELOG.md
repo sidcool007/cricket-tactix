@@ -9,3 +9,8 @@
 - Calibration pass: `CAL.fit` (0.5) and `CAL.death` (8.0) added after the bowling-exploit check showed a single delivery policy dominating.
 - Dev tooling: batch calibration, exploit checks, UI-driven full-match bot (`--drive`), screenshot hook.
 - Known: no Android build or on-device validation has been done. See docs/TESTING.md.
+- Visual pass: floodlit backdrop on all screens, drawn vector icons, glossy primary buttons, tinted intent tiles, animated menu ball, team-coloured score bar.
+- Daily challenge with a day streak (one scenario per UTC day), first-run How to Play guide, confetti on wins and sixes, chase/innings progress strip tinted by pressure.
+- Coach delivery hint is now a seeded pick among the top three options instead of the optimum.
+- Safe margins: 40 px top and 56 px bottom minimum on every screen.
+- Drive bot waits for screen transitions (fixes a race that stalled multi-match runs).
