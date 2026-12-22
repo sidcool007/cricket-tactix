@@ -49,7 +49,7 @@ func setup(a: Dictionary) -> void:
 		step = 2
 	var f2 := Frame.build(self, "Tactix Cup · Playing XI" if mode == "tournament" else "New Match", true, 4)
 	content = f2.body
-	title_lbl = f2.head.get_child(1)
+	title_lbl = f2.title
 	if mode != "tournament":
 		var steps := UI.hbox([], 8)
 		for i in 3:

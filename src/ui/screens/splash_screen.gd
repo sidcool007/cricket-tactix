@@ -4,15 +4,15 @@ var _fill: ColorRect
 var _status: Label
 
 func _ready() -> void:
-	var art := StadiumArt.new()
+	var art := Backdrop.new()
 	art.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(art)
 	var col := UI.vbox([], 4)
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	var logo := Logo.new()
-	logo.custom_minimum_size = Vector2(620, 210)
+	logo.custom_minimum_size = Vector2(600, 210)
 	col.add_child(logo)
-	col.add_child(UI.label("THE CRICKET STRATEGY SIMULATION", 22, Tok.GOLD_LIGHT, "bold", HORIZONTAL_ALIGNMENT_CENTER))
+	col.add_child(UI.label("THE CRICKET STRATEGY SIMULATION", 22, Tok.GOLD_LIGHT, "bold", HORIZONTAL_ALIGNMENT_LEFT))
 	var cc := CenterContainer.new()
 	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
 	cc.add_child(col)
@@ -49,11 +49,8 @@ func _load() -> void:
 class Logo extends Control:
 	func _draw() -> void:
 		var f := Tok.font("display")
-		var w := size.x
-		draw_set_transform_matrix(Transform2D(Vector2(1, 0), Vector2(-0.2, 1), Vector2(w * 0.05 + 40, 0)))
-		draw_string(f, Vector2(0, 100), "CRICKET", HORIZONTAL_ALIGNMENT_LEFT, -1, 100, Tok.TEXT)
-		draw_string(f, Vector2(70, 196), "TACTIX", HORIZONTAL_ALIGNMENT_LEFT, -1, 112, Tok.GOLD)
-		draw_set_transform_matrix(Transform2D.IDENTITY)
-		draw_arc(Vector2(w * 0.78, 120), 90, 3.6, 5.6, 24, Color(Tok.GOLD, 0.6), 5.0, true)
-		draw_circle(Vector2(w * 0.9, 44), 17, Color("D32F2F"))
-		draw_arc(Vector2(w * 0.9, 44), 12, 0.5, 2.6, 10, Color(1, 1, 1, 0.8), 1.5, true)
+		draw_string(f, Vector2(0, 100), "CRICKET", HORIZONTAL_ALIGNMENT_LEFT, -1, 112, Tok.TEXT)
+		draw_colored_polygon(PackedVector2Array([Vector2(0, 112), Vector2(500, 112), Vector2(466, 206), Vector2(0, 206)]), Tok.GOLD)
+		draw_string(f, Vector2(16, 194), "TACTIX", HORIZONTAL_ALIGNMENT_LEFT, -1, 112, Color("10161C"))
+		draw_circle(Vector2(560, 150), 16, Color("D6372C"))
+		draw_arc(Vector2(560, 150), 9, 0.4, 2.6, 10, Color(1, 1, 1, 0.85), 2.0, true)

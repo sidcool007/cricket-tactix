@@ -15,15 +15,21 @@ static func build(host: Control, title: String, back: bool = true, art_seed: int
 		b.custom_minimum_size = Vector2(110, 54)
 		b.pressed.connect(func(): Game.back())
 		head.add_child(b)
+	var tick := Control.new()
+	tick.custom_minimum_size = Vector2(10, 40)
+	tick.draw.connect(func(): tick.draw_colored_polygon(PackedVector2Array([Vector2(3, 0), Vector2(10, 0), Vector2(7, 40), Vector2(0, 40)]), Tok.GOLD))
+	tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var t := UI.label(title.to_upper(), 36, Tok.TEXT, "display")
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tick.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(tick)
 	head.add_child(t)
 	head.add_child(UI.spacer())
 	root.add_child(head)
 	var body := UI.vbox([], 10)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(body)
-	return {"body": body, "head": head, "root": root}
+	return {"body": body, "head": head, "root": root, "title": t}
 
 static func chip(text: String, col: Color = Tok.GOLD) -> Label:
 	var l := UI.label(text, 15, Color("10161C"), "bold", HORIZONTAL_ALIGNMENT_CENTER)
