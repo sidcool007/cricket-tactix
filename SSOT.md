@@ -43,3 +43,25 @@ Build deterministic unit/invariant tests and batch simulations. Track scoring, d
 
 ## Explicitly deferred
 Online multiplayer, backend infrastructure, monetisation, exhaustive real-player databases, every league/competition, custom field editor, career mode, auctions, and additional formats are not first-slice requirements.
+## Decisions log
+**2026-12-20 (owner delegated technical choices; recorded here):**
+- **Stack:** Godot 4.4.1 + GDScript, free tooling, no Android Studio in the authoring workflow. See `docs/decisions/0001-stack.md`.
+- **Content for now:** national teams use real country names with entirely **fictional players**; leagues use **original placeholder names** that mirror the structure of the major T20 leagues (`data/competitions/leagues_v1.json`). No real player, club, league or board names, logos or kits until a rights assessment is complete. Squad data is separate from player identity so real data can be swapped in later.
+- **First-slice teams:** any two of ten sample nations (India, Australia, England, Pakistan, South Africa, New Zealand, West Indies, Sri Lanka, Bangladesh, Afghanistan).
+- **Testing:** dependency-free in-repo runner.
+
+## Engagement principles (healthy "one more match", no dark patterns)
+- A full T20 should be finishable in about 10–15 minutes, with skippable animation, so a session never feels long.
+- Every ball is a real decision with visible tension: required rate, pressure moments, last-over drama.
+- Honest, instant feedback ("why that worked") that teaches cricket judgement without exposing hidden state.
+- Seeded **Scenario and Daily Challenge** modes (e.g. "14 needed off 6, 2 wickets in hand"): the deterministic engine makes these offline, fair and shareable. Post-slice.
+- Progression through career, seasons, form, rivalries and milestones; cosmetics only. No energy timers, loot boxes or pay-to-win (as in CLAUDE.md).
+- Highlights and replays generated from the event log; shareable scorecards.
+
+## Decisions (owner-approved, Dec 2026)
+- Play-mode dial per match: Full control, Stance (plays on until changed or stopped; pauses on wicket, over end, powerplay end, milestone, tight finish) and Sim. Career wrappers (captain, then manager) follow the first slice; a single-batter career is out of the first wave.
+- Opposition, Stance and Sim AI is local, rule-based expected-value code: no LLM or API calls and no running cost. It sees public information only and knows the published model; difficulty changes decision quality, never outcomes.
+
+## Decisions (owner delegated, 2026-12-21)
+- Licence: proprietary, all rights reserved (`LICENSE`); revisit if open-sourcing is wanted.
+- Android baseline: landscape only, arm64-v8a, minimum API 24 (Android 7.0; Godot 4.4 floor), target mid-range phones from about 2019. Debug APKs from CI (`android.yml`, throwaway debug keystore, no secrets, no INTERNET permission). Release signing needs the owner's keystore and is not set up.
