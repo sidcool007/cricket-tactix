@@ -423,7 +423,21 @@ func play(ev: Dictionary, speed: float) -> void:
 		return
 	anim_t = 0.0
 	_tween = create_tween()
-	_tween.tween_method(_set_t, 0.0, anim.dur, anim.dur / speed)
+	# Hit-stop: a brief freeze on the moment of contact for sixes, fours and wickets. Presentation only.
+	var hold := 0.0
+	if anim.get("wicket", false):
+		hold = 0.16
+	elif int(anim.get("big", 0)) == 2:
+		hold = 0.13
+	elif int(anim.get("big", 0)) == 1:
+		hold = 0.08
+	if hold > 0.0 and anim.t_contact < anim.dur:
+		var tc: float = anim.t_contact + 0.02
+		_tween.tween_method(_set_t, 0.0, tc, tc / speed)
+		_tween.tween_interval(hold)
+		_tween.tween_method(_set_t, tc, anim.dur, (anim.dur - tc) / speed)
+	else:
+		_tween.tween_method(_set_t, 0.0, anim.dur, anim.dur / speed)
 	_tween.tween_callback(_finish)
 
 func skip() -> void:

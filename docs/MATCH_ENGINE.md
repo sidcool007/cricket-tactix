@@ -39,3 +39,6 @@ Ties go to a super over (1 over, 2 wickets, repeated up to three times, then a t
 - Batting order is fixed at selection (no mid-innings promotion), no night-watchman logic.
 - No substitutes, concussion subs, rain, DLS, or custom field placement (presets only).
 - Run-out and overthrow modelling is statistical (no ball-in-flight geometry).
+
+## Predictability ("read") rule
+If the batting side plays the same intent for consecutive balls, the bowling side gains a skill bonus on the next one: 2.4 points per extra repeat beyond the first, capped at three repeats, scaled by intent (1: none, 2: 0.5, 3: 0.8, 4 and 6: 1.0). It is symmetric for human and AI batters, uses only information both sides can see (the ball history) and is deterministic. Purpose: remove "spam one button" as a viable strategy.

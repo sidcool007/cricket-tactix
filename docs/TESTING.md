@@ -31,3 +31,11 @@ See the "Results log" at the bottom; update it whenever calibration or the engin
 | Bowling exploit check, T10, Pro, 30 matches | `tests/bowl_strategies.gd -- 30 10 1` | Concede 65 to 89 runs across policies. Coach hint 83% win (was 87% before it was made non-optimal). No dominant fixed delivery |
 
 Not run: a Legend-level T20 batting sweep (stopped to restart at smaller scale), Android device tests, release-build profiling.
+
+### 2026-12-22 (balance sweep and restyle)
+| Check | Result |
+|---|---|
+| Engine tests after the predictability rule | 11,598 checks, 0 failures (the count varies slightly with the random path of the generated matches; it was 11,643 before) |
+| Batting sweep, full T20, 24 matches, Veteran and Legend | See CALIBRATION.md. Fixed intents lose clearly. Always-4 fell from 162 to 113 average runs |
+| Bowling sweep, full T20, 24 matches, Veteran | Varying deliveries beat any repeated one. Coach hint 54% against 50% for a random mix |
+| Calibration, 400 matches | 8.05 runs/over, 39.7% dots, chase 49.2% |

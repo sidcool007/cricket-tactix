@@ -112,6 +112,7 @@ static func bow_eff(c: Dictionary) -> float:
 			s -= 4.0
 	s -= c.bowl_fat
 	s -= c.rep_pen
+	s += float(c.get("read_pen", 0.0))
 	s += c.bowl_morale
 	match c.tactic:
 		"control": s += 1.5

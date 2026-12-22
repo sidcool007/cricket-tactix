@@ -27,6 +27,13 @@ Bowling, fixed delivery every ball (runs conceded / user win%): random 74.5 / 70
 
 Caveat: "random" bowling winning 70% shows the harness favours the user side generally (the scripted batter policy is stronger than the AI batter's reads), so compare policies against each other, not against 50%.
 
+## Balance sweep, full T20, after the predictability rule (24 matches per policy)
+Finding that prompted the rule: before it, fixed "always 4" scored 162 on average at Veteran (42% wins) against 155 (46%) for the smart mix, so one button was nearly optimal. Rule added: a batting side that repeats the same intent gets read by the bowlers (see MATCH_ENGINE.md). It applies equally to human and AI batters and never to intent 1.
+
+After the rule (win% / avg runs). Veteran: always1 8 / 100.5, always2 8 / 107.9, always3 29 / 123.4, always4 12 / 112.7, always6 0 / 73.4, random mix 29 / 139.3, smart mix 38 / 150.0. Legend: always1 0 / 99.1, always2 4 / 105.7, always3 8 / 111.8, always4 4 / 100.2, always6 0 / 58.8, random mix 29 / 131.5, smart mix 38 / 147.4.
+Bowling at Veteran (conceded / user win%): random mix 128.0 / 50, good length 154.8 / 29, yorker 142.8 / 38, short 177.5 / 17, slower 152.1 / 33, AI policy 142.2 / 46, coach hint 114.5 / 54. Varying deliveries beats any single repeated one, and the coach is a modest help (about 11% fewer runs than a random mix), not a cheat code.
+Re-calibration, 400 matches: 8.05 runs/over, 39.7% dots, 17.6% boundaries, 6.09 wkts/inn, chase win 49.2%, 4 ties, phases 8.78 / 7.51 / 8.24. Sample size 24 per policy: differences under about 15 points are noise.
+
 ## Known issues
 - Death-over scoring (8.4 runs/over) is still below typical real T20 death overs; chase win 50% is plausible but unvalidated.
 - Second-innings averages are skewed by early chase finishes.

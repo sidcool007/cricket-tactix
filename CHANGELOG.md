@@ -14,3 +14,6 @@
 - Coach delivery hint is now a seeded pick among the top three options instead of the optimum.
 - Safe margins: 40 px top and 56 px bottom minimum on every screen.
 - Drive bot waits for screen transitions (fixes a race that stalled multi-match runs).
+- Restyle: flat broadcast-graphics look (chamfered shapes, no glows or gloss, drawn menu illustration, diagonal title slab).
+- Hit effects: tapering ribbon behind boundary shots and a brief hit-stop on contact for fours, sixes and wickets.
+- Engine: predictability rule so repeating one attacking intent no longer works. Balance sweep results in docs/CALIBRATION.md.

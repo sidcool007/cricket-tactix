@@ -261,6 +261,16 @@ func ball_ctx(intent: int, dv: Dictionary, preset: String = "") -> Dictionary:
 			rep += 1
 		else:
 			break
+	# predictability: a batting side that keeps repeating the same attacking intent gets read by the bowlers.
+	# Applies to human and AI batters alike. Nudging for ones (intent 1) is never penalised.
+	var same := 0
+	for k in range(h.size() - 1, maxi(h.size() - 6, -1), -1):
+		if int(h[k].get("i", -1)) == intent:
+			same += 1
+		else:
+			break
+	var read_w: float = {1: 0.0, 2: 0.5, 3: 0.8, 4: 1.0, 6: 1.0}.get(intent, 0.0)
+	var read_pen: float = 2.4 * minf(maxf(float(same) - 1.0, 0.0), 3.0) * read_w
 	var rep_pen: float = 3.8 * maxi(rep - 1, 0) * (0.5 if dv.get("tactic", "") == "variation" else 1.0)
 	var recent := 0
 	for k in range(h.size() - 1, maxi(h.size() - 7, -1), -1):
@@ -276,7 +286,7 @@ func ball_ctx(intent: int, dv: Dictionary, preset: String = "") -> Dictionary:
 		"dtype": dv.type, "line": dv.get("line", "stumps"), "tactic": dv.get("tactic", "none"),
 		"bat_form": s.form[inn.bat][inn.striker], "bat_conf": card.conf, "bat_balls": card.balls,
 		"pressure": _pressure(inn, card), "bowl_fat": maxf(fat, 0.0), "bowl_morale": -minf(4.0, recent * 1.5),
-		"rep_pen": rep_pen, "rep_n": rep, "venue": s.venue, "over": over, "frac": float(over) / float(inn.rules.overs), "wear": clampf(balls_total() / (2.0 * s.main_rules.overs * 6.0), 0.0, 1.0),
+		"rep_pen": rep_pen, "read_pen": read_pen, "rep_n": rep, "venue": s.venue, "over": over, "frac": float(over) / float(inn.rules.overs), "wear": clampf(balls_total() / (2.0 * s.main_rules.overs * 6.0), 0.0, 1.0),
 		"inn_no": inn.idx, "cov": Field.coverage(pos), "pos": pos, "fq": fq, "fq_over": 1.0 - fq, "free_hit": inn.free_hit,
 		"exec_mult": lv.exec if ai_bowls else 1.0,
 	}
@@ -439,7 +449,7 @@ func _apply(r: Dictionary, c: Dictionary, intent: int, dv: Dictionary) -> Dictio
 		inn.striker = inn.non
 		inn.non = t
 	# bookkeeping: delivery history, bouncers
-	inn.hist.append({"b": bi, "bt": si, "d": dv.type, "bd": r.boundary})
+	inn.hist.append({"b": bi, "bt": si, "d": dv.type, "bd": r.boundary, "i": intent})
 	if inn.hist.size() > 40:
 		inn.hist.pop_front()
 	if dv.type == "bouncer" and legal or (dv.type == "bouncer" and r.extra == "noball"):
