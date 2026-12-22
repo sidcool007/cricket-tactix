@@ -9,6 +9,9 @@ func _ready() -> void:
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	shade.color = Color(0.04, 0.07, 0.1, 0.35)
 	add_child(shade)
+	var fx := BallFx.new()
+	fx.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(fx)
 	var col := UI.vbox([], 12)
 	var root := UI.margin(col, 28, 40, 28, 36)
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -23,9 +26,11 @@ func _ready() -> void:
 		_stat("%d" % st.matches, "MATCHES"), _stat("%d" % st.wins, "WINS"), _stat("%d" % Game.total_stars(), "STARS")], 22),
 		Color(Tok.SURFACE, 0.88), 14)
 	col.add_child(chip)
+	col.add_child(UI.label("TACTICAL T20 CRICKET  ·  FULLY OFFLINE", 16, Tok.GOLD_LIGHT, "bold", HORIZONTAL_ALIGNMENT_LEFT))
 	col.add_child(UI.spacer())
 	var play := GButton.make("PLAY", "primary", 44)
 	play.custom_minimum_size = Vector2(0, 104)
+	play.glyph = "play"
 	play.pressed.connect(func(): Game.go("modes"))
 	col.add_child(play)
 	if Game.has_saved_match():
@@ -38,8 +43,9 @@ func _ready() -> void:
 		cl.clip_text = true
 		col.add_child(cl)
 	var modes := UI.hbox([], 10)
-	for it in [["Quick Match", "setup"], ["Tactix Cup", "tournament"], ["Challenges", "challenges"]]:
-		var b := GButton.make(it[0], "secondary", 22)
+	for it in [["Quick Match", "setup", "bolt"], ["Tactix Cup", "tournament", "trophy"], ["Challenges", "challenges", "target"]]:
+		var b := GButton.make(it[0], "secondary", 19)
+		b.glyph = it[2]
 		b.custom_minimum_size = Vector2(0, 72)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var scr: String = it[1]
@@ -47,8 +53,9 @@ func _ready() -> void:
 		modes.add_child(b)
 	col.add_child(modes)
 	var nav := UI.hbox([], 10)
-	for it in [["Teams", "teams"], ["Stats", "stats"], ["Settings", "settings"]]:
-		var b2 := GButton.make(it[0], "tab", 21)
+	for it in [["Teams", "teams", "teams"], ["Stats", "stats", "stats"], ["Settings", "settings", "gear"]]:
+		var b2 := GButton.make(it[0], "tab", 20)
+		b2.glyph = it[2]
 		b2.custom_minimum_size = Vector2(0, 60)
 		b2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b2.pressed.connect(func(): Game.go(it[1]))
@@ -72,3 +79,27 @@ class SplashLogo extends Control:
 		draw_set_transform_matrix(Transform2D(Vector2(1, 0), Vector2(-0.2, 1), Vector2(26, 0)))
 		draw_string(f, Vector2(0, 84), "CRICKET", HORIZONTAL_ALIGNMENT_LEFT, -1, 96, Tok.TEXT)
 		draw_string(f, Vector2(70, 168), "TACTIX", HORIZONTAL_ALIGNMENT_LEFT, -1, 104, Tok.GOLD)
+
+## A ball that is bowled up the pitch and clatters away in an arc, on a loop. Purely decorative.
+class BallFx extends Control:
+	var t := 0.0
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _process(d: float) -> void:
+		t = fmod(t + d / 3.6, 1.0)
+		queue_redraw()
+	func _draw() -> void:
+		var w := size.x
+		var h := size.y
+		var start := Vector2(w * 0.5, h * 0.66)
+		var end := Vector2(w * 0.93, h * 0.34)
+		var apex := h * 0.12
+		for k in 9:
+			var u := clampf(t - k * 0.018, 0.0, 1.0)
+			var p := start.lerp(end, u)
+			p.y -= sin(u * PI) * apex * 2.0
+			var rr := lerpf(15.0, 6.0, u)
+			var a := (1.0 - k / 9.0) * (1.0 - u * 0.6)
+			draw_circle(p, rr, Color(0.86, 0.15, 0.12, a * (0.95 if k == 0 else 0.22)))
+			if k == 0:
+				draw_arc(p, rr * 0.6, 0.4, 2.4, 8, Color(1, 1, 1, 0.8 * a), 1.6, true)

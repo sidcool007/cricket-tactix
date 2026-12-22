@@ -109,18 +109,25 @@ func preview_field(m: CricketMatch, preset: String) -> void:
 func draw_static(c: CanvasItem) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
-	# stands
-	c.draw_rect(Rect2(Vector2.ZERO, size), Color("0B1219"))
-	var crowd_cols := [Color("2A3A4A"), Color("3B4F63"), Color("5A3B3B"), Color("3B5A4C"), Color("6B6B4A"), Color("4A4A6B"), Color("8A7A55"), Color("52667A")]
-	var n := int(PI * R * R * 3.0 / 22.0)
+	# stands: deep gradient, corner floodlight pools and a thin ring of crowd
+	c.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]),
+		PackedColorArray([Color("070C12"), Color("070C12"), Color("0F1B27"), Color("0F1B27")]))
+	for corner in [Vector2.ZERO, Vector2(size.x, 0), Vector2(0, size.y), size]:
+		for g in 5:
+			c.draw_circle(corner, R * (0.75 - g * 0.12), Color(1, 0.95, 0.8, 0.02 + g * 0.01))
+	var crowd_cols := [Color("2A3A4A"), Color("34475A"), Color("4A3434"), Color("324A40"), Color("5A5A40"), Color("3E3E5A"), Color("6E6248"), Color("465A6C")]
+	var n := int(PI * R * R * 1.6 / 22.0)
 	for i in n:
 		var p := Vector2(rng.randf() * size.x, rng.randf() * size.y)
 		var dd := p.distance_to(C)
-		if dd < R * 1.10 or dd > R * 1.75:
+		if dd < R * 1.10 or dd > R * 1.45:
 			continue
 		var col: Color = crowd_cols[rng.randi() % crowd_cols.size()]
-		col = col.lightened(rng.randf() * 0.18)
-		c.draw_circle(p, 2.2 + rng.randf() * 1.2, Color(col, 0.9))
+		var fade := 1.0 - (dd - R * 1.10) / (R * 0.35)
+		c.draw_circle(p, 1.5 + rng.randf() * 1.0, Color(col.lightened(rng.randf() * 0.12), 0.35 + 0.45 * fade))
+	for i in 40:
+		var a2 := rng.randf() * TAU
+		c.draw_circle(C + Vector2(cos(a2), sin(a2)) * R * (1.14 + rng.randf() * 0.25), 1.2, Color(1, 0.95, 0.8, 0.5))
 	# seat tiers (dark arcs)
 	for k in 3:
 		c.draw_arc(C, R * (1.20 + k * 0.17), 0, TAU, 96, Color(0, 0, 0, 0.18), R * 0.05, true)

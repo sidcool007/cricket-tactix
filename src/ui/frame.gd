@@ -3,14 +3,6 @@ extends RefCounted
 ## Standard screen scaffold: dimmed stadium backdrop, header (back + title + right slot) and a body container.
 
 static func build(host: Control, title: String, back: bool = true, art_seed: int = 3) -> Dictionary:
-	var art := StadiumArt.new()
-	art.seed_v = art_seed
-	art.set_anchors_preset(Control.PRESET_FULL_RECT)
-	host.add_child(art)
-	var shade := ColorRect.new()
-	shade.color = Color(0.03, 0.06, 0.09, 0.80)
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	host.add_child(shade)
 	var root := UI.vbox([], 10)
 	var mm := UI.margin(root, 20, 20, 20, 16)
 	mm.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -19,6 +11,7 @@ static func build(host: Control, title: String, back: bool = true, art_seed: int
 	head.custom_minimum_size = Vector2(0, 54)
 	if back:
 		var b := GButton.make("BACK", "secondary", 22)
+		b.glyph = "back"
 		b.custom_minimum_size = Vector2(110, 54)
 		b.pressed.connect(func(): Game.back())
 		head.add_child(b)

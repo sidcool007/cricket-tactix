@@ -33,9 +33,11 @@ func setup(_a: Dictionary) -> void:
 		var bar := ColorRect.new()
 		bar.color = col
 		bar.custom_minimum_size = Vector2(5, 0)
-		var line := UI.hbox([bar, UI.vbox([UI.hbox([UI.label("%s v %s" % [h.a, h.b], 22, Tok.TEXT, "display"), UI.spacer(),
+		var tv := UI.vbox([UI.hbox([UI.label("%s v %s" % [h.a, h.b], 22, Tok.TEXT, "display"), UI.spacer(),
 			UI.label(dn[clampi(int(h.diff), 0, 3)].to_upper() + "  ·  " + String(h.mode).to_upper(), 14, Tok.TEXT_2, "bold")], 8),
-			UI.label("%s  |  %s  ·  %s" % [h.s0, h.s1, String(h.text).capitalize()], 15, Tok.TEXT_2, "body")], -2)], 10)
+			UI.label("%s  |  %s  ·  %s" % [h.s0, h.s1, String(h.text).capitalize()], 15, Tok.TEXT_2, "body")], -2)
+		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var line := UI.hbox([bar, tv], 10)
 		hv.add_child(UI.panel(line, Color(Tok.SURFACE, 0.95), 8, 8))
 	# achievements
 	var av := UI.vbox([], 6)

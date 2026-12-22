@@ -4,7 +4,9 @@ extends Button
 
 var kind := "secondary"
 var selected := false : set = set_selected
-var icon_glyph := ""
+var glyph := "" : set = set_glyph
+var _t := 0.0
+var _apply_glyph_margin := false
 
 static func make(txt: String, k: String = "secondary", size: int = 24) -> GButton:
 	var b := GButton.new()
@@ -18,6 +20,8 @@ static func make(txt: String, k: String = "secondary", size: int = 24) -> GButto
 	return b
 
 func _ready() -> void:
+	if kind == "primary":
+		set_process(true)
 	focus_mode = Control.FOCUS_NONE
 	pivot_offset = size * 0.5
 	resized.connect(func(): pivot_offset = size * 0.5)
@@ -33,11 +37,17 @@ func _down() -> void:
 func _up() -> void:
 	create_tween().tween_property(self, "scale", Vector2.ONE, 0.10).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
+func set_glyph(g: String) -> void:
+	glyph = g
+	restyle()
+	queue_redraw()
+
 func set_selected(v: bool) -> void:
 	selected = v
 	restyle()
 
 func restyle() -> void:
+	_apply_glyph_margin = glyph != ""
 	var n: StyleBoxFlat
 	var h: StyleBoxFlat
 	var p: StyleBoxFlat
@@ -80,6 +90,9 @@ func restyle() -> void:
 		else:
 			n = Tok.box(Color("2B3D4B"), 10, Tok.GOLD, 3, 6, 12)
 		h = n
+	if glyph != "":
+		for st in [n, h, p, d]:
+			st.content_margin_left = 44.0
 	add_theme_stylebox_override("normal", n)
 	add_theme_stylebox_override("hover", h)
 	add_theme_stylebox_override("pressed", p)
@@ -89,3 +102,23 @@ func restyle() -> void:
 	add_theme_color_override("font_hover_color", fc)
 	add_theme_color_override("font_pressed_color", fc)
 	add_theme_color_override("font_disabled_color", Color(Tok.TEXT_2, 0.55))
+
+func _process(d: float) -> void:
+	if kind == "primary" and is_visible_in_tree() and not disabled:
+		_t = fmod(_t + d * 0.45, 3.0)
+		queue_redraw()
+
+func _draw() -> void:
+	var dis := disabled
+	var base: Color = Color("1A1405") if kind == "primary" else (Tok.GOLD if selected and kind != "tab" else Tok.TEXT)
+	if kind == "tab" and selected:
+		base = Color("1A1405")
+	if glyph != "":
+		var gx := 26.0
+		Glyphs.draw(self, glyph, Vector2(gx, size.y * 0.5), minf(size.y * 0.42, 26.0), Color(base, 0.4 if dis else 0.95))
+	if kind == "primary" and not dis:
+		# glossy top highlight + travelling sheen
+		draw_rect(Rect2(6, 5, size.x - 12, size.y * 0.32), Color(1, 1, 1, 0.14), true)
+		if _t < 1.0:
+			var x := -60.0 + (size.x + 120.0) * _t
+			draw_polygon(PackedVector2Array([Vector2(x, 4), Vector2(x + 26, 4), Vector2(x - 10, size.y - 8), Vector2(x - 36, size.y - 8)]), PackedColorArray([Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.22), Color(1, 1, 1, 0.22), Color(1, 1, 1, 0.0)]))

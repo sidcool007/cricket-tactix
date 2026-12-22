@@ -147,7 +147,7 @@ static func _candidates(m: CricketMatch, fast: bool) -> Array:
 			out.append({"type": dd.type, "line": ln, "tactic": "attack" if want_wkts else "control"})
 	return out
 
-static func choose_delivery(m: CricketMatch, best_only: bool = false, fast: bool = false) -> Dictionary:
+static func choose_delivery(m: CricketMatch, best_only: bool = false, fast: bool = false, coach: bool = false) -> Dictionary:
 	var inn := m.cur()
 	var human_batter: bool = m.s.user == inn.bat
 	var cands := _candidates(m, fast)
@@ -159,6 +159,13 @@ static func choose_delivery(m: CricketMatch, best_only: bool = false, fast: bool
 			var pr := Resolver.probs(_ctx_for(m, INTENTS[k], c.type, c.line, c.tactic))
 			v += p[k] * outcome_value(m, inn, pr)
 		vals.append(-v)  # bowler minimises batter value
+	if coach:
+		# The coach is a good assistant, not an oracle: a seeded pick among the three best options.
+		var order: Array = range(vals.size())
+		order.sort_custom(func(a, b): return vals[a] > vals[b])
+		var r := _rng(m, 7).randf()
+		var rank := 0 if r < 0.40 else (1 if r < 0.75 else 2)
+		return cands[order[mini(rank, order.size() - 1)]]
 	if best_only:
 		return cands[vals.find(vals.max())]
 	var L := lvl(m)
@@ -247,7 +254,7 @@ static func hint_intent(m: CricketMatch) -> Dictionary:
 
 static func hint_delivery(m: CricketMatch) -> Dictionary:
 	var inn := m.cur()
-	var c := choose_delivery(m, true, true)
+	var c := choose_delivery(m, false, true, true)
 	var why := ""
 	var info := m.info()
 	if inn.free_hit:

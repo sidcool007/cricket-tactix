@@ -35,12 +35,13 @@ func set_selected(v: bool) -> void:
 	queue_redraw()
 
 func restyle() -> void:
-	var n := Tok.box(Tok.ELEVATED, 12, Tok.DIVIDER, 1, 4, 8)
-	var h := Tok.box(Color("2B3D4B"), 12, accent, 2, 4, 8)
+	var tint := Tok.ELEVATED.lerp(accent, 0.16)
+	var n := Tok.box(tint, 12, Color(accent, 0.45), 1, 4, 8)
+	var h := Tok.box(tint.lightened(0.08), 12, accent, 2, 4, 8)
 	var p := Tok.box(Color("1B2831"), 12, accent, 2, 0, 8)
 	var d := Tok.box(Color("151E26"), 12, Color("232E37"), 1, 0, 8)
 	if selected:
-		n = Tok.box(Color("2D4252"), 12, accent, 3, 8, 8)
+		n = Tok.box(Tok.ELEVATED.lerp(accent, 0.32), 12, accent, 3, 10, 8)
 		h = n
 	add_theme_stylebox_override("normal", n)
 	add_theme_stylebox_override("hover", h)
@@ -58,7 +59,9 @@ func _draw() -> void:
 	var has_sub := sub != ""
 	var total := th + (sf.get_height(ss) + 2 if has_sub else 0.0)
 	var y0 := (size.y - total) * 0.5
-	# accent bar
+	# gloss + accent bar
+	if not disabled:
+		draw_rect(Rect2(5, 4, size.x - 10, size.y * 0.38), Color(1, 1, 1, 0.05), true)
 	if not disabled:
 		draw_rect(Rect2(size.x * 0.5 - 18, 6, 36, 4), accent if selected else Color(accent, 0.55))
 	draw_string(f, Vector2(0, y0 + f.get_ascent(fs) + 4), title, HORIZONTAL_ALIGNMENT_CENTER, size.x, fs, tc)

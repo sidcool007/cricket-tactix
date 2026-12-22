@@ -29,6 +29,7 @@ var top_over: Label
 var top_l1: Label
 var top_l2: Label
 var top_crest_holder: Control
+var top_panel: PanelContainer
 var pp_badge: Label
 var bat_lbls: Array = []
 var bowl_lbl: Label
@@ -109,6 +110,7 @@ func _build() -> void:
 
 func _build_top() -> Control:
 	var p := PanelContainer.new()
+	top_panel = p
 	p.add_theme_stylebox_override("panel", Tok.box(Tok.SURFACE, 12, Tok.DIVIDER, 1, 0, 8))
 	var v := UI.vbox([], 2)
 	p.add_child(v)
@@ -196,17 +198,21 @@ func _build_info() -> Control:
 func _build_bottom() -> Control:
 	var h := UI.hbox([], 6)
 	var mk := func(t: String, cb: Callable) -> GButton:
-		var b := GButton.make(t, "secondary", 17)
+		var b := GButton.make(t, "secondary", 15)
 		b.custom_minimum_size = Vector2(0, 54)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(cb)
 		h.add_child(b)
 		return b
-	mk.call("PAUSE", _open_pause)
+	var gl := ["pause", "field", "card", "sim", "speed"]
+	mk.call("PAUSE", _open_pause).glyph = gl[0]
 	btn_tactics = mk.call("FIELD", func(): _open_plan(false))
-	mk.call("CARD", _open_card)
+	btn_tactics.glyph = gl[1]
+	mk.call("CARD", _open_card).glyph = gl[2]
 	btn_auto = mk.call("SIM OVER", _toggle_auto)
+	btn_auto.glyph = gl[3]
 	btn_speed = mk.call("", _cycle_speed)
+	btn_speed.glyph = gl[4]
 	_update_speed_btn()
 	return h
 
@@ -224,7 +230,7 @@ func _cycle_speed() -> void:
 	_update_speed_btn()
 
 func _update_speed_btn() -> void:
-	btn_speed.text = "SPEED " + SPEED_NAMES[clampi(int(Game.setting("anim")), 0, 2)]
+	btn_speed.text = SPEED_NAMES[clampi(int(Game.setting("anim")), 0, 2)]
 
 func _next() -> void:
 	if dead:
@@ -416,6 +422,8 @@ func _hud() -> void:
 	var cr := Crest.make(bt, 44)
 	cr.position = Vector2(0, 0)
 	top_crest_holder.add_child(cr)
+	var sb := Tok.box(Tok.SURFACE.lerp(Color(bt.c1), 0.06), 12, Color(bt.c1).darkened(0.1), 2, 6, 8)
+	top_panel.add_theme_stylebox_override("panel", sb)
 	top_team.text = String(bt.name).to_upper()
 	top_score.text = "%d/%d" % [inn.runs, inn.wkts]
 	top_over.text = "(%s / %d)" % [m.over_text(inn.balls), inn.rules.overs]
