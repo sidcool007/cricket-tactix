@@ -293,7 +293,49 @@ func _draw() -> void:
 			_tag(Vector2(s_pos.x, minf(s_pos.y, C.y - PH) - rad - 14), Pl.short_name(striker), Tok.GOLD)
 	if has:
 		_draw_ball(a, t, rad)
+		_draw_fx(a, t, rad)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+## Presentation-only hit effects. Everything here derives from the already-resolved event; it never feeds back.
+func _draw_fx(a: Dictionary, t: float, rad: float) -> void:
+	# pitch dust where the ball bounces
+	var t_bounce: float = a.t_release + (a.t_contact - a.t_release) * 0.62
+	if t >= t_bounce and t < t_bounce + 0.35:
+		var u := (t - t_bounce) / 0.35
+		for k in 5:
+			var ang := -PI * 0.5 + (k - 2) * 0.55
+			draw_circle(a.p_pitch + Vector2(cos(ang), sin(ang)) * (4.0 + u * 14.0), 2.4 * (1.0 - u), Color(0.82, 0.72, 0.5, 0.55 * (1.0 - u)))
+	if t < a.t_contact:
+		return
+	var big: int = a.get("big", 0)
+	var u2: float = clampf((t - a.t_contact) / 0.4, 0.0, 1.0)
+	var col := Tok.GOLD_LIGHT if big != 2 else Tok.GREEN_LIGHT
+	if a.get("wicket", false):
+		col = Tok.DANGER
+	# bat impact: expanding ring and sparks
+	if u2 < 1.0 and (big > 0 or a.get("wicket", false) or a.get("runs_run", 0) >= 2):
+		var n := 10 if big > 0 else 6
+		for k in n:
+			var ang := TAU * k / n + 0.3
+			var d := (6.0 + u2 * (46.0 if big > 0 else 26.0))
+			draw_line(a.p_bat + Vector2(cos(ang), sin(ang)) * d * 0.6, a.p_bat + Vector2(cos(ang), sin(ang)) * d, Color(col, 1.0 - u2), 3.0 if big > 0 else 2.0, true)
+		draw_arc(a.p_bat, 8.0 + u2 * 40.0, 0, TAU, 28, Color(col, 0.8 * (1.0 - u2)), 3.0, true)
+	# boundary arrival: burst at the rope
+	if big > 0 and a.get("show_after", false):
+		var te: float = a.t_contact + a.t_after
+		if t >= te and t < te + 0.5:
+			var u3 := (t - te) / 0.5
+			for k in 12:
+				var ang2 := TAU * k / 12.0
+				draw_line(a.p_end + Vector2(cos(ang2), sin(ang2)) * (8.0 + u3 * 30.0), a.p_end + Vector2(cos(ang2), sin(ang2)) * (14.0 + u3 * 44.0), Color(Tok.GOLD, 1.0 - u3), 3.0, true)
+	# striker celebration pulse after a boundary or a wicket for the fielding side
+	if big > 0 and t > a.t_contact + 0.25 and t < a.t_contact + 1.1:
+		var u4: float = (t - a.t_contact - 0.25) / 0.85
+		draw_arc(C + Vector2(R * 0.02, -PH + R * 0.01), rad * (1.6 + u4 * 1.8), 0, TAU, 28, Color(Tok.GOLD, 0.7 * (1.0 - u4)), 3.0, true)
+	# wicket: red edge pulse
+	if a.get("wicket", false) and t < a.t_contact + 0.8:
+		var u5: float = (t - a.t_contact) / 0.8
+		draw_arc(C, R * 1.0, 0, TAU, 96, Color(Tok.DANGER, 0.55 * (1.0 - u5)), 10.0, true)
 
 func _draw_ball(a: Dictionary, t: float, rad: float) -> void:
 	var br := maxf(R * 0.016, 3.5)
@@ -334,7 +376,10 @@ func _draw_ball(a: Dictionary, t: float, rad: float) -> void:
 	if not vis:
 		return
 	for i in trail.size():
-		draw_circle(trail[i], br * (0.9 - i * 0.12), Color(1, 1, 1, 0.22 - i * 0.03))
+		var tc := Color(1, 1, 1, 0.22 - i * 0.03)
+		if a.get("big", 0) > 0 and t >= a.t_contact:
+			tc = Color(Tok.GOLD_LIGHT if a.big == 1 else Tok.GREEN_LIGHT, 0.5 - i * 0.07)
+		draw_circle(trail[i], br * (1.1 - i * 0.14), tc)
 	draw_circle(pos + Vector2(h * R * 0.05, h * R * 0.09 + br * 0.4), br * 0.9, Color(0, 0, 0, 0.3))
 	var bp := pos - Vector2(0, h * R * 0.07)
 	draw_circle(bp, br * (1.0 + h * 0.5), Color("D32F2F"))
@@ -350,6 +395,8 @@ func _draw_ball(a: Dictionary, t: float, rad: float) -> void:
 		draw_arc(sp, 10.0 + u4 * 30.0, 0, TAU, 24, Color(Tok.DANGER, 1.0 - u4), 3.0)
 
 # ----------------------------------------------------------------------------------- animation
+static var debug_freeze := -1.0   # dev screenshots only: hold the animation at this fraction of its length
+
 func play(ev: Dictionary, speed: float) -> void:
 	## Presents an ALREADY RESOLVED event. Nothing here can change the result.
 	if _tween and _tween.is_running():
@@ -357,6 +404,13 @@ func play(ev: Dictionary, speed: float) -> void:
 	anim = _build(ev)
 	flash = 0.0
 	shake = 0.0
+	if debug_freeze >= 0.0:
+		if OS.get_environment("FORCEBIG") != "":
+			anim["big"] = int(OS.get_environment("FORCEBIG"))
+			anim["aerial"] = true
+		anim_t = anim.dur * debug_freeze
+		_set_t(anim_t)
+		return
 	if speed <= 0.0:
 		anim_t = anim.dur
 		anim = {}

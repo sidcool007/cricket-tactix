@@ -66,7 +66,35 @@ static func after(kind: String, main: Node) -> void:
 		"field":
 			scr._close_overlay()
 			scr._open_plan(false)
+		"tile6", "tile4":
+			FieldView.debug_freeze = float(OS.get_environment("FREEZE") if OS.get_environment("FREEZE") != "" else "0.5")
+			scr._close_overlay()
+			var want := kind.substr(4)
+			for t in _tiles(scr):
+				if String(t.title) == want:
+					t.pressed.emit()
+					return
+			for bb in _buttons(scr):
+				if bb.text == "BOWL":
+					bb.pressed.emit()
+					return
 	await main.get_tree().create_timer(0.4).timeout
+
+static func _buttons(n: Node) -> Array:
+	var out: Array = []
+	if n is GButton:
+		out.append(n)
+	for c in n.get_children():
+		out.append_array(_buttons(c))
+	return out
+
+static func _tiles(n: Node) -> Array:
+	var out: Array = []
+	if n is Tile:
+		out.append(n)
+	for c in n.get_children():
+		out.append_array(_tiles(c))
+	return out
 
 static func _find(n: Node) -> Node:
 	if n.has_method("_close_overlay"):
