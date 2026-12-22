@@ -276,7 +276,7 @@ func ball_ctx(intent: int, dv: Dictionary, preset: String = "") -> Dictionary:
 		"dtype": dv.type, "line": dv.get("line", "stumps"), "tactic": dv.get("tactic", "none"),
 		"bat_form": s.form[inn.bat][inn.striker], "bat_conf": card.conf, "bat_balls": card.balls,
 		"pressure": _pressure(inn, card), "bowl_fat": maxf(fat, 0.0), "bowl_morale": -minf(4.0, recent * 1.5),
-		"rep_pen": rep_pen, "rep_n": rep, "venue": s.venue, "over": over, "wear": clampf(balls_total() / (2.0 * s.main_rules.overs * 6.0), 0.0, 1.0),
+		"rep_pen": rep_pen, "rep_n": rep, "venue": s.venue, "over": over, "frac": float(over) / float(inn.rules.overs), "wear": clampf(balls_total() / (2.0 * s.main_rules.overs * 6.0), 0.0, 1.0),
 		"inn_no": inn.idx, "cov": Field.coverage(pos), "pos": pos, "fq": fq, "fq_over": 1.0 - fq, "free_hit": inn.free_hit,
 		"exec_mult": lv.exec if ai_bowls else 1.0,
 	}

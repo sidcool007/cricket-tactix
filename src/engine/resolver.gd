@@ -79,7 +79,9 @@ static func bat_eff(c: Dictionary) -> float:
 	s += c.bat_form + settled * 5.0 + c.bat_conf
 	var pr: float = c.pressure
 	s -= pr * 13.0
-	s += clampf((float(c.over) - 10.0) / 10.0, 0.0, 1.0) * 3.0  # softer ball, set batters
+	var fr: float = float(c.get("frac", float(c.over) / 20.0))
+	s += clampf((fr - 0.5) / 0.5, 0.0, 1.0) * 3.0  # softer ball, set batters
+	s += clampf((fr - 0.75) / 0.25, 0.0, 1.0) * CAL.death  # death overs: freer hitting, tired attack
 	if c.intent >= 2 and c.get("non"):
 		s += (c.non.a.running - 60.0) * 0.04  # a quick partner helps
 	return s
@@ -91,7 +93,7 @@ static func bow_eff(c: Dictionary) -> float:
 	var d: Dictionary = DEL[c.dtype]
 	var s: float
 	if d.pace:
-		var new_ball := clampf(1.15 - float(c.over) / 18.0, 0.35, 1.0)
+		var new_ball := clampf(1.15 - float(c.get("frac", float(c.over) / 20.0)) * 20.0 / 18.0, 0.35, 1.0)
 		s = a.pace * .30 + a.accuracy * .28 + a.swing * clampf(v.swing * new_ball * 1.3, .3, 1.2) * .16 + a.control * .16 + a.variation * .10
 		if c.dtype == "bouncer" or c.dtype == "short":
 			s += (v.bounce - 1.0) * 22.0
@@ -148,7 +150,7 @@ static func sector_weights(c: Dictionary) -> Array:
 	return w
 
 # Calibration knobs (see docs/CALIBRATION.md). offset recentres skill edge so equal teams are neutral.
-static var CAL := {"offset": 18.0, "b4": 0.80, "b6": 0.85, "w": 0.55}
+static var CAL := {"offset": 21.0, "b4": 0.80, "b6": 0.85, "w": 0.55, "fit": 0.5, "death": 8.0}
 static var _neutral_cache: Dictionary = {}
 
 static func _fm(cv: Array, fq: float, intent: int) -> Array:
@@ -175,7 +177,7 @@ static func _neutral(intent: int) -> Array:
 static func dist(c: Dictionary, sector: int, eq: float = 0.0) -> Dictionary:
 	var b: Dictionary = BASE[c.intent]
 	var d: Dictionary = DEL[c.dtype]
-	var edge: float = (bat_eff(c) - bow_eff(c) - CAL.offset) / 50.0 + float(FIT[c.intent][c.dtype]) - eq * 1.2
+	var edge: float = (bat_eff(c) - bow_eff(c) - CAL.offset) / 50.0 + float(FIT[c.intent][c.dtype]) * CAL.fit - eq * 1.2
 	match c.line:
 		"off": if c.intent >= 4: edge -= .05
 		"leg": edge += .06
