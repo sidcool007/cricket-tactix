@@ -79,7 +79,17 @@ static func make_theme() -> Theme:
 static func box(bg: Color, radius: int = R, border: Color = Color(0, 0, 0, 0), bw: int = 0, shadow: int = 0, pad: int = 0) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = bg
-	s.set_corner_radius_all(radius)
+	# House shape: broadcast-graphics chamfer. Top-left and bottom-right corners are cut at 45 degrees
+	# (corner_detail 1 renders a rounded corner as a straight cut); the other two stay almost square.
+	if radius >= 6:
+		var cut := int(clampf(radius * 0.85, 5.0, 14.0))
+		s.corner_detail = 1
+		s.corner_radius_top_left = cut
+		s.corner_radius_bottom_right = cut
+		s.corner_radius_top_right = 2
+		s.corner_radius_bottom_left = 2
+	else:
+		s.set_corner_radius_all(radius)
 	if bw > 0:
 		s.border_color = border
 		s.set_border_width_all(bw)

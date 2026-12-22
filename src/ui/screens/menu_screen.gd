@@ -1,17 +1,9 @@
 extends Control
 
 func _ready() -> void:
-	var art := StadiumArt.new()
-	art.seed_v = 5
-	art.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(art)
-	var shade := ColorRect.new()
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	shade.color = Color(0.04, 0.07, 0.1, 0.35)
-	add_child(shade)
-	var fx := BallFx.new()
-	fx.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(fx)
+	var hero := MenuHero.new()
+	hero.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(hero)
 	var col := UI.vbox([], 12)
 	var root := UI.margin(col, 28, 40, 28, 36)
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -106,30 +98,56 @@ func _continue() -> void:
 class SplashLogo extends Control:
 	func _draw() -> void:
 		var f := Tok.font("display")
-		draw_set_transform_matrix(Transform2D(Vector2(1, 0), Vector2(-0.2, 1), Vector2(26, 0)))
-		draw_string(f, Vector2(0, 84), "CRICKET", HORIZONTAL_ALIGNMENT_LEFT, -1, 96, Tok.TEXT)
-		draw_string(f, Vector2(70, 168), "TACTIX", HORIZONTAL_ALIGNMENT_LEFT, -1, 104, Tok.GOLD)
+		# gold slab behind the second word, cut on the diagonal like a broadcast lower-third
+		draw_colored_polygon(PackedVector2Array([Vector2(0, 96), Vector2(430, 96), Vector2(402, 172), Vector2(0, 172)]), Tok.GOLD)
+		draw_string(f, Vector2(0, 84), "CRICKET", HORIZONTAL_ALIGNMENT_LEFT, -1, 92, Tok.TEXT)
+		draw_string(f, Vector2(14, 160), "TACTIX", HORIZONTAL_ALIGNMENT_LEFT, -1, 92, Color("10161C"))
+		draw_string(Tok.font("bold"), Vector2(440, 150), "T20", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Tok.GOLD)
 
-## A ball that is bowled up the pitch and clatters away in an arc, on a loop. Purely decorative.
-class BallFx extends Control:
+## Flat top-down illustration: an angled pitch with creases and stumps running across the screen, a red ball on a dotted arc.
+class MenuHero extends Control:
 	var t := 0.0
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _process(d: float) -> void:
-		t = fmod(t + d / 3.6, 1.0)
+		t = fmod(t + d / 4.0, 1.0)
 		queue_redraw()
 	func _draw() -> void:
 		var w := size.x
 		var h := size.y
-		var start := Vector2(w * 0.5, h * 0.66)
-		var end := Vector2(w * 0.93, h * 0.34)
-		var apex := h * 0.12
-		for k in 9:
-			var u := clampf(t - k * 0.018, 0.0, 1.0)
-			var p := start.lerp(end, u)
-			p.y -= sin(u * PI) * apex * 2.0
-			var rr := lerpf(15.0, 6.0, u)
-			var a := (1.0 - k / 9.0) * (1.0 - u * 0.6)
-			draw_circle(p, rr, Color(0.86, 0.15, 0.12, a * (0.95 if k == 0 else 0.22)))
-			if k == 0:
-				draw_arc(p, rr * 0.6, 0.4, 2.4, 8, Color(1, 1, 1, 0.8 * a), 1.6, true)
+		draw_rect(Rect2(Vector2.ZERO, size), Color("0A1016"))
+		# outfield disc cropped off the right edge, mowing stripes as flat rings
+		var c := Vector2(w * 0.96, h * 0.44)
+		var rr := h * 0.40
+		for i in 7:
+			draw_circle(c, rr * (1.0 - i / 7.0), Color("143626") if i % 2 == 0 else Color("113021"))
+		draw_arc(c, rr, 0, TAU, 96, Color(1, 1, 1, 0.22), 3.0, true)
+		draw_arc(c, rr * 0.55, 0, TAU, 80, Color(1, 1, 1, 0.12), 2.0, true)
+		# pitch strip, angled
+		var ang := -0.5
+		var dir := Vector2(cos(ang), sin(ang))
+		var nrm := Vector2(-dir.y, dir.x)
+		var pc := Vector2(w * 0.50, h * 0.47)
+		var half_l := h * 0.22
+		var half_w := 34.0
+		var q := PackedVector2Array([pc - dir * half_l - nrm * half_w, pc + dir * half_l - nrm * half_w, pc + dir * half_l + nrm * half_w, pc - dir * half_l + nrm * half_w])
+		draw_colored_polygon(q, Color("B8996A"))
+		for end in [-1.0, 1.0]:
+			var e: Vector2 = pc + dir * half_l * end * 0.86
+			draw_line(e - nrm * (half_w + 14), e + nrm * (half_w + 14), Color(1, 1, 1, 0.9), 3.0)
+			for k in 3:
+				var sp: Vector2 = pc + dir * half_l * end * 0.97 + nrm * (k - 1) * 8.0
+				draw_circle(sp, 3.5, Color("F2E7CF"))
+		# bowled ball: dotted arc then a bright ball
+		var a := pc - dir * half_l * 0.9
+		var b := pc + dir * half_l * 0.9
+		for i in 18:
+			var u := i / 17.0
+			var p := a.lerp(b, u) + nrm * sin(u * PI) * -46.0
+			draw_circle(p, 2.2, Color(1, 1, 1, 0.28))
+		var bu := t
+		var bp := a.lerp(b, bu) + nrm * sin(bu * PI) * -46.0
+		draw_circle(bp, 11.0, Color("D6372C"))
+		draw_arc(bp, 6.0, 0.3, 2.5, 8, Color(1, 1, 1, 0.85), 2.0, true)
+		# darkening toward the text column
+		draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(w * 0.75, 0), Vector2(w * 0.75, h), Vector2(0, h)]), PackedColorArray([Color(0.04, 0.06, 0.09, 0.92), Color(0.04, 0.06, 0.09, 0.0), Color(0.04, 0.06, 0.09, 0.0), Color(0.04, 0.06, 0.09, 0.92)]))

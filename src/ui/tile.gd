@@ -61,8 +61,6 @@ func _draw() -> void:
 	var y0 := (size.y - total) * 0.5
 	# gloss + accent bar
 	if not disabled:
-		draw_rect(Rect2(5, 4, size.x - 10, size.y * 0.38), Color(1, 1, 1, 0.05), true)
-	if not disabled:
 		draw_rect(Rect2(size.x * 0.5 - 18, 6, 36, 4), accent if selected else Color(accent, 0.55))
 	draw_string(f, Vector2(0, y0 + f.get_ascent(fs) + 4), title, HORIZONTAL_ALIGNMENT_CENTER, size.x, fs, tc)
 	if has_sub:

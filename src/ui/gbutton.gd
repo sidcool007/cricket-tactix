@@ -20,8 +20,6 @@ static func make(txt: String, k: String = "secondary", size: int = 24) -> GButto
 	return b
 
 func _ready() -> void:
-	if kind == "primary":
-		set_process(true)
 	focus_mode = Control.FOCUS_NONE
 	clip_contents = true
 	pivot_offset = size * 0.5
@@ -104,11 +102,6 @@ func restyle() -> void:
 	add_theme_color_override("font_pressed_color", fc)
 	add_theme_color_override("font_disabled_color", Color(Tok.TEXT_2, 0.55))
 
-func _process(d: float) -> void:
-	if kind == "primary" and is_visible_in_tree() and not disabled:
-		_t = fmod(_t + d * 0.45, 3.0)
-		queue_redraw()
-
 func _draw() -> void:
 	var dis := disabled
 	var base: Color = Color("1A1405") if kind == "primary" else (Tok.GOLD if selected and kind != "tab" else Tok.TEXT)
@@ -117,9 +110,3 @@ func _draw() -> void:
 	if glyph != "":
 		var gx := 26.0
 		Glyphs.draw(self, glyph, Vector2(gx, size.y * 0.5), minf(size.y * 0.42, 26.0), Color(base, 0.4 if dis else 0.95))
-	if kind == "primary" and not dis:
-		# glossy top highlight + travelling sheen
-		draw_rect(Rect2(6, 5, size.x - 12, size.y * 0.32), Color(1, 1, 1, 0.14), true)
-		if _t < 1.0:
-			var x := -60.0 + (size.x + 120.0) * _t
-			draw_polygon(PackedVector2Array([Vector2(x, 4), Vector2(x + 26, 4), Vector2(x - 10, size.y - 8), Vector2(x - 36, size.y - 8)]), PackedColorArray([Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.22), Color(1, 1, 1, 0.22), Color(1, 1, 1, 0.0)]))

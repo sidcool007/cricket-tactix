@@ -111,10 +111,7 @@ func draw_static(c: CanvasItem) -> void:
 	rng.seed = 11
 	# stands: deep gradient, corner floodlight pools and a thin ring of crowd
 	c.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]),
-		PackedColorArray([Color("070C12"), Color("070C12"), Color("0F1B27"), Color("0F1B27")]))
-	for corner in [Vector2.ZERO, Vector2(size.x, 0), Vector2(0, size.y), size]:
-		for g in 5:
-			c.draw_circle(corner, R * (0.75 - g * 0.12), Color(1, 0.95, 0.8, 0.02 + g * 0.01))
+		PackedColorArray([Color("0A1016"), Color("0A1016"), Color("0A1016"), Color("0A1016")]))
 	var crowd_cols := [Color("2A3A4A"), Color("34475A"), Color("4A3434"), Color("324A40"), Color("5A5A40"), Color("3E3E5A"), Color("6E6248"), Color("465A6C")]
 	var n := int(PI * R * R * 1.6 / 22.0)
 	for i in n:
@@ -366,8 +363,9 @@ func _draw_ball(a: Dictionary, t: float, rad: float) -> void:
 		if a.aerial:
 			h = sin(PI * u3) * a.arc + 0.05
 		vis = true
-		for k in 5:
-			var uk := maxf(u3 - (k + 1) * 0.035, 0.0)
+		var nk := 14 if a.get("big", 0) > 0 else 5
+		for k in nk:
+			var uk := maxf(u3 - (k + 1) * 0.025, 0.0)
 			trail.append(a.p_bat.lerp(a.p_end, 1.0 - pow(1.0 - uk, 2.2)))
 		if u3 >= 1.0 and a.get("fade_end", false):
 			vis = false
@@ -375,11 +373,17 @@ func _draw_ball(a: Dictionary, t: float, rad: float) -> void:
 		return
 	if not vis:
 		return
-	for i in trail.size():
-		var tc := Color(1, 1, 1, 0.22 - i * 0.03)
-		if a.get("big", 0) > 0 and t >= a.t_contact:
-			tc = Color(Tok.GOLD_LIGHT if a.big == 1 else Tok.GREEN_LIGHT, 0.5 - i * 0.07)
-		draw_circle(trail[i], br * (1.1 - i * 0.14), tc)
+	if a.get("big", 0) > 0 and t >= a.t_contact and trail.size() > 1:
+		# tapering ribbon behind a boundary shot: reads as speed and shows the line of the shot
+		var rc: Color = Tok.GOLD_LIGHT if a.big == 1 else Tok.GREEN_LIGHT
+		var prev: Vector2 = pos
+		for i in trail.size():
+			var f := 1.0 - float(i) / trail.size()
+			draw_line(prev, trail[i], Color(rc, 0.75 * f), maxf(br * 1.8 * f, 1.0), true)
+			prev = trail[i]
+	else:
+		for i in trail.size():
+			draw_circle(trail[i], br * (1.1 - i * 0.14), Color(1, 1, 1, 0.22 - i * 0.03))
 	draw_circle(pos + Vector2(h * R * 0.05, h * R * 0.09 + br * 0.4), br * 0.9, Color(0, 0, 0, 0.3))
 	var bp := pos - Vector2(0, h * R * 0.07)
 	draw_circle(bp, br * (1.0 + h * 0.5), Color("D32F2F"))
