@@ -44,5 +44,5 @@ Not run: a Legend-level T20 batting sweep (stopped to restart at smaller scale),
 | Check | Result |
 |---|---|
 | Engine tests | 12,189 checks, 0 failures |
-| UI-driven Tactix Cup (`--drive=cup`) | Full cup completed through real buttons: 9 user matches, 2,145 presses, stage `done`, no script errors (run before the spread fix) |
+| UI-driven Tactix Cup (`--drive=cup`) | Full cup completed through real buttons: 9 user matches, 2,145 presses, stage `done`, no script errors (run before the spread fix). Re-run after it: 8 user matches, 2,116 presses, margins 13 runs, 9 wkts, 98, 55, 8 wkts, 2 wkts, 8 wkts, 7 wkts, no script errors |
 | Spread and strength probes | See CALIBRATION.md |

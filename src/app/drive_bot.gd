@@ -16,6 +16,8 @@ var seen := {}
 func _ready() -> void:
 	rng.seed = 7
 	Game.profile.settings["seen_help"] = true
+	if mode == "cup":
+		Game.profile.tournament = {}
 	t0 = Time.get_ticks_msec()
 
 func _visible_buttons(n: Node, out: Array) -> void:
