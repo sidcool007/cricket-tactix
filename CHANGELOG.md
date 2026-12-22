@@ -2,6 +2,7 @@
 
 ## M5e — Commentary feed
 - Right panel now shows a rolling 3-ball commentary feed (newest ball larger; wickets red, boundaries gold) instead of a single overwritten line. UI only; engine untouched.
+- Newest commentary entry shows a one-line "Why" derived only from fields the engine already records (execution quality, intent, extras, dismissal). Descriptive, not a causal model; it never feeds outcomes.
 
 ## Unreleased — M5d: home, settings, audio, tutorial
 

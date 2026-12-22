@@ -688,7 +688,8 @@ func _banner(ev: Dictionary) -> void:
 
 
 func _comment(ev: Dictionary) -> void:
-	_comm_log.push_front({"t": _comment_text(ev), "w": ev.wicket != null, "b": ev.boundary != ""})
+	var why := _why(ev)
+	_comm_log.push_front({"t": _comment_text(ev), "y": why, "w": ev.wicket != null, "b": ev.boundary != ""})
 	while _comm_log.size() > 3:
 		_comm_log.pop_back()
 	_clear(comm_box)
@@ -703,6 +704,37 @@ func _comment(ev: Dictionary) -> void:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size.x = 210
 		comm_box.add_child(l)
+		if i == 0 and it.y != "":
+			var y := T.label(it.y, 12, T.GOLD)
+			y.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			y.custom_minimum_size.x = 210
+			comm_box.add_child(y)
+
+
+## One factual reason line from fields the engine already recorded. Descriptive only.
+func _why(ev: Dictionary) -> String:
+	var ex: String = ev.execution
+	var it: int = ev.intent
+	if ev.extra == "wide" or ev.extra == "no_ball":
+		return "Why: bowler lost control of the delivery."
+	if ev.wicket != null:
+		if ex == "good":
+			return "Why: well-executed delivery beat the batter."
+		if it >= 4:
+			return "Why: going for %d raised the risk." % it
+		return "Why: a mistake from the batter."
+	if ev.boundary != "":
+		if ex == "poor":
+			return "Why: loose delivery, punished."
+		if it >= 4:
+			return "Why: the %d intent came off." % it
+		return "Why: well timed into a gap."
+	if ev.bat_runs == 0 and ev.extra == "":
+		if ex == "good":
+			return "Why: tight delivery, hard to score off."
+		if it >= 4:
+			return "Why: the %d intent did not connect." % it
+	return ""
 
 
 func _comment_text(ev: Dictionary) -> String:
