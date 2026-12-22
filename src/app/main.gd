@@ -66,6 +66,9 @@ func _dev_shot(dev: Dictionary) -> void:
 	print("saved ", dev.out)
 	get_tree().quit()
 
+const MIN_TOP := 40.0
+const MIN_BOTTOM := 56.0
+
 func _apply_safe_area() -> void:
 	var safe := DisplayServer.get_display_safe_area()
 	var win := DisplayServer.window_get_size()
@@ -80,6 +83,9 @@ func _apply_safe_area() -> void:
 		t = safe.position.y * k
 		r = (win.x - safe.end.x) * k
 		b = (win.y - safe.end.y) * k
+	# Guaranteed breathing room for status bar, gesture bar and 3-button/collapsible navigation, even when the OS reports no safe area.
+	t = maxf(t, MIN_TOP)
+	b = maxf(b, MIN_BOTTOM)
 	for side in [["margin_left", l], ["margin_top", t], ["margin_right", r], ["margin_bottom", b]]:
 		holder.add_theme_constant_override(side[0], int(maxf(side[1], 0.0)))
 
