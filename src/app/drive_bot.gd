@@ -15,6 +15,7 @@ var seen := {}
 
 func _ready() -> void:
 	rng.seed = 7
+	Game.profile.settings["seen_help"] = true
 	t0 = Time.get_ticks_msec()
 
 func _visible_buttons(n: Node, out: Array) -> void:
@@ -39,6 +40,8 @@ func _process(_dt: float) -> void:
 	if Time.get_ticks_msec() - t0 > 240000:
 		print("DRIVE TIMEOUT presses=", presses, " screen=", main.current_name)
 		get_tree().quit(2)
+		return
+	if main._busy:
 		return
 	var sc: Control = main.screen
 	var name: String = main.current_name
@@ -99,6 +102,8 @@ func _process(_dt: float) -> void:
 				_press(dls[rng.randi() % dls.size()])
 				return
 		"result":
+			if Game.cm == null:
+				return
 			done_matches += 1
 			print("DRIVE MATCH DONE  presses=", presses, "  result=", Game.cm.s.result.get("text", "?"), "  ms=", Time.get_ticks_msec() - t0)
 			Game.cm = null

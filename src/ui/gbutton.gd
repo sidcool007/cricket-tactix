@@ -23,6 +23,7 @@ func _ready() -> void:
 	if kind == "primary":
 		set_process(true)
 	focus_mode = Control.FOCUS_NONE
+	clip_contents = true
 	pivot_offset = size * 0.5
 	resized.connect(func(): pivot_offset = size * 0.5)
 	button_down.connect(_down)

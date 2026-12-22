@@ -370,6 +370,7 @@ func _after(ev: Dictionary) -> void:
 		delay = 1.0
 	elif ev.boundary == 6:
 		_show_banner("SIX!", Tok.GOLD_LIGHT)
+		Confetti.burst(fv.get_parent(), fv.get_parent().size * 0.5, 40)
 		delay = 0.7
 	elif ev.boundary == 4:
 		_show_banner("FOUR!", Tok.GOLD)

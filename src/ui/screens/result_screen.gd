@@ -10,6 +10,11 @@ func setup(a: Dictionary) -> void:
 		Game.go("menu", {}, false)
 		return
 	var f := Frame.build(self, "Full Time", false, 9)
+	if info.get("won", false):
+		get_tree().create_timer(0.35).timeout.connect(func():
+			if is_inside_tree():
+				Confetti.burst(self, Vector2(360, 330), 120)
+				Sfx.play("cheer"))
 	var body: VBoxContainer = f.body
 	var r: Dictionary = m.s.result
 	var ctx: Dictionary = info.get("ctx", {})

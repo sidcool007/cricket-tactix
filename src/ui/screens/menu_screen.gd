@@ -26,8 +26,14 @@ func _ready() -> void:
 		_stat("%d" % st.matches, "MATCHES"), _stat("%d" % st.wins, "WINS"), _stat("%d" % Game.total_stars(), "STARS")], 22),
 		Color(Tok.SURFACE, 0.88), 14)
 	col.add_child(chip)
-	col.add_child(UI.label("TACTICAL T20 CRICKET  ·  FULLY OFFLINE", 16, Tok.GOLD_LIGHT, "bold", HORIZONTAL_ALIGNMENT_LEFT))
+	var tag := UI.label("TACTICAL T20 CRICKET  ·  FULLY OFFLINE", 16, Tok.GOLD_LIGHT, "bold", HORIZONTAL_ALIGNMENT_LEFT)
+	tag.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var hb := GButton.make("HOW TO PLAY", "ghost", 16)
+	hb.custom_minimum_size = Vector2(150, 44)
+	hb.pressed.connect(func(): HowTo.open(self))
+	col.add_child(UI.hbox([tag, hb], 8))
 	col.add_child(UI.spacer())
+	col.add_child(_daily_card())
 	var play := GButton.make("PLAY", "primary", 44)
 	play.custom_minimum_size = Vector2(0, 104)
 	play.glyph = "play"
@@ -62,6 +68,30 @@ func _ready() -> void:
 		nav.add_child(b2)
 	col.add_child(nav)
 	UI.appear(col)
+	if not Game.profile.settings.get("seen_help", false):
+		Game.profile.settings["seen_help"] = true
+		Game.save_profile()
+		get_tree().create_timer(0.6).timeout.connect(func(): if is_inside_tree(): HowTo.open(self))
+
+func _daily_card() -> Control:
+	var sc: Dictionary = Game.daily_scenario()
+	var done := Game.daily_done()
+	var streak := Game.daily_streak()
+	var title := UI.label("DAILY CHALLENGE  ·  " + String(sc.title).to_upper(), 19, Tok.GOLD if not done else Tok.SUCCESS, "bold")
+	title.clip_text = true
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var sub := UI.label("Completed. Come back tomorrow to extend your streak." if done else String(sc.desc), 16, Tok.TEXT_2, "body")
+	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sub.max_lines_visible = 2
+	var left := UI.vbox([title, sub], 2)
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var sv := UI.vbox([UI.label(str(streak), 38, Tok.GOLD_LIGHT if streak > 0 else Tok.TEXT_2, "display", HORIZONTAL_ALIGNMENT_CENTER), UI.label("DAY STREAK", 12, Tok.TEXT_2, "bold", HORIZONTAL_ALIGNMENT_CENTER)], -4)
+	var go := GButton.make("DONE" if done else "GO", "primary" if not done else "tab", 22)
+	go.custom_minimum_size = Vector2(110, 64)
+	go.disabled = done
+	go.pressed.connect(func(): Game.start_scenario(sc, true))
+	var p := UI.panel(UI.hbox([left, sv, go], 14), Color(Tok.SURFACE, 0.9), 12, 14, Tok.GOLD_DARK if not done else Tok.DIVIDER)
+	return p
 
 func _stat(v: String, k: String) -> Control:
 	return UI.vbox([UI.label(v, 34, Tok.TEXT, "display"), UI.label(k, 14, Tok.TEXT_2, "bold")], -2)

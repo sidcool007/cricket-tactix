@@ -43,7 +43,8 @@ func _ready() -> void:
 func _default_profile() -> Dictionary:
 	return {"v": 1, "settings": {"master": 0.9, "sfx": 0.9, "crowd": 0.5, "mute": false, "anim": 1, "hints": true, "vibrate": true, "diff": 1, "team": 0, "overs": 20},
 		"stats": {"matches": 0, "wins": 0, "runs": 0, "wickets": 0, "fours": 0, "sixes": 0, "best": 0, "best_name": "", "best_fig": ""},
-		"history": [], "stars": {}, "ach": {}, "cups": 0, "tournament": {}}
+		"history": [], "stars": {}, "ach": {}, "cups": 0, "tournament": {},
+		"daily": {"done_day": -1, "streak": 0, "best": 0, "wins": 0}}
 
 func _merge(dst: Dictionary, src: Dictionary) -> void:
 	for k in src:
@@ -239,7 +240,34 @@ func total_stars() -> int:
 	return t
 
 # ------------------------------------------------------------------------------ launching matches
-func start_scenario(sc: Dictionary) -> void:
+## Daily challenge: one scenario per calendar day (UTC), chosen deterministically from the day number.
+## Offline, so a device-clock change can skip ahead; that only affects this optional streak, never match fairness.
+func today() -> int:
+	return int(Time.get_unix_time_from_system() / 86400.0)
+
+func daily_scenario() -> Dictionary:
+	return Content.SCENARIOS[(today() * 7 + 3) % Content.SCENARIOS.size()]
+
+func daily_done() -> bool:
+	return int(profile.daily.done_day) == today()
+
+## Streak shown to the player; it lapses if yesterday was missed.
+func daily_streak() -> int:
+	var d: Dictionary = profile.daily
+	return int(d.streak) if int(d.done_day) >= today() - 1 else 0
+
+func _record_daily(won: bool) -> void:
+	if not won or daily_done():
+		return
+	var d: Dictionary = profile.daily
+	d.streak = daily_streak() + 1
+	d.best = maxi(int(d.best), int(d.streak))
+	d.wins = int(d.wins) + 1
+	d.done_day = today()
+	notify("Daily complete. %d day streak" % int(d.streak), "gold")
+	save_profile()
+
+func start_scenario(sc: Dictionary, daily: bool = false) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	var mine: int = profile.settings.team
@@ -249,7 +277,7 @@ func start_scenario(sc: Dictionary) -> void:
 		vd["pitch"] = sc.pitch
 	var m := new_match_for(mine, opp, {"overs": sc.overs, "diff": sc.diff, "venue": Content.make_venue(vd, rng)})
 	m.setup_scenario(sc)
-	start_match(m, {"mode": "scenario", "scenario": sc.id})
+	start_match(m, {"mode": "scenario", "scenario": sc.id, "daily": daily})
 
 func tournament() -> Dictionary:
 	return profile.tournament
@@ -288,6 +316,9 @@ func complete_match() -> Dictionary:
 				award_stars(sc.id, st)
 				summary["stars"] = st
 				summary["scenario"] = sc
+				if ctx.get("daily", false):
+					_record_daily(st > 0)
+					summary["daily_streak"] = daily_streak()
 	elif ctx.get("mode", "") == "tournament":
 		_record_tournament(m, ctx, false)
 		summary["cup"] = profile.tournament.get("stage", "") == "done"
