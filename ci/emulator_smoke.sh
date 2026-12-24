@@ -82,7 +82,9 @@ PSS0=$(mem_pss); echo "PERF memory before monkey: PSS=${PSS0:-?} KB"
 echo "---- monkey storm (3000 random touch/motion events, seed 4242) ----"
 adb shell monkey -p "$PKG" -s 4242 --throttle 30 --pct-touch 75 --pct-motion 25 --pct-syskeys 0 --pct-appswitch 0 --pct-nav 0 --pct-majornav 0 --pct-trackball 0 --pct-anyevent 0 -v 3000 > "$OUT/monkey.txt" 2>&1 || true
 tail -4 "$OUT/monkey.txt"
-if grep -E "// CRASH|// NOT RESPONDING|ANR" "$OUT/monkey.txt" | grep -q .; then grep -E "// CRASH|// NOT RESPONDING" "$OUT/monkey.txt" | head -5; fail "monkey stress found a crash or ANR"; fi
+# Only this app's own crashes count: Monkey also reports crashes of system apps (e.g. the emulator's launcher) it taps outside our window.
+if grep -E "// CRASH: $PKG|// NOT RESPONDING: $PKG|ANR in $PKG" "$OUT/monkey.txt" | grep -q .; then grep -E "// CRASH: $PKG|// NOT RESPONDING: $PKG" "$OUT/monkey.txt" | head -5; fail "monkey stress found a crash or ANR in $PKG"; fi
+grep -E "// CRASH: " "$OUT/monkey.txt" | grep -v "$PKG" | sed 's/^/NOTE (not this app): /' | head -3
 [ -n "$(adb shell pidof "$PKG" | tr -d '\r')" ] || fail "app is not running after the monkey storm"
 PSS1=$(mem_pss); echo "PERF memory after monkey: PSS=${PSS1:-?} KB"
 if [ -n "${PSS1:-}" ] && [ "$PSS1" -gt 700000 ]; then fail "memory after monkey storm is above 700 MB PSS ($PSS1 KB)"; fi
@@ -90,7 +92,7 @@ adb shell dumpsys meminfo "$PKG" | grep -E "Native Heap|Dalvik Heap|Graphics|TOT
 shot "05_after_monkey"
 
 adb logcat -d > "$OUT/logcat.txt" 2>&1
-if grep -E "FATAL EXCEPTION|ANR in $PKG|Fatal signal" "$OUT/logcat.txt" | grep -v "^--" | head -5 | grep -q .; then
-  grep -E "FATAL EXCEPTION|ANR in|Fatal signal" "$OUT/logcat.txt" | head; fail "crash/ANR found in logcat"; fi
+if grep -E "Process: $PKG|ANR in $PKG|Fatal signal [0-9]+ .*\($PKG|Fatal signal [0-9]+ .*\(s\.crickettacti" "$OUT/logcat.txt" | head -5 | grep -q .; then
+  grep -E "Process: $PKG|ANR in $PKG|Fatal signal" "$OUT/logcat.txt" | head; fail "crash/ANR of $PKG found in logcat"; fi
 grep -E "AUTOTEST" "$OUT/logcat.txt" | head
 [ "${FIRST_LAUNCH_DIED:-0}" = "1" ] && echo "SMOKE PASS WITH WARNING: the first launch after install died once (retry worked); see diagnostics" || echo "SMOKE PASS"
