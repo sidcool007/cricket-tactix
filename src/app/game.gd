@@ -9,7 +9,7 @@ const SCREENS := {
 	"match": "res://src/ui/screens/match_screen.gd", "result": "res://src/ui/screens/result_screen.gd",
 	"teams": "res://src/ui/screens/teams_screen.gd", "stats": "res://src/ui/screens/stats_screen.gd",
 	"settings": "res://src/ui/screens/settings_screen.gd", "tournament": "res://src/ui/screens/tournament_screen.gd",
-	"challenges": "res://src/ui/screens/challenges_screen.gd",
+	"challenges": "res://src/ui/screens/challenges_screen.gd", "credits": "res://src/ui/screens/credits_screen.gd",
 }
 const ACHIEVEMENTS := {
 	"first_win": ["First Victory", "Win your first match."],
@@ -23,6 +23,14 @@ const ACHIEVEMENTS := {
 	"super_win": ["Super Over Hero", "Win a match in a super over."],
 	"cup": ["Tactix Cup Champions", "Win the tournament."],
 	"stars5": ["Challenge Hunter", "Earn 10 challenge stars."],
+	"wins10": ["Ten Wins", "Win 10 matches."],
+	"wins25": ["Serial Winner", "Win 25 matches."],
+	"matches25": ["Regular", "Play 25 matches."],
+	"runs1000": ["Run Machine", "Score 1,000 career runs."],
+	"wkts100": ["Wicket Hunter", "Take 100 career wickets."],
+	"streak3": ["On a Roll", "Reach a 3-day daily challenge streak."],
+	"level5": ["Rising Captain", "Reach captaincy level 5."],
+	"level10": ["Seasoned Captain", "Reach captaincy level 10."],
 }
 
 var world: Array = []
@@ -44,7 +52,7 @@ func _default_profile() -> Dictionary:
 	return {"v": 1, "settings": {"master": 0.9, "sfx": 0.9, "crowd": 0.5, "music": 0.6, "mute": false, "anim": 1, "hints": true, "vibrate": true, "diff": 1, "team": 0, "overs": 20},
 		"stats": {"matches": 0, "wins": 0, "runs": 0, "wickets": 0, "fours": 0, "sixes": 0, "best": 0, "best_name": "", "best_fig": ""},
 		"history": [], "stars": {}, "ach": {}, "cups": 0, "tournament": {},
-		"daily": {"done_day": -1, "streak": 0, "best": 0, "wins": 0}}
+		"daily": {"done_day": -1, "streak": 0, "best": 0, "wins": 0}, "xp": 0}
 
 func _merge(dst: Dictionary, src: Dictionary) -> void:
 	for k in src:
@@ -202,9 +210,44 @@ func finish_match() -> Dictionary:
 	if best_runs >= 50: unlock.call("fifty")
 	if sixes >= 8: unlock.call("sixes10")
 	if top_wk >= 4: unlock.call("fifer")
+	if st.wins >= 10: unlock.call("wins10")
+	if st.wins >= 25: unlock.call("wins25")
+	if st.matches >= 25: unlock.call("matches25")
+	if st.runs >= 1000: unlock.call("runs1000")
+	if st.wickets >= 100: unlock.call("wkts100")
+	if int(profile.daily.get("best", 0)) >= 3: unlock.call("streak3")
+	var xp_gain := 0
+	if m.s.scenario == "":
+		xp_gain = match_xp(won, runs, wk, fours, sixes, int(m.s.diff))
+	var lv_before: int = level_info().level
+	profile.xp = int(profile.get("xp", 0)) + xp_gain
+	var lv_after: int = level_info().level
+	if lv_after >= 5: unlock.call("level5")
+	if lv_after >= 10: unlock.call("level10")
 	save_profile()
 	clear_match()
-	return {"won": won, "newly": newly, "runs": runs, "wk": wk}
+	return {"won": won, "newly": newly, "runs": runs, "wk": wk, "xp": xp_gain, "level_up": lv_after > lv_before, "level": lv_after,
+		"best_runs": best_runs, "fours": fours, "sixes": sixes}
+
+# ------------------------------------------------------------------------------ captaincy level (cosmetic progression only)
+const RANKS := ["Club Rookie", "Club Regular", "County Pro", "Domestic Star", "Franchise Captain", "National Captain", "Tactical Master", "Cricket Legend"]
+
+## XP for a finished match: effort counts as well as winning, harder AI pays more. It never changes how matches resolve.
+func match_xp(won: bool, runs: int, wk: int, fours: int, sixes: int, diff: int) -> int:
+	var base := 60 + (80 if won else 0)
+	var perf := mini(runs, 200) / 4 + wk * 8 + fours + sixes * 2
+	return int((base + perf) * (1.0 + 0.15 * diff))
+
+## Level n needs 150 * n XP to reach n+1 (so level 10 is ~6.7k XP in total).
+func level_info() -> Dictionary:
+	var xp := int(profile.get("xp", 0))
+	var lv := 1
+	var need := 150
+	while xp >= need and lv < 99:
+		xp -= need
+		lv += 1
+		need = 150 * lv
+	return {"level": lv, "xp": xp, "need": need, "title": RANKS[mini((lv - 1) / 3, RANKS.size() - 1)]}
 
 func _score_text(m: CricketMatch, side: int) -> String:
 	var parts: Array = []

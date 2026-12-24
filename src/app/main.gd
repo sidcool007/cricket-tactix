@@ -7,6 +7,7 @@ var holder: MarginContainer
 var screen: Control = null
 var _toast_box: VBoxContainer
 var _busy := false
+var autotest := false   # CI only: user://autotest (created via run-as on a debuggable build) makes the app drive itself
 
 func _ready() -> void:
 	theme = Tok.make_theme()
@@ -32,6 +33,17 @@ func _ready() -> void:
 	get_tree().set_auto_accept_quit(false)
 	_apply_safe_area()
 	var dev := _dev_args()
+	if FileAccess.file_exists("user://autotest"):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://autotest"))
+		autotest = true
+		dev = {"drive": "1", "matches": "1", "scale": "6"}
+	elif FileAccess.file_exists("user://autotest2"):
+		var want := FileAccess.get_file_as_string("user://autotest2").to_int()
+		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://autotest2"))
+		if Game.profile.stats.matches >= maxi(want, 1):
+			print("AUTOTEST phase2 PASS matches=", Game.profile.stats.matches)
+		else:
+			print("AUTOTEST FAIL phase2: career has ", Game.profile.stats.matches, " matches, expected ", want)
 	if dev.has("shot"):
 		_dev_shot(dev)
 	else:

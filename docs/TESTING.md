@@ -83,3 +83,22 @@ Results after the fixes:
 | Screenshots | `tests/shot.sh` at 540x960, 720x1280, 720x1560, 800x1066 | match (batting, bowling, over start, field sheet, pause), result, setup, cup, challenges, stats, settings reviewed by eye; clipping and overlap fixed where seen |
 
 Not done: no device or emulator run, no frame-rate measurement, no TalkBack (not supported by Godot 4.4), no colour-blind simulation, no in-motion review of effects, no usability sessions. The 48 dp rule is enforced in code and checked in screenshots, not with a finger.
+
+
+## v0.2.0 verification run
+All on the final code, headless Godot 4.4.1 on Linux (no device):
+| Check | Command | Result |
+|---|---|---|
+| Engine tests | `godot --headless --script tests/run_tests.gd` | 12,266 checks, 0 failures (includes `test_intent_fidelity`) |
+| Fuzzer | `godot --headless --script tests/fuzz_engine.gd` | 60 matches, 236,762 invariant checks, no violations |
+| Calibration | `tests/calibrate.gd -- 1000` | see docs/CALIBRATION.md |
+| Exploit sweep | `tests/strategies.gd -- 60 20 2` and `... 3` | see docs/CALIBRATION.md |
+| Rendered quick match (xvfb, OpenGL, 720x1280) | `--drive=1 --matches=1 --scale=8` | completed through real buttons, 244 presses, no script errors |
+| Cup | `--drive=cup --scale=8` | first cup match through real buttons, 279 presses, no script errors |
+| Chaos soak | `--drive=chaos --matches=8000 --scale=8` | 8,001 actions, 0 soft-locks, 0 violations, 0 script errors |
+| Memory across 5 matches | `--drive=1 --matches=5` | before: orphan nodes +78 per match (objects 2,390 to 3,731); after the fix: objects flat near 2,030, +1 stray label per match |
+| Audio files | numeric check of every OGG | no NaN, decoded peak 0.86 or below, loop seams under 0.08 |
+
+Bugs found by this run and fixed: (1) setup squad step leaked about 78 nodes on every render (built both tabs, attached one); (2) pause-menu Hints toggle during the toss called `_hud()` with no innings.
+
+Not run: on-device or emulator testing (no KVM here). The emulator job in `.github/workflows/ci.yml` is the intended source of that evidence.

@@ -1,6 +1,16 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (unreleased)
+- **Fix: intent fidelity.** Intents 2 and 3 now score their own run count more often than any other run total (a 3 used to resolve as a single about three times as often as three). Outcome table and `CAL` retuned (offset 49, b4 0.84, w 0.55): 7.9 runs/over, 41% dots, 15% boundaries, 5.9 wickets/innings, 51% chase wins over 800 matches. `test_intent_fidelity` guards it.
+- **Audio rebuilt.** 28 sound effects and four adaptive music stems rendered by `tools/make_audio.py` into `assets/audio/*.ogg` (1.3 MB); nothing is synthesised at launch any more. Menu theme; in a match the bed always plays, the beat joins with pressure and the tension stem comes in for the last overs and tight chases. Music slider added. Sound ducks under big moments and pauses when the app is backgrounded.
+- **Haptics.** `Haptics` module with distinct patterns for dots, runs, fours, sixes, wickets, milestones and results. `VIBRATE` permission declared (it was missing).
+- **Branding.** The Nerd Fox Games Studio splash (animated fox mark), app id `com.nerdfoxgames.crickettactix`, new adaptive and monochrome icons, About/Credits/Privacy screen, studio name on the menu.
+- **UI.** Home: captaincy card (level, rank, XP bar), CONTINUE MATCH as the hero action, six menu cards with drawn icons, daily challenge row. Batting tiles carry a five-pip risk meter. Result: Summary / Scorecard / Analysis tabs (most productive intent, turning point, best batting and bowling) and an XP strip. Career: Overview / Records / Achievements tabs with recent-form chips. Settings scrolls.
+- **Progression.** XP and eight captaincy ranks (cosmetic only, never affects match outcomes), eight new achievements.
+- **Fixes.** Pause-menu Hints toggle during the toss no longer errors (found by the chaos bot).
+- **CI.** `.github/workflows/ci.yml` (tests, fuzzer, calibration, debug APK, APK invariants) and an Android emulator job (install, launch, self-driven match, restart persistence, touch storm, crash scan) adapted from the studio's Traybound pipeline.
+
+## Unreleased (earlier work)
 - UI/UX pass (phases 1 to 3 of the final brief). Presentation only: Resolver, AI, calibration constants, ratings and rules are untouched.
   - Match screen: compact context cards, 44 px over chips, persistent last-ball panel, committed tile stays lit while a ball plays, 3-column delivery grid, bowler and field choice as a compact bottom sheet with disabled reasons, FIELD shows AI FIELD while batting, coach line hidden when bowling.
   - Touch targets raised to 48 dp (84 canvas px) globally in `GButton` and `Tile`; squad rows, info buttons and order buttons follow.

@@ -486,6 +486,15 @@ func _apply(r: Dictionary, c: Dictionary, intent: int, dv: Dictionary) -> Dictio
 		inn.non = t
 	inn.over_started = true
 	# bookkeeping: delivery history, bouncers
+	if inn.bat == s.user and legal:
+		# Per-intent record of the user's batting (balls, runs off the bat, dismissals) for the post-match analysis.
+		var ist: Dictionary = s.hist.get("ist", {})
+		var row: Array = ist.get(str(intent), [0, 0, 0])
+		row[0] += 1
+		row[1] += int(ev.get("bat_runs", 0))
+		row[2] += 0 if ev.wicket.is_empty() else 1
+		ist[str(intent)] = row
+		s.hist["ist"] = ist
 	inn.hist.append({"b": bi, "bt": si, "d": dv.type, "bd": r.boundary, "i": intent})
 	if inn.hist.size() > 40:
 		inn.hist.pop_front()

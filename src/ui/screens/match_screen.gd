@@ -5,6 +5,9 @@ extends Control
 const INTENTS := [
 	[1, "ROTATE", Color("4C8DDB")], [2, "PUSH", Color("37B7A5")], [3, "FIND GAP", Color("E9B44C")],
 	[4, "BOUNDARY", Color("F28B3C")], [6, "GO BIG", Color("E0524F")]]
+const RISK := {1: 1, 2: 2, 3: 3, 4: 4, 6: 5}
+const INTENT_HINT := {1: "ROTATE: low risk, keep the strike moving.", 2: "PUSH: build pressure with quick runs.",
+	3: "FIND GAP: place it between fielders.", 4: "BOUNDARY: high reward, more risk.", 6: "GO BIG: maximum risk, maximum reward."}
 const LINES := [["off", "OFF"], ["stumps", "STUMPS"], ["leg", "LEG"]]
 const TACTICS := [["control", "CONTROL"], ["none", "NORMAL"], ["attack", "ATTACK"]]
 const SPEEDS := [0.0, 1.0, 2.4]
@@ -466,6 +469,8 @@ func _show_banner(t: String, col: Color, size: int = 84) -> void:
 
 # ------------------------------------------------------------------------------------------------ HUD
 func _hud() -> void:
+	if m.s.inn.is_empty():     # toss phase: no innings yet (the pause-menu hint toggle can call this)
+		return
 	var inn := m.cur()
 	var info := m.info()
 	var bt: Dictionary = m.s.teams[inn.bat]
@@ -699,6 +704,7 @@ func _build_bat_action() -> void:
 	for it in INTENTS:
 		var t := Tile.make(str(it[0]), it[1], it[2])
 		t.title_size = 66
+		t.risk = int(RISK.get(int(it[0]), 0))
 		t.custom_minimum_size = Vector2(0, 150)
 		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if it[0] == rec:
@@ -709,7 +715,7 @@ func _build_bat_action() -> void:
 	if inn.free_hit:
 		coach_lbl.text = "FREE HIT: you cannot be dismissed except by a run-out. " + why
 	else:
-		coach_lbl.text = why if why != "" else "Pick how aggressively to play this ball. Each is an intent, not a guarantee."
+		coach_lbl.text = why if why != "" else "Risk meter under each shot: more bars, more reward, more danger. An intent is not a guarantee."
 	coach_panel.visible = true
 	UI.appear(h, Vector2.ZERO, 0.18)
 

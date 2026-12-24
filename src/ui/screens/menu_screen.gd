@@ -9,57 +9,47 @@ func _ready() -> void:
 	var root := UI.margin(col, 28, 40, 28, 36)
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(root)
-	# top: logo + profile chip
+	# top: logo
 	var logo := SplashLogo.new()
-	logo.custom_minimum_size = Vector2(440, 170)
+	logo.custom_minimum_size = Vector2(440, 150)
 	col.add_child(logo)
-	var st: Dictionary = Game.profile.stats
-	var chip := UI.panel(UI.hbox([
-		UI.label("YOUR CAPTAINCY", 17, Tok.GOLD, "bold"), UI.spacer(),
-		_stat("%d" % st.matches, "MATCHES"), _stat("%d" % st.wins, "WINS"), _stat("%d" % Game.total_stars(), "STARS")], 22),
-		Color(Tok.SURFACE, 0.88), 14)
-	col.add_child(chip)
-	var tag := UI.label("TACTICAL T20 CRICKET  ·  FULLY OFFLINE", 16, Tok.GOLD_LIGHT, "bold", HORIZONTAL_ALIGNMENT_LEFT)
-	tag.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var hb := GButton.make("HOW TO PLAY", "ghost", 16)
-	hb.custom_minimum_size = Vector2(150, 44)
-	hb.pressed.connect(func(): HowTo.open(self))
-	col.add_child(UI.hbox([tag, hb], 8))
+	col.add_child(_captain_card())
 	col.add_child(UI.spacer())
-	col.add_child(_daily_card())
-	var play := GButton.make("PLAY", "primary", 44)
-	play.custom_minimum_size = Vector2(0, 104)
-	play.glyph = "play"
-	play.pressed.connect(func(): Game.go("modes"))
-	col.add_child(play)
+	# hero action: continue a saved match, otherwise start one
 	if Game.has_saved_match():
 		var sm := Game.saved_match_summary()
-		var cont := GButton.make("CONTINUE MATCH", "secondary", 28)
-		cont.custom_minimum_size = Vector2(0, 76)
+		var cont := GButton.make("CONTINUE MATCH", "primary", 36)
+		cont.custom_minimum_size = Vector2(0, 100)
+		cont.glyph = "play"
 		cont.pressed.connect(_continue)
 		col.add_child(cont)
-		var cl := UI.label("%s  ·  %s" % [sm.get("teams", ""), sm.get("line", "")], 18, Tok.GOLD_LIGHT, "bold", HORIZONTAL_ALIGNMENT_CENTER)
+		var cl := UI.label("%s  ·  %s" % [sm.get("teams", ""), sm.get("line", "")], 17, Tok.GOLD_LIGHT, "bold", HORIZONTAL_ALIGNMENT_CENTER)
 		cl.clip_text = true
 		col.add_child(cl)
-	var modes := UI.hbox([], 10)
-	for it in [["Quick Match", "setup", "bolt"], ["Tactix Cup", "tournament", "trophy"], ["Challenges", "challenges", "target"]]:
-		var b := GButton.make(it[0], "secondary", 19)
-		b.glyph = it[2]
-		b.custom_minimum_size = Vector2(0, 72)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var scr: String = it[1]
-		b.pressed.connect(func(): Game.go(scr, {"mode": "quick"} if scr == "setup" else {}))
-		modes.add_child(b)
-	col.add_child(modes)
-	var nav := UI.hbox([], 10)
-	for it in [["Teams", "teams", "teams"], ["Stats", "stats", "stats"], ["Settings", "settings", "gear"]]:
-		var b2 := GButton.make(it[0], "tab", 20)
-		b2.glyph = it[2]
-		b2.custom_minimum_size = Vector2(0, 60)
-		b2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b2.pressed.connect(func(): Game.go(it[1]))
-		nav.add_child(b2)
-	col.add_child(nav)
+	else:
+		var play := GButton.make("PLAY", "primary", 44)
+		play.custom_minimum_size = Vector2(0, 100)
+		play.glyph = "play"
+		play.pressed.connect(func(): Game.go("modes"))
+		col.add_child(play)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	var items := [
+		["Quick Match", "Play right now", "bolt", "setup"], ["Tactix Cup", "Win the trophy", "trophy", "tournament"],
+		["Challenges", "Beat the scenario", "target", "challenges"], ["Teams", "Squads and stars", "teams", "teams"],
+		["Career", "Stats and records", "stats", "stats"], ["Settings", "Sound and play", "gear", "settings"]]
+	for it in items:
+		var mc := MenuCard.make(it[0], it[1], it[2])
+		mc.custom_minimum_size = Vector2(0, 136)
+		var scr: String = it[3]
+		mc.pressed.connect(func(): Game.go(scr, {"mode": "quick"} if scr == "setup" else {}))
+		grid.add_child(mc)
+	col.add_child(grid)
+	col.add_child(_daily_card())
+	var foot := UI.hbox([UI.label(Brand.STUDIO, 16, Tok.TEXT_2, "bold"), UI.spacer(), UI.label("v" + Brand.version(), 16, Tok.TEXT_2, "bold")], 8)
+	col.add_child(foot)
 	UI.appear(col)
 	if not Game.profile.settings.get("seen_help", false):
 		Game.profile.settings["seen_help"] = true
@@ -85,6 +75,39 @@ func _daily_card() -> Control:
 	go.pressed.connect(func(): Game.start_scenario(sc, true))
 	var p := UI.panel(UI.hbox([left, sv, go], 14), Color(Tok.SURFACE, 0.9), 12, 14, Tok.GOLD_DARK if not done else Tok.DIVIDER)
 	return p
+
+func _captain_card() -> Control:
+	var st: Dictionary = Game.profile.stats
+	var lv: Dictionary = Game.level_info()
+	var badge := LevelBadge.new()
+	badge.level = lv.level
+	badge.custom_minimum_size = Vector2(84, 84)
+	var bar := XpBar.new()
+	bar.frac = float(lv.xp) / float(lv.need)
+	bar.custom_minimum_size = Vector2(0, 16)
+	var rec := "%d matches  ·  %d wins  ·  %d stars" % [st.matches, st.wins, Game.total_stars()]
+	var mid := UI.vbox([UI.label(String(lv.title).to_upper(), 26, Tok.GOLD_LIGHT, "display"), bar,
+		UI.label("%d / %d XP to level %d" % [lv.xp, lv.need, lv.level + 1], 16, Tok.TEXT_2, "bold"), UI.label(rec, 16, Tok.TEXT_2, "body")], 4)
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var hb := GButton.make("?", "ghost", 24)
+	hb.custom_minimum_size = Vector2(UI.TOUCH, UI.TOUCH)
+	hb.pressed.connect(func(): HowTo.open(self))
+	return UI.panel(UI.hbox([badge, mid, hb], 14), Color(Tok.SURFACE, 0.92), 14, 16, Tok.GOLD_DARK)
+
+class LevelBadge extends Control:
+	var level := 1
+	func _draw() -> void:
+		var c := size * 0.5
+		draw_circle(c, 40, Color(Tok.GOLD, 0.2))
+		draw_arc(c, 38, 0, TAU, 48, Tok.GOLD, 4.0, true)
+		draw_string(Tok.font("bold"), Vector2(0, c.y - 8), "LV", HORIZONTAL_ALIGNMENT_CENTER, size.x, UI.MIN_FONT, Tok.GOLD_LIGHT)
+		draw_string(Tok.font("display"), Vector2(0, c.y + 28), str(level), HORIZONTAL_ALIGNMENT_CENTER, size.x, 40, Tok.TEXT)
+
+class XpBar extends Control:
+	var frac := 0.0
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.10))
+		draw_rect(Rect2(Vector2.ZERO, Vector2(size.x * clampf(frac, 0.0, 1.0), size.y)), Tok.GOLD)
 
 func _stat(v: String, k: String) -> Control:
 	return UI.vbox([UI.label(v, 34, Tok.TEXT, "display"), UI.label(k, 14, Tok.TEXT_2, "bold")], -2)

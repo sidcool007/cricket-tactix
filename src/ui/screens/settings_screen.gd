@@ -18,7 +18,7 @@ func setup(_a: Dictionary) -> void:
 	var f := Frame.build(self, "Settings", true, 2)
 	_knob = _make_knob()
 	var cols := UI.vbox([], 14)
-	f.body.add_child(cols)
+	f.body.add_child(UI.scroll(cols))
 	var st: Dictionary = Game.profile.settings
 	# audio + gameplay
 	var left := UI.vbox([UI.label("AUDIO", 17, Tok.GOLD, "bold")], 10)
@@ -56,10 +56,10 @@ func setup(_a: Dictionary) -> void:
 	right.add_child(hb)
 	right.add_child(UI.label("Animations only show what the engine already decided. Skipping never changes a result.", 16, Tok.TEXT_2, "body"))
 	(right.get_child(right.get_child_count() - 1) as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var about := UI.label("Cricket Tactix works fully offline. No ads, no accounts, no tracking, no purchases.\nAll teams, players and venues are fictional. Fonts: Barlow (SIL OFL). Sound is synthesised in-game.", 16, Tok.TEXT_2, "body")
-	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	about.custom_minimum_size = Vector2(300, 0)
-	right.add_child(about)
+	var cr := GButton.make("ABOUT, CREDITS AND PRIVACY", "secondary", 20)
+	cr.custom_minimum_size = Vector2(0, UI.TOUCH)
+	cr.pressed.connect(func(): Game.go("credits"))
+	right.add_child(cr)
 	var reset := GButton.make("RESET CAREER DATA", "danger", 20)
 	reset.custom_minimum_size = Vector2(0, UI.TOUCH)
 	reset.pressed.connect(_confirm_reset)

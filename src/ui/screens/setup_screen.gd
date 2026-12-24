@@ -355,6 +355,7 @@ func _step_squad() -> void:
 	xw.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	if squad_tab == 1:
 		row.add_child(xw)
+		sqw.queue_free()      # built above but not shown on this tab: free it or it leaks as an orphan on every render
 	for k in chosen.size():
 		var i: int = chosen[k]
 		var p: Dictionary = team.squad[i]
@@ -407,6 +408,8 @@ func _step_squad() -> void:
 		_render())
 	tools.add_child(ord)
 	xw.add_child(tools)
+	if squad_tab == 0:
+		xw.queue_free()
 
 func _toggle(i: int) -> void:
 	var team: Dictionary = Game.world[mine]

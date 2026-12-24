@@ -58,12 +58,17 @@ static func after(kind: String, main: Node) -> void:
 	await main.get_tree().process_frame
 	var scr: Node = _find(main)
 	if scr == null:
-		return
+		scr = main      # result/other screens: button search below walks the whole tree
 	match kind:
 		"startover":
 			scr.m.set_field(scr.m.cur().field)
 			scr._close_overlay()
 			scr._next()
+		"tab_scorecard", "tab_analysis":
+			for bb in _buttons(scr):
+				if bb.text == kind.substr(4).to_upper():
+					bb.pressed.emit()
+					break
 		"card":
 			scr._open_card()
 		"pause":

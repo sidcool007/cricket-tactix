@@ -45,60 +45,29 @@ func setup(a: Dictionary) -> void:
 		sc.add_child(blk)
 	hv.add_child(sc)
 	content.add_child(hero)
-	# --- middle: MoM + highlights
-	var mid := UI.vbox([], 10)
-	content.add_child(mid)
-	var left := UI.vbox([], 10)
-	mid.add_child(left)
-	var mom: Dictionary = r.get("mom", {})
-	if not mom.is_empty():
-		var p: Dictionary = m.team(mom.side).xi[mom.i]
-		left.add_child(UI.panel(UI.vbox([UI.label("PLAYER OF THE MATCH", 15, Tok.GOLD, "bold"), UI.label(String(p.name).to_upper(), 30, Tok.TEXT, "display"),
-			UI.label("%s  ·  %s" % [m.team(mom.side).name, _mom_line(mom)], 18, Tok.TEXT_2, "bold")], 2), Color(Tok.SURFACE, 0.94), 14))
-	var hl := _highlights()
-	if hl != "":
-		left.add_child(UI.panel(UI.vbox([UI.label("MATCH HIGHLIGHTS", 15, Tok.GOLD, "bold"), _wrapped(hl, 19)], 2), Color(Tok.SURFACE, 0.94), 14))
-	if ctx.get("mode", "") == "scenario":
-		var st: int = info.get("stars", 0)
-		left.add_child(UI.panel(UI.vbox([UI.label("CHALLENGE", 15, Tok.GOLD, "bold"),
-			UI.label(String(info.get("scenario", {}).get("title", "")).to_upper(), 28, Tok.TEXT, "display"),
-			Stars.make(st, 3, 40.0), UI.label("Challenge complete!" if st > 0 else "Not quite. Try again.", 19, Tok.TEXT_2, "bold")], 4), Color(Tok.SURFACE, 0.94), 14))
-	var newly: Array = info.get("newly", [])
-	if not newly.is_empty():
-		var av := UI.vbox([UI.label("ACHIEVEMENTS UNLOCKED", 15, Tok.GOLD, "bold")], 4)
-		for id in newly:
-			var al := UI.label(Game.ACHIEVEMENTS[id][0] + "  -  " + Game.ACHIEVEMENTS[id][1], 17, Tok.TEXT, "bold")
-			al.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			al.custom_minimum_size = Vector2(300, 0)
-			av.add_child(al)
-		left.add_child(UI.panel(av, Color(Tok.SURFACE, 0.94), 14, 10, Tok.GOLD))
-		Sfx.play("coin")
-	var right := UI.vbox([], 6)
-	var holder := UI.vbox([], 0)
-	var tabs := UI.hbox([], 8)
-	var btns: Array = []
-	var show := func(i: int) -> void:
-		for c in holder.get_children():
+	# --- XP strip + tabbed detail (Summary / Scorecard / Analysis)
+	content.add_child(_xp_strip())
+	var tab_row := UI.hbox([], 8)
+	content.add_child(tab_row)
+	var tab_holder := UI.vbox([], 0)
+	content.add_child(tab_holder)
+	var builders := [["SUMMARY", Callable(self, "_tab_summary")], ["SCORECARD", Callable(self, "_tab_scorecard")], ["ANALYSIS", Callable(self, "_tab_analysis")]]
+	var tab_btns: Array = []
+	var open_tab := func(i: int) -> void:
+		for c in tab_holder.get_children():
 			c.queue_free()
-		holder.add_child(ScorecardView.build(m, i))
-	for i in m.s.inn.size():
-		if m.s.inn[i].synthetic:
-			continue
-		var b := GButton.make(String(m.team(m.s.inn[i].bat).abbr) + (" · SUPER OVER" if m.s.inn[i].so else ""), "tab", 19)
-		b.custom_minimum_size = Vector2(130, UI.TOUCH)
+		for k in tab_btns.size():
+			tab_btns[k].selected = k == i
+		tab_holder.add_child(builders[i][1].call())
+	for i in builders.size():
+		var tb := GButton.make(builders[i][0], "tab", 20)
+		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tb.custom_minimum_size = Vector2(0, UI.TOUCH)
 		var ii: int = i
-		b.pressed.connect(func():
-			for x in btns: x[1].selected = x[0] == ii
-			show.call(ii))
-		tabs.add_child(b)
-		btns.append([i, b])
-	right.add_child(tabs)
-	var spn := UI.panel(holder, Color(Tok.SURFACE, 0.94), 12)
-	right.add_child(spn)
-	mid.add_child(right)
-	if not btns.is_empty():
-		btns[0][1].selected = true
-		show.call(btns[0][0])
+		tb.pressed.connect(func(): open_tab.call(ii))
+		tab_row.add_child(tb)
+		tab_btns.append(tb)
+	open_tab.call(0)
 	# --- actions
 	var act := UI.hbox([], 10)
 	body.add_child(act)
@@ -198,3 +167,150 @@ func _highlights() -> String:
 	if not best_bowl.is_empty():
 		out.append("Best bowling: %s %d/%d" % [Pl.short_name(best_bowl.p), best_bowl.w, best_bowl.r])
 	return "\n".join(out)
+
+# ------------------------------------------------------------------------------ tabs
+func _card(child: Control, border: Color = Tok.DIVIDER) -> Control:
+	return UI.panel(child, Color(Tok.SURFACE, 0.94), 14, 10, border)
+
+func _xp_strip() -> Control:
+	var xp: int = info.get("xp", 0)
+	var lv: Dictionary = Game.level_info()
+	var bar := MenuXp.new()
+	bar.frac = float(lv.xp) / float(lv.need)
+	bar.custom_minimum_size = Vector2(0, 14)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var head := "+%d XP" % xp if xp > 0 else "PRACTICE  ·  NO XP"
+	if info.get("level_up", false):
+		head += "   ·   LEVEL UP!  LV %d" % lv.level
+		get_tree().create_timer(0.9).timeout.connect(func():
+			if is_inside_tree():
+				Sfx.play("levelup")
+				Haptics.play("milestone"))
+	var col := UI.vbox([UI.hbox([UI.label(head, 20, Tok.GOLD_LIGHT, "display"), UI.spacer(), UI.label("LV %d  ·  %s" % [lv.level, String(lv.title).to_upper()], 16, Tok.TEXT_2, "bold")], 8), bar], 6)
+	return _card(col, Tok.GOLD_DARK if info.get("level_up", false) else Tok.DIVIDER)
+
+class MenuXp extends Control:
+	var frac := 0.0
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.10))
+		draw_rect(Rect2(Vector2.ZERO, Vector2(size.x * clampf(frac, 0.0, 1.0), size.y)), Tok.GOLD)
+
+func _tab_summary() -> Control:
+	var r: Dictionary = m.s.result
+	var ctx: Dictionary = info.get("ctx", {})
+	var left := UI.vbox([], 10)
+	var mom: Dictionary = r.get("mom", {})
+	if not mom.is_empty():
+		var p: Dictionary = m.team(mom.side).xi[mom.i]
+		left.add_child(_card(UI.vbox([UI.label("PLAYER OF THE MATCH", 16, Tok.GOLD, "bold"), UI.label(String(p.name).to_upper(), 30, Tok.TEXT, "display"),
+			UI.label("%s  ·  %s" % [m.team(mom.side).name, _mom_line(mom)], 18, Tok.TEXT_2, "bold")], 2)))
+	var hl := _highlights()
+	if hl != "":
+		left.add_child(_card(UI.vbox([UI.label("MATCH HIGHLIGHTS", 16, Tok.GOLD, "bold"), _wrapped(hl, 19)], 2)))
+	if ctx.get("mode", "") == "scenario":
+		var st: int = info.get("stars", 0)
+		left.add_child(_card(UI.vbox([UI.label("CHALLENGE", 16, Tok.GOLD, "bold"),
+			UI.label(String(info.get("scenario", {}).get("title", "")).to_upper(), 28, Tok.TEXT, "display"),
+			Stars.make(st, 3, 40.0), UI.label("Challenge complete!" if st > 0 else "Not quite. Try again.", 19, Tok.TEXT_2, "bold")], 4)))
+	var newly: Array = info.get("newly", [])
+	if not newly.is_empty():
+		var av := UI.vbox([UI.label("ACHIEVEMENTS UNLOCKED", 16, Tok.GOLD, "bold")], 4)
+		for id in newly:
+			var al := UI.label(Game.ACHIEVEMENTS[id][0] + "  -  " + Game.ACHIEVEMENTS[id][1], 17, Tok.TEXT, "bold")
+			al.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			al.custom_minimum_size = Vector2(300, 0)
+			av.add_child(al)
+		left.add_child(_card(av, Tok.GOLD))
+		Sfx.play("coin")
+	return left
+
+func _tab_scorecard() -> Control:
+	var right := UI.vbox([], 6)
+	var holder := UI.vbox([], 0)
+	var tabs := UI.hbox([], 8)
+	var btns: Array = []
+	var show := func(i: int) -> void:
+		for c in holder.get_children():
+			c.queue_free()
+		holder.add_child(ScorecardView.build(m, i))
+	for i in m.s.inn.size():
+		if m.s.inn[i].synthetic:
+			continue
+		var b := GButton.make(String(m.team(m.s.inn[i].bat).abbr) + (" · SUPER OVER" if m.s.inn[i].so else ""), "tab", 19)
+		b.custom_minimum_size = Vector2(130, UI.TOUCH)
+		var ii: int = i
+		b.pressed.connect(func():
+			for x in btns: x[1].selected = x[0] == ii
+			show.call(ii))
+		tabs.add_child(b)
+		btns.append([i, b])
+	right.add_child(tabs)
+	right.add_child(UI.panel(holder, Color(Tok.SURFACE, 0.94), 12))
+	if not btns.is_empty():
+		btns[0][1].selected = true
+		show.call(btns[0][0])
+	return right
+
+## Analysis is derived only from stored records (innings cards, over lists, per-intent counters); it never feeds back into the engine.
+func _tab_analysis() -> Control:
+	var out := UI.vbox([], 10)
+	var user: int = m.s.user
+	# most productive intent (batting)
+	var ist: Dictionary = m.s.hist.get("ist", {})
+	var best_k := ""
+	var best_rpb := -1.0
+	var rows := UI.vbox([], 4)
+	for k in ["1", "2", "3", "4", "6"]:
+		if not ist.has(k):
+			continue
+		var row: Array = ist[k]
+		if row[0] <= 0:
+			continue
+		var rpb := float(row[1]) / float(row[0])
+		if row[0] >= 3 and rpb > best_rpb:
+			best_rpb = rpb
+			best_k = k
+		rows.add_child(UI.label("%s   ·   %d balls   ·   %d runs   ·   %.2f per ball   ·   %d out" % [k, row[0], row[1], rpb, row[2]], 17, Tok.TEXT, "bold"))
+	if best_k != "":
+		out.add_child(_card(UI.vbox([UI.label("MOST PRODUCTIVE INTENT", 16, Tok.GOLD, "bold"),
+			UI.label("%s  ·  %.2f runs a ball" % [best_k, best_rpb], 30, Tok.TEXT, "display"), rows], 4), Tok.GOLD_DARK))
+	else:
+		out.add_child(_card(UI.label("No batting record for this match.", 18, Tok.TEXT_2, "body")))
+	# turning point: the most expensive over of the match, from the side that gained from it
+	var tp := {"runs": -1, "txt": ""}
+	for n in m.s.inn:
+		if n.synthetic or n.so:
+			continue
+		for oi in n.overs.size():
+			var tot := 0
+			for bl in n.overs[oi]:
+				tot += int(bl.runs)
+			if tot > tp.runs:
+				tp = {"runs": tot, "txt": "Over %d of %s's innings went for %d runs." % [oi + 1, m.team(n.bat).name, tot], "bat": n.bat}
+	if tp.runs >= 10:
+		var good: bool = tp.bat == user
+		out.add_child(_card(UI.vbox([UI.label("TURNING POINT", 16, Tok.GOLD, "bold"), _wrapped(tp.txt + (" The momentum was yours." if good else " That over swung it against you."), 20)], 4)))
+	# best batting / bowling for the user's side
+	var bb := {}
+	var bw := {}
+	for n in m.s.inn:
+		if n.synthetic or n.so:
+			continue
+		for i in 11:
+			if n.bat == user and n.bc[i].balls > 0 and (bb.is_empty() or n.bc[i].runs > bb.runs):
+				bb = {"p": m.s.teams[user].xi[i], "runs": n.bc[i].runs, "balls": n.bc[i].balls, "f": n.bc[i].fours, "s": n.bc[i].sixes}
+			if n.bowl == user and n.wc[i].balls > 0 and (bw.is_empty() or n.wc[i].wkts > bw.w or (n.wc[i].wkts == bw.w and n.wc[i].runs < bw.r)):
+				bw = {"p": m.s.teams[user].xi[i], "w": n.wc[i].wkts, "r": n.wc[i].runs, "balls": n.wc[i].balls}
+	var pair := UI.hbox([], 10)
+	if not bb.is_empty():
+		var c1 := _card(UI.vbox([UI.label("BEST BATTING", 16, Tok.GOLD, "bold"), UI.label(Pl.short_name(bb.p).to_upper(), 22, Tok.TEXT, "display"),
+			UI.label("%d (%d)  ·  %d x4  %d x6" % [bb.runs, bb.balls, bb.f, bb.s], 18, Tok.TEXT_2, "bold")], 2))
+		c1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pair.add_child(c1)
+	if not bw.is_empty():
+		var c2 := _card(UI.vbox([UI.label("BEST BOWLING", 16, Tok.GOLD, "bold"), UI.label(Pl.short_name(bw.p).to_upper(), 22, Tok.TEXT, "display"),
+			UI.label("%d/%d  ·  %s ov" % [bw.w, bw.r, UI.overs_text(bw.balls)], 18, Tok.TEXT_2, "bold")], 2))
+		c2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		pair.add_child(c2)
+	out.add_child(pair)
+	return out

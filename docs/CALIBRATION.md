@@ -68,3 +68,38 @@ Change: Attacking gets a deep Long-on (replacing Mid-on; still legal in the powe
 Result at n=120 per cell (conceded / wickets): Veteran Attacking 167.6 / 6.9 vs Balanced 166.0 / 6.4; Legend Attacking 170.6 / 6.9 vs Balanced 165.8 / 6.8. Attacking now concedes a few more runs for a few more wickets: a gamble, not a trap and not dominant.
 Recalibration (400 matches): 7.98 runs/over, 39.6% dots, 16.8% boundaries, 5.89 wkts/inn, innings totals 164.9 / 151.1. Spread probe (300 matches): innings SD 29.4, 2% of matches decided by 100+ runs, 31% close. Strongest vs weakest team 89%. Batting exploit sweep at Veteran (24 matches): always1 4%, always2 8%, always3 17%, always4 25%, always6 4%, random mix 38%, smart mix 46%.
 Fixed field for the whole innings (30 matches, noisy, SE about 6 runs): at Veteran Balanced 157, Defensive 153, Death 154, Boundary 159 against an adaptive 161; no fixed field is dominant. A defensive field all innings is slightly ahead of the adaptive AI field at both levels, within noise.
+
+
+## v0.2.0 re-calibration (intent fidelity)
+Trigger: a player reported "I tap 3 and it scores 1". Cause: in the v0.1.0 table intent 3 gave a single (23%) almost three times as often as three (8%), and intent 2 gave a single (35%) more often than two (23%).
+
+Change: `Resolver.BASE` rows for intents 2 and 3 now put the most mass on their own run count (2: dot .26, 1 .21, 2 .36; 3: dot .29, 1 .11, 2 .17, 3 .23) and `CAL` moved to offset 49, b4 0.84, w 0.55 to hold the headline rates. `test_intent_fidelity` fails the build if a future edit breaks it.
+
+Result, 1,000 T20 matches, quick AI both sides, seeds 1..1000 (`tests/calibrate.gd -- 1000`):
+| Metric | v0.1.0 | v0.2.0 |
+|---|---|---|
+| Runs per over | 7.93 to 7.98 | 7.93 |
+| Dot balls | 39.8% | 41.5% |
+| Boundary balls | 17% | 15.4% |
+| Wickets per innings | 5.9 to 6.0 | 5.91 |
+| Chase win | 50 to 52% | 51.5% |
+| Innings 1 / 2 average | 165 / 151 | 165.1 / 150.1 |
+| Phase rpo (PP / mid / death) | 8.84 / 7.54 / 8.36 | 8.57 / 7.61 / 7.72 |
+
+Per-intent runs per ball (batter side): 1 = 0.77, 2 = 1.19, 3 = 1.40, 4 = 1.51, 6 = 1.69. Strictly increasing, so no intent is dominated, and 3 stays below 4.
+
+Exploit check (60 full T20 matches per policy, Pro-level bowler AI `diff` 2 = Veteran, `diff` 3 = Legend):
+| Policy | win% vs Veteran | win% vs Legend |
+|---|---|---|
+| always 1 | 2 | 0 |
+| always 2 | 8 | 7 |
+| always 3 | 18 | 10 |
+| always 4 | 15 | 3 |
+| always 6 | 5 | 0 |
+| random | 30 | 20 |
+| state-aware mix | 50 | 37 |
+No single-button policy comes close to the state-aware policy.
+
+Spread (200 innings): mean 153.1, SD 27.6, 2% of wins by 100+ runs, 28% close finishes.
+
+Known gap: death-over scoring (7.7 rpo) is below real T20 death overs and below the powerplay. Raising `CAL.death` from 8 to 26 only moved it to 7.9 rpo, so the limit is the quick AI's intent choice at the death, not the constant. Left as is and recorded in docs/KNOWN_ISSUES.md.

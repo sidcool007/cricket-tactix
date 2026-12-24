@@ -9,6 +9,7 @@ var selected := false : set = set_selected
 var badge := ""
 var title_size := 44
 var tag := ""   # small top-left tag e.g. "RECOMMENDED"
+var risk := 0   # 0 = none; 1..5 draws a risk meter of pips along the bottom edge
 
 static func make(t: String, s: String, acc: Color = Tok.GOLD) -> Tile:
 	var b := Tile.new()
@@ -62,7 +63,7 @@ func _draw() -> void:
 	var ss := 17
 	var has_sub := sub != ""
 	var total := th + (sf.get_height(ss) + 2 if has_sub else 0.0)
-	var y0 := (size.y - total) * 0.5
+	var y0 := (size.y - total) * 0.5 - (6.0 if risk > 0 else 0.0)
 	# gloss + accent bar
 	if not disabled:
 		draw_rect(Rect2(size.x * 0.5 - 18, 6, 36, 4), accent if selected else Color(accent, 0.55))
@@ -70,6 +71,15 @@ func _draw() -> void:
 	if has_sub:
 		var sc: Color = accent.lerp(Tok.TEXT, 0.35) if not disabled else Color(Tok.TEXT_2, 0.4)
 		draw_string(sf, Vector2(4, y0 + th + sf.get_ascent(ss) + 2), sub, HORIZONTAL_ALIGNMENT_CENTER, size.x - 8, ss, sc)
+	if risk > 0:
+		var pw := 14.0
+		var gap := 5.0
+		var x0 := (size.x - (pw * 5.0 + gap * 4.0)) * 0.5
+		for i in 5:
+			var col: Color = Tok.TEXT_2.darkened(0.45) if i >= risk else Tok.SUCCESS.lerp(Tok.DANGER, float(i) / 4.0)
+			if disabled and not selected:
+				col = Color(col, 0.4)
+			draw_rect(Rect2(x0 + i * (pw + gap), size.y - 20, pw, 7), col)
 	if tag != "":
 		var tf := Tok.font("bold")
 		var tw := tf.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x

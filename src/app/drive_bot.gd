@@ -131,9 +131,19 @@ func _process(_dt: float) -> void:
 			var snap2 := var_to_bytes([Game.profile.stats, Game.profile.history, Game.profile.ach, Game.profile.tournament, Game.profile.daily, Game.profile.stars])
 			print("DRIVE IDEMPOTENT ", "ok" if snap == snap2 else "FAILED: second complete_match changed the profile")
 			print("DRIVE MATCH DONE  presses=", presses, "  result=", Game.cm.s.result.get("text", "?"), "  ms=", Time.get_ticks_msec() - t0)
+			print("DRIVE MEM objects=", int(Performance.get_monitor(Performance.OBJECT_COUNT)), " nodes=", int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
+				" orphans=", int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)), " static_mb=", snappedf(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, 0.1))
+			if OS.get_environment("ORPHANS") != "":
+				Node.print_orphan_nodes()
 			Game.cm = null
 			Game.go("tournament" if mode == "cup" else "menu", {}, false)
 
 func _finish() -> void:
 	print("DRIVE OK presses=", presses, " matches=", done_matches, " seen=", seen)
+	if main.autotest:
+		# CI emulator run: leave a marker so the next launch can verify the result survived a process restart.
+		var f := FileAccess.open("user://autotest2", FileAccess.WRITE)
+		if f:
+			f.store_string(str(Game.profile.stats.matches))
+		print("AUTOTEST phase1 PASS presses=", presses)
 	get_tree().quit(0)
