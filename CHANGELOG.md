@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- UI/UX pass (phases 1 to 3 of the final brief). Presentation only: Resolver, AI, calibration constants, ratings and rules are untouched.
+  - Match screen: compact context cards, 44 px over chips, persistent last-ball panel, committed tile stays lit while a ball plays, 3-column delivery grid, bowler and field choice as a compact bottom sheet with disabled reasons, FIELD shows AI FIELD while batting, coach line hidden when bowling.
+  - Touch targets raised to 48 dp (84 canvas px) globally in `GButton` and `Tile`; squad rows, info buttons and order buttons follow.
+  - Result screen scrolls as one page, shows overs, top scorer and best bowling (derived from stored innings), confetti drawn behind content.
+  - Setup: compact difficulty cards with SELECTED tags, squad kept when moving between steps (reset only if the team changes), START MATCH disabled with the reason until the XI is valid, rating legend.
+  - Settings: mute visibly disables the volume sliders and keeps their levels. Tactix Cup abandon now asks for confirmation. Stats show EARNED or LOCKED as text.
+  - Field markers and tags respect the 16 px text floor.
 - Godot 4.4 project: deterministic T20/T10/T5 engine, delivery pipeline, fielding presets, extras, dismissals, super over, save/restore checkpoints.
 - AI captain and batter/bowler decision model with four difficulty levels; Sim Over uses the same difficulty-bound heuristics as background fixtures.
 - Fictional content: 8 teams, procedural squads, 6 venues, 5 pitch types.

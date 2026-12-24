@@ -336,13 +336,14 @@ func _step_squad() -> void:
 			UI.spacer(), UI.label("B%d" % Pl.bat_ovr(p), 18, Tok.TEXT, "bold"), UI.label("W%d" % Pl.bowl_ovr(p) if Pl.can_bowl(p) else "W-", 18, Tok.TEXT_2, "bold")], 10)
 		h.set_anchors_preset(Control.PRESET_FULL_RECT)
 		h.offset_left = 8
-		h.offset_right = -52
+		h.offset_right = -8
 		_ignore(h)
 		b.add_child(h)
 		var ii: int = i
 		b.pressed.connect(func(): _toggle(ii))
-		var info := GButton.make("i", "ghost", 18)
-		info.custom_minimum_size = Vector2(48, 56)
+		var info := GButton.make("INFO", "secondary", 16)
+		info.custom_minimum_size = Vector2(96, UI.TOUCH)
+		info.tooltip_text = "Player details"
 		info.pressed.connect(func(): PlayerCard.open(self, team.squad[ii], team))
 		var rowh := UI.hbox([b, info], 4)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -350,7 +351,7 @@ func _step_squad() -> void:
 	# right: XI
 	var xv := UI.vbox([], 4)
 	var xs := UI.scroll(xv)
-	var xw := UI.vbox([UI.hbox([UI.label("YOUR XI · BATTING ORDER", 15, Tok.GOLD, "bold"), UI.spacer()], 4), xs], 4)
+	var xw := UI.vbox([UI.hbox([UI.label("YOUR XI · BATTING ORDER  ·  C = captain, WK = keeper", 15, Tok.GOLD, "bold"), UI.spacer()], 4), xs], 4)
 	xw.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	if squad_tab == 1:
 		row.add_child(xw)
@@ -362,7 +363,7 @@ func _step_squad() -> void:
 		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		line.add_child(nm)
 		var cb := GButton.make("C", "tab", 17)
-		cb.custom_minimum_size = Vector2(52, 48)
+		cb.custom_minimum_size = Vector2(UI.TOUCH, UI.TOUCH)
 		cb.selected = k == cap_pos
 		var kk: int = k
 		cb.pressed.connect(func():
@@ -370,7 +371,7 @@ func _step_squad() -> void:
 			_render())
 		line.add_child(cb)
 		var kb := GButton.make("WK", "tab", 17)
-		kb.custom_minimum_size = Vector2(62, 48)
+		kb.custom_minimum_size = Vector2(UI.TOUCH, UI.TOUCH)
 		kb.selected = i == keeper_sq
 		var sqi: int = i
 		kb.pressed.connect(func():
@@ -378,12 +379,12 @@ func _step_squad() -> void:
 			_render())
 		line.add_child(kb)
 		var up := GButton.make("UP", "ghost", 15)
-		up.custom_minimum_size = Vector2(60, 48)
+		up.custom_minimum_size = Vector2(UI.TOUCH, UI.TOUCH)
 		up.disabled = k == 0
 		up.pressed.connect(func(): _move(kk, -1))
 		line.add_child(up)
 		var dn := GButton.make("DN", "ghost", 15)
-		dn.custom_minimum_size = Vector2(60, 48)
+		dn.custom_minimum_size = Vector2(UI.TOUCH, UI.TOUCH)
 		dn.disabled = k == chosen.size() - 1
 		dn.pressed.connect(func(): _move(kk, 1))
 		line.add_child(dn)

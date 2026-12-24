@@ -19,7 +19,7 @@ Authoritative sources: product rules in [SSOT.md](../SSOT.md), simulation in [MA
 | Scale | A 411 dp wide phone maps 720 canvas px to 411 dp, so **1 px is about 0.57 dp** |
 | Safe area | Minimum 40 px top and 56 px bottom margin on every screen (`main.gd` `MIN_TOP`, `MIN_BOTTOM`), plus the OS display cutout and gesture-bar insets when larger. Reason: devices with soft buttons, collapsible menus or notches |
 | Minimum text | 16 canvas px (about 9 dp), enforced centrally in `UI.label`. Body text is 22 px, scores and numbers 44 to 56 px |
-| Touch targets | Decision controls (batting tiles 96 px+ tall, delivery tiles, BOWL, primary buttons 60 to 76 px) are at or above 48 dp equivalent. **Gap:** several secondary controls (for example CLOSE at 46 px, about 26 dp, and small ghost buttons) are below the 48 dp guideline and need enlarging after device testing |
+| Touch targets | **48 dp minimum is enforced centrally**: `UI.TOUCH = 84` canvas px (84 px x 0.57 dp/px is about 48 dp). `GButton` and `Tile` raise their own minimum height to it, and screens that use raw `Button` (squad rows, team rows) use the same constant. Width minimums were raised to 84 px on the order and roles buttons. Not measured with a finger or on a device |
 | Orientation | Locked portrait (`screen/orientation=1`), immersive mode on |
 | Permissions | None requested |
 
@@ -100,7 +100,7 @@ Splash (procedurally generated audio is prepared here) then Menu with the **4-ca
 1. **PLAY** opens Setup. Three tabs with a persistent Next/Previous: **1 MATCH** (format T20, T10, T5; difficulty with one-line descriptions; venue or random; ODI and TEST appear greyed as future), **2 TEAMS** (your team and opponent with ratings and bios), **3 SQUAD** (pick 11 of the squad, ORDER AND ROLES tab for batting order, captain, keeper, with role badges and batting and bowling ratings).
 2. **START MATCH** opens the match screen with the **toss overlay**: venue, pitch and weather summary, HEADS or TAILS. The winner chooses BAT FIRST or BOWL FIRST with a one-line pitch tip (dew, turn, seam). The AI chooses by conditions.
 3. Play (section 7). **Innings break** overlay shows score, top scorer, best bowling, and the target before the second innings.
-4. **Result** screen: result line, margin, player of the match, stats earned, new achievements, confetti on a win, and tabbed full scorecards for both innings. Buttons: **PLAY AGAIN** (quick match, opens setup pre-filled for a rematch) and **MAIN MENU**; in the cup **CONTINUE** returns to the hub; in a challenge **CHALLENGES** and **RETRY**.
+4. **Result** screen: result line, margin, player of the match, stats earned, new achievements, confetti on a win, and tabbed full scorecards for both innings. The page scrolls as one piece (hero banner with overs for each side, player of the match, derived highlights, innings tabs, scorecard) while the buttons stay pinned at the bottom; the confetti is drawn behind the content. Buttons: **PLAY AGAIN** (quick match, opens setup pre-filled for a rematch) and **MAIN MENU**; in the cup **CONTINUE** returns to the hub; in a challenge **CHALLENGES** and **RETRY**.
 
 ### 6.3 Tactix Cup
 Hub shows the league table, your next fixture and the stage (7 league rounds, top four to semi-finals, then the final). PLAY MATCH goes through squad pick then the same match flow. Other fixtures are simulated by the same engine. Abandoning a cup match is a **forfeit and counts as a loss**; the confirmation says so before it happens.
@@ -115,23 +115,22 @@ Pause menu offers: resume, **SAVE AND EXIT TO MENU**, RESTART MATCH (not in the 
 Top to bottom (720 canvas px wide):
 1. **HUD banner:** team crest and name, score and wickets in large gold numerals, overs, innings, a **POWERPLAY** badge while the powerplay lasts and a **FREE HIT** badge after a no-ball, current and projected run rate (projection appears after two overs) or required rate, target and balls left when chasing. A thin **pressure strip** under it fills with chase or innings progress and tints as pressure rises.
 2. **Field view:** the whole ground from above. Fielders are numbered discs, the striker and bowler are labelled, the pitch shows the ball path. Boundary shots draw a coloured ribbon along the ball's route.
-3. **Context panels:** *At the crease* (both batters with runs, balls, strike rate, hand, partnership) and *Bowling* (bowler figures and style). Tapping CARD opens the full scorecard and player cards.
-4. **Over strip:** this over's balls as coloured chips (runs, dots, boundaries in gold, wickets in red, extras tagged).
-5. **Coach line** (Rookie and Pro only, switchable): one sentence of advice drawn only from information the human can see.
-6. **Commentary box:** short generated text per ball with the result.
-7. **Action area** (changes by role, below).
-8. **Bottom bar:** PAUSE, FIELD, CARD, SIM OVER (auto-play the over), speed (SKIP, 1x, 2x).
+3. **Context cards:** *At the crease* (both batters with runs, balls, strike rate, hand or "yet to face", partnership) and *Bowling* (figures, style and overs used out of the quota). Tapping CARD opens the full scorecard and player cards.
+4. **Over and last-ball card:** 44 px chips for this over (a number for runs, a dot for dots, boundary letters, W, and extras with their label, so meaning is never colour alone). Below a divider, the **last-ball panel** is always filled: a headline (WICKET, SIX, FOUR, WIDE, NO BALL, BYE, LEG BYE, DOT BALL, "2 RUNS") and the commentary line, rebuilt from the innings log so it survives resume. Before the first ball it shows NEW INNINGS or THE CHASE with engine data.
+5. **Coach line** (batting only, Rookie and Pro only, switchable): one sentence drawn only from information the human can see. Hidden while bowling, where its hint is merged into the delivery tip.
+6. **Action area** (changes by role, below). After a tap the committed tile stays lit and every control is disabled while the result animates, so the area never goes blank.
+7. **Bottom bar:** PAUSE, FIELD (shows AI FIELD, disabled, with a tooltip, while batting), CARD, a spacer, then SIM OVER and speed (SKIP, 1x, 2x), all at 84 px height.
 
 ### 7.1 Batting controls
 Five equal-width tiles **1 ROTATE, 2 PUSH, 3 FIND GAP, 4 BOUNDARY, 6 GO BIG**, tinted by risk (cool to hot). One tap commits the ball. There is no zero, no run button and no confirm step. A small **COACH** badge may mark the suggested tile on easier difficulties, never as a guarantee. Intents are shown as intent, never as outcome.
 
 ### 7.2 Bowling controls
-- **Over start:** a bowler picker lists the 11 with role, style, overs left and a disabled reason ("Bowled last over", "Quota complete"). A field preset grid appears with the coach's suggested preset pre-selected.
-- **Each ball:** delivery tiles list **only what that bowler can bowl** (pace: stock lengths, yorker, short, bouncer, slower ball; spin: stock, top-spinner, googly, flipper, slider, arm ball). A bouncer tile is disabled with the reason when the over's limit is reached. Then **line** (OFF, STUMPS, LEG), **plan** (CONTROL, NORMAL, ATTACK) and the **BOWL** button. A one-line tip under the tiles explains the selected delivery.
+- **Over start:** a compact bottom sheet over the dimmed ground titled "OVER n · SELECT BOWLER". Bowlers sit in a 2-column grid of cards (name and style, then figures and overs left, or the disabled reason such as "Bowled last over" or "Quota complete"); the selected card is gold and the coach pick is marked. Below, a 4-column grid of the 7 field presets (selected gold, COACH tag on the suggestion), a one-line description and the START OVER button. Choosing a bowler applies immediately and previews the field.
+- **Each ball:** a 3-column grid of delivery tiles listing **only what that bowler can bowl** (pace: stock lengths, yorker, short, bouncer, slower ball; spin: stock, top-spinner, googly, flipper, slider, arm ball). A bouncer tile is disabled with the reason when the over's limit is reached. One row holds **line** (OFF, STUMPS, LEG) and **plan** (CONTROL, NORMAL, ATTACK). A summary line ("STOCK BALL · STUMPS · NORMAL"), a one-line tip and the **BOWL** button (230 x 76) complete it.
 - Choices shift probabilities. Repeating a delivery or intent is penalised, so variety is rewarded; the UI hints at this ("batters learn your patterns") rather than showing numbers.
 
 ### 7.3 Field
-Seven presets (Attacking, Balanced, Defensive, Powerplay, Death overs, Spin attack, Boundary protection) selectable any time between balls from FIELD, previewed live on the field view. Fielding restrictions are applied automatically and the UI says when a preset was adjusted for the powerplay.
+Seven presets (Attacking, Balanced, Defensive, Powerplay, Death overs, Spin attack, Boundary protection) selectable between balls from FIELD (a SET THE FIELD sheet with a CANCEL button), previewed live on the field view. Fielding restrictions are applied automatically and the UI says when a preset was adjusted for the powerplay.
 
 ### 7.4 Result feedback ("juice")
 | Event | Visual | Audio | Haptic |
@@ -152,7 +151,7 @@ Four named levels with a one-line promise each: **Rookie** (relaxed AI, coach on
 Career stats and the last 40 matches, 11 achievements (for example First Victory, Century, Fifer, Veteran Slayer, Super Over Hero, Tactix Cup Champions), challenge stars, the daily streak and the cup. All rewards are cosmetic or informational. No currency, timers, gating by waiting, ads or purchases. RESET CAREER DATA is available in Settings behind a confirmation.
 
 ## 10. Settings
-Audio: master, effects, crowd ambience, mute, vibration. Gameplay: coach hints, animation speed (SKIP, NORMAL, FAST). About text states offline, no ads, no tracking, fictional content. Destructive reset requires confirmation.
+Audio: master, effects, crowd ambience (each with a live percentage), mute, vibration. **Mute greys out the sliders and shows "Sound is muted. Your volume levels are kept."; levels are never changed by muting.** Gameplay: coach hints, animation speed (SKIP, NORMAL, FAST). About text states offline, no ads, no tracking, fictional content. Destructive reset requires confirmation.
 
 ## 11. Error, edge and interruption states
 | Situation | Design response |
@@ -172,9 +171,9 @@ Short, active, cricket-literate, never patronising. Labels are verbs or cricket 
 | # | Gap | Plan |
 |---|---|---|
 | 1 | Not run on a physical Android device or emulator | Install the debug APK, measure frame rate, touch comfort, safe-area margins, audio latency, thermal behaviour |
-| 2 | Some secondary buttons under 48 dp | Measure on device, enlarge CLOSE and ghost buttons |
+| 2 | 48 dp rule is enforced in code (84 px floor) but has not been checked with a finger on a device | Measure thumb comfort and mis-taps on hardware |
 | 3 | No colour-blind mode (intents also carry numbers and words, wicket vs boundary chips differ by label too) | Add a patterned or high-contrast option if testing shows confusion |
-| 4 | No screen-reader (TalkBack) labelling | Add content descriptions for critical flows if accessibility becomes a requirement |
+| 4 | No screen-reader (TalkBack) support. **Blocked by the engine version:** Godot 4.4 has no Android accessibility bridge (it arrives in 4.5); only tooltips exist | Revisit when moving to Godot 4.5 or later |
 | 5 | No left-handed or one-hand reach layout option | Evaluate after thumb-reach testing |
 | 6 | No landscape or tablet-specific layouts | Tablets use the scaled portrait layout |
 | 7 | Hit-stop, ribbon and confetti have not been reviewed in motion | Review on device; tune durations |

@@ -15,7 +15,7 @@ See the "Results log" at the bottom; update it whenever calibration or the engin
 
 ## Not yet covered (honest gaps)
 - No Android build, device, soak, thermal or battery testing. No profiling of release builds.
-- No automated touch-ergonomics or accessibility testing (colour-blind safety, font scaling).
+- No automated touch-ergonomics or accessibility testing (colour-blind safety, font scaling). TalkBack is not available in Godot 4.4.
 - UI tests exercise one scripted path; edge flows (pause mid-animation, app backgrounding, low storage) are implemented but only partly exercised.
 - Statistical realism is checked against stated T20 target ranges, not against real match data.
 
@@ -71,3 +71,15 @@ Results after the fixes:
 - Layout screenshots at 540x960, 720x1280, 720x1560 and 800x1066 (menu, squad setup, match): no overflow or clipping seen.
 - AI decision cost on this CPU: about 18 ms per ball at the hardest level. On a mid-range phone this may be several times slower and is an open risk to measure on a device.
 
+
+### UI/UX brief pass (phases 1 to 3), run on the final tree
+| Check | Command | Result |
+|---|---|---|
+| Engine tests | `godot --headless --script tests/run_tests.gd` | 12,206 checks, 0 failures |
+| Engine fuzzer (legal and illegal inputs, invariants every ball) | `godot --headless --script tests/fuzz_engine.gd` | 60 matches, 235,938 checks, no violations |
+| Rendered quick-match drive (xvfb, OpenGL, 720x1280) | `godot --rendering-driver opengl3 --resolution 720x1280 -- --drive=1 --matches=1 --scale=8` | completed through real buttons, 228 presses, no script errors, idempotence check ok |
+| Cup drive | `godot --headless -- --drive=cup --scale=8` | ran to the end of a first match through real buttons, no script errors (one match only; not a full cup) |
+| Chaos (random presses, double taps, back, resize) | `godot --headless -- --drive=chaos --matches=2500 --scale=8` | 2,501 actions, 0 soft-locks, 0 violations |
+| Screenshots | `tests/shot.sh` at 540x960, 720x1280, 720x1560, 800x1066 | match (batting, bowling, over start, field sheet, pause), result, setup, cup, challenges, stats, settings reviewed by eye; clipping and overlap fixed where seen |
+
+Not done: no device or emulator run, no frame-rate measurement, no TalkBack (not supported by Godot 4.4), no colour-blind simulation, no in-motion review of effects, no usability sessions. The 48 dp rule is enforced in code and checked in screenshots, not with a finger.
