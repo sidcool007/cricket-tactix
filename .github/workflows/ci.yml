@@ -55,6 +55,8 @@ jobs:
         run: |
           mkdir -p build
           godot --headless --path . --import
+          # CI-only: the emulators are x86_64. The shipped preset stays arm64-only.
+          sed -i 's/architectures\/x86_64=false/architectures\/x86_64=true/' export_presets.cfg
           godot --headless --path . --export-debug "Android" build/crickettactix-debug.apk
       - name: Verify APK (package id, permissions, icon, 64-bit)
         run: ./ci/check_apk.sh build/crickettactix-debug.apk "$ANDROID_HOME/build-tools/35.0.0/aapt"
