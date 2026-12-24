@@ -48,9 +48,10 @@ Cause: the exponential skill edge amplified the gap between players and teams. F
 | Tier 76 vs 70 (teams 0 and 3) | not measured | 78% |
 | Tier 71 vs 66 (teams 2 and 5) | not measured | 62% |
 | Runs/over, dots, wickets/inn (300 matches) | 8.05, 39.7%, 6.09 | 7.96, 39.8%, 6.0 |
-| Chase win rate | 49% | 55% (slightly chase-favoured, not yet addressed) |
+| Chase win rate | 49% | 52.0% over 1,000 matches (the 55% seen at n=300 was noise; margin of error about 3 points at that size) |
 
 Exploit sweep after the change, full T20 at Veteran / Legend, 24 matches (win% / avg runs): always1 0 / 99 and 0 / 99, always2 8 / 119 and 4 / 117, always3 12 / 132 and 4 / 131, always4 21 / 129 and 0 / 124, always6 0 / 92 and 0 / 80, random mix 29 / 148 and 17 / 141, smart mix 38 / 161 and 25 / 156. Bowling at Veteran (conceded / win%): random mix 146 / 58, good length 174 / 42, yorker 160 / 46, short 190 / 17, slower 171 / 38, AI policy 156 / 58, coach hint 134 / 67. Smart play and varied bowling still win; no single repeated choice is competitive.
+1,000-match run after the change: 7.93 runs/over, 39.8% dots, 17% boundaries, 5.94 wkts/inn, wides 4.4/inn, no-balls 0.78/inn, inn1 avg 165.3/5.8, inn2 150.6/6.1, 11 ties (about 1%).
 Open risk: the 91% strongest-versus-weakest figure may still be high for a league where the best team should lose now and then. Team tiers could be compressed if the Tactix Cup feels predictable.
 
 ## Known issues
