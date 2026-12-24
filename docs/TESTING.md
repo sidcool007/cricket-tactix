@@ -124,3 +124,20 @@ Engine untouched in this round. Engine tests 12,221 checks, 0 failures (includes
 
 ## v0.2.3 audit round verification
 Engine untouched. Engine tests 12,225 checks, 0 failures (adds XP-farming and reward tests). Rendered drives after the 20 px text floor and layout changes: Cup drive OK (240 presses); two chaos soaks of 3,001 actions each, 0 soft-locks, 0 violations, no script errors. Screens re-checked visually at 720x1280, 720x960, 720x1600 and 1080x1440 (menu, match batting and bowling, setup, career, settings, teams, result, cup, credits, challenges, field and pause overlays). Audio: loops confirmed set in code; worst-case stem mix measured at 1.07 peak before the limiter (16 samples over in 19 s), limiter added.
+
+### v0.2.3 emulator investigation (CI bisect, 2026-12-24)
+After the audit round (20 px text floor, tighter match cards, limiter, XP, back-to-exit, 32-bit ARM) the Android 14, 15 and 16 emulators started failing "autotest phase 1 did not finish in time", while Android 10 kept passing. What was tried and what it showed:
+
+| Commit / probe | Android 10 | 14 | 15 | 16 |
+|---|---|---|---|---|
+| `7c2eed2` (previous green) | pass, then one flaky fail on re-run | pass | pass | pass |
+| audit round, two attempts (3 jobs re-run once more) | pass | **fail x3** | **fail x3** | **fail x3** |
+| probe 1: old UI files restored (non-visual changes kept) | pass | pass | pass | pass |
+| probe 2: new layout, text floor back to 16 px | pass | pass | pass | **fail** (244 of ~250 presses at the 240 s limit) |
+| audit round restored + 540 s autotest budget | pass 104 s | pass 279 s | pass 399 s | pass 347 s |
+
+Findings, with their limits:
+- The limiter, XP change, back handler and 32-bit build are not involved (probe 1 passed with them).
+- The failing jobs show GL shader-link errors ("Fragment shader active uniforms exceed GL_MAX_FRAGMENT_UNIFORM_VECTORS (261)") at engine start, including the engine's own 3D scene shader before any game code runs. The project has no custom shaders or Light2D. Reading the engine source (4.7.1), the failing variants reference large uniform-block arrays. **Not established:** whether passing runs also log these errors; the smoke script only dumped logcat on failure. It now prints the count on every run.
+- The only deterministic difference is speed. On the software-GL emulator the 20 px floor makes the UI autotest slower (larger glyph quads cost fill-rate on a CPU renderer), and Android 14-16 are 3-4x slower than Android 10 here. Locally (llvmpipe) a whole match is about 9% slower (49.8 s vs 45.8 s for the same seed and scale), not 2x.
+- Conclusion: the previous 240 s budget raced a slow software renderer. It is now 540 s (logged as `PERF AUTOTEST ... ms=`), because the check exists to catch crashes and soft-locks. This does **not** prove frame rate on a real phone, and it does not prove real GPUs are free of the shader-limit message; both need a physical device.

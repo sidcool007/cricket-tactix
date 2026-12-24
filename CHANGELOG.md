@@ -19,6 +19,7 @@
   - Master-bus limiter so the three music stems, crowd and big hits can never clip.
   - XP base now scales with match length (a T5 win no longer pays as much as a T20 win); formula moved to `src/app/progress.gd` and unit-tested.
   - 32-bit ARM (armeabi-v7a) added alongside arm64: many budget phones run a 32-bit OS and could not install an arm64-only app. Debug APK size 30 to 60 MB (a Play bundle serves one architecture per device). Not run on a 32-bit device or emulator: CI emulators are x86_64.
+  - CI: the emulator autotest budget is now 540 s (was 240 s) and logs its elapsed time and the GL shader-link error count; bisecting showed the larger text floor makes the software-GL emulator 1.5-2x slower, not that the game fails (see docs/TESTING.md).
   - Back on the home screen asks to press again to exit (it used to do nothing).
   - Removed an unused Label created per match screen (it never joined the tree, so it leaked: likely the stray label noted earlier).
 - **CI.** `.github/workflows/ci.yml` (tests, fuzzer, calibration, debug APK, APK invariants) and an Android emulator job (install, launch, self-driven match, restart persistence, touch storm, crash scan) adapted from the studio's Traybound pipeline.

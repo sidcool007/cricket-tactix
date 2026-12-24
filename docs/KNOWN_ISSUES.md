@@ -43,3 +43,5 @@ Working as modelled but wrong for players: intent 3 resolved to a single run alm
 - Daily-challenge streaks use the device clock, so changing the clock can fake a streak. Cosmetic only.
 - Abandoning a Quick Match does not record a loss (by design: no penalty). Cup matches count a forfeit as a loss, and Restart is hidden in the Cup.
 - The armeabi-v7a (32-bit) build has never been run anywhere; it is the same code and engine, but only arm64 and x86_64 have been exercised.
+- On the CI emulators (software GL) Godot logs shader-link errors about a 261 uniform-vector limit at engine start. Not seen to break anything functionally, but never checked on a real GPU; a very low-end phone with a similar limit is a possible risk.
+- The emulator autotest takes 104 s (Android 10) to 399 s (Android 15) because of software rendering. Real-phone frame rate is unmeasured.
