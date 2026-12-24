@@ -26,6 +26,12 @@ var ready_flag := false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# Safety net: three music stems, the crowd and a big hit can add up past full scale. A limiter on the master bus
+	# makes hard clipping impossible whatever combines.
+	var lim := AudioEffectLimiter.new()
+	lim.ceiling_db = -1.0
+	lim.threshold_db = -4.0
+	AudioServer.add_bus_effect(0, lim)
 	for i in 10:
 		var p := AudioStreamPlayer.new()
 		add_child(p)

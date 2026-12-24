@@ -85,6 +85,9 @@ func back() -> void:
 	var p: Dictionary = _stack.pop_back()
 	main.show_screen(p.name, p.args)
 
+func stack_empty() -> bool:
+	return _stack.is_empty()
+
 func clear_stack() -> void:
 	_stack.clear()
 
@@ -218,7 +221,7 @@ func finish_match() -> Dictionary:
 	if int(profile.daily.get("best", 0)) >= 3: unlock.call("streak3")
 	var xp_gain := 0
 	if m.s.scenario == "":
-		xp_gain = match_xp(won, runs, wk, fours, sixes, int(m.s.diff))
+		xp_gain = match_xp(won, runs, wk, fours, sixes, int(m.s.diff), int(m.s.inn[0].rules.overs))
 	var lv_before: int = level_info().level
 	profile.xp = int(profile.get("xp", 0)) + xp_gain
 	var lv_after: int = level_info().level
@@ -233,10 +236,8 @@ func finish_match() -> Dictionary:
 const RANKS := ["Club Rookie", "Club Regular", "County Pro", "Domestic Star", "Franchise Captain", "National Captain", "Tactical Master", "Cricket Legend"]
 
 ## XP for a finished match: effort counts as well as winning, harder AI pays more. It never changes how matches resolve.
-func match_xp(won: bool, runs: int, wk: int, fours: int, sixes: int, diff: int) -> int:
-	var base := 60 + (80 if won else 0)
-	var perf := mini(runs, 200) / 4 + wk * 8 + fours + sixes * 2
-	return int((base + perf) * (1.0 + 0.15 * diff))
+func match_xp(won: bool, runs: int, wk: int, fours: int, sixes: int, diff: int, overs: int = 20) -> int:
+	return Progress.match_xp(won, runs, wk, fours, sixes, diff, overs)
 
 func trail_color() -> Color:
 	return Trails.color_for(String(profile.get("trail", "gold")), int(level_info().level))

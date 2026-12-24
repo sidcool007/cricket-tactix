@@ -14,6 +14,12 @@
 - **Bowling options** lay out as 2x2 when a bowler has four deliveries (no orphaned tile).
 - **Legibility.** Ball radius 3.5 to 5.5 px minimum with a halo and brighter trail; close-in fielders drawn smaller without numbers so the crease no longer piles up; the chase pressure strip is 12 px with a green-to-red gradient.
 - **Rewards.** Six cosmetic ball-trail colours unlocked at levels 1, 2, 4, 6, 8, 10, picked in Career, announced on the result screen at level-up. Presentation only (`src/app/trails.gd`, unit-tested).
+- **Audit round (text size, loopholes, polish).**
+  - Text floor raised from 16 to 20 px (about 10-11 dp on a phone; 16 px was about 8-9 dp, below Android's recommendation). On-pitch markers keep 16 px (`UI.FIELD_FONT`). Tile subtitles and tags follow the new floor. Match-screen cards were tightened (partnership moved into the card header, bowler style and overs share a row) and the pitch area minimum lowered 300 to 250 px so the bowling layout still clears the bottom safe margin.
+  - Master-bus limiter so the three music stems, crowd and big hits can never clip.
+  - XP base now scales with match length (a T5 win no longer pays as much as a T20 win); formula moved to `src/app/progress.gd` and unit-tested.
+  - Back on the home screen asks to press again to exit (it used to do nothing).
+  - Removed an unused Label created per match screen (it never joined the tree, so it leaked: likely the stray label noted earlier).
 - **CI.** `.github/workflows/ci.yml` (tests, fuzzer, calibration, debug APK, APK invariants) and an Android emulator job (install, launch, self-driven match, restart persistence, touch storm, crash scan) adapted from the studio's Traybound pipeline.
 
 ## Unreleased (earlier work)

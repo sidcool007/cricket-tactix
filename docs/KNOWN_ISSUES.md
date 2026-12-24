@@ -35,3 +35,10 @@ Working as modelled but wrong for players: intent 3 resolved to a single run alm
 - Text floor is 16 canvas px (about 9 dp on a typical phone): legible but small in dense tables.
 - The release APK is not built or signed. Debug APKs are signed with a throwaway debug key kept outside the repo.
 - Export templates for Godot 4.4 are not 16 KB page-size aligned (Google Play requires that from Godot 4.5 onwards).
+
+## Added by the v0.2.3 audit
+- Text sizes were checked by reading code and screenshots on a desktop renderer, not on a phone. The new 20 px floor is a judgement from the canvas-to-dp ratio, not a measured legibility test.
+- On the bowling screen the pitch is smaller than on the batting screen (about 250 px tall) to keep every control inside the bottom safe margin. A phone with a very large system font or display scaling may still crowd it.
+- Save files are checksummed (SHA-256) but not signed, so a determined player can edit and re-checksum them. Acceptable for a single-player game with no leaderboard or purchases; revisit if either is added.
+- Daily-challenge streaks use the device clock, so changing the clock can fake a streak. Cosmetic only.
+- Abandoning a Quick Match does not record a loss (by design: no penalty). Cup matches count a forfeit as a loss, and Restart is hidden in the Cup.

@@ -121,3 +121,6 @@ These emulators use software rendering on x86_64 CI hosts. They prove install, l
 
 ## v0.2.2 re-verification (legibility pass, ball trails, pressure strip)
 Engine untouched in this round. Engine tests 12,221 checks, 0 failures (includes the new cosmetic-reward tests). Rendered UI drive: 2 matches, 496 presses, memory flat (about 2,060 objects, 0 orphans). Chaos soak: 3,001 actions, 0 soft-locks, 0 violations, no script errors. Screens viewed: chase HUD, 2x2 delivery grid, Career with trail picker, ball in flight and at the rope.
+
+## v0.2.3 audit round verification
+Engine untouched. Engine tests 12,225 checks, 0 failures (adds XP-farming and reward tests). Rendered drives after the 20 px text floor and layout changes: Cup drive OK (240 presses); two chaos soaks of 3,001 actions each, 0 soft-locks, 0 violations, no script errors. Screens re-checked visually at 720x1280, 720x960, 720x1600 and 1080x1440 (menu, match batting and bowling, setup, career, settings, teams, result, cup, credits, challenges, field and pause overlays). Audio: loops confirmed set in code; worst-case stem mix measured at 1.07 peak before the limiter (16 samples over in 19 s), limiter added.

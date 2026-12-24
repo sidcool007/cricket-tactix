@@ -149,11 +149,21 @@ func _toast(text: String, kind: String) -> void:
 	tw.tween_property(p, "modulate:a", 0.0, 0.3)
 	tw.tween_callback(p.queue_free)
 
+var _last_back_ms := -10000
+
 func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_WM_GO_BACK_REQUEST:
 			if screen and screen.has_method("on_back"):
 				screen.on_back()
+			elif current_name == "menu" and Game.stack_empty():
+				# Android convention: Back on the home screen exits, after a second press so it is never an accident.
+				var now := Time.get_ticks_msec()
+				if now - _last_back_ms < 2000:
+					get_tree().quit()
+				else:
+					_last_back_ms = now
+					Game.notify("Press back again to exit")
 			else:
 				Game.back()
 		NOTIFICATION_WM_CLOSE_REQUEST:

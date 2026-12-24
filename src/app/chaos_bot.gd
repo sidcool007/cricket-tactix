@@ -60,7 +60,11 @@ func _process(_dt: float) -> void:
 		if rng.randf() < 0.12 and is_instance_valid(b):
 			b.pressed.emit()          # double tap in the same frame
 	elif r < 0.74:
-		main._notification(NOTIFICATION_WM_GO_BACK_REQUEST)
+		if main.current_name == "menu" and Game.stack_empty():
+			main._notification(NOTIFICATION_WM_GO_BACK_REQUEST)   # first press only shows the toast
+			main._last_back_ms = -10000                           # never let the bot reach the real exit
+		else:
+			main._notification(NOTIFICATION_WM_GO_BACK_REQUEST)
 	elif r < 0.80:
 		main._notification(NOTIFICATION_APPLICATION_PAUSED)
 		main._notification(NOTIFICATION_APPLICATION_RESUMED)

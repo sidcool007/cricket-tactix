@@ -60,7 +60,7 @@ func _draw() -> void:
 	var fs := title_size
 	var th := f.get_height(fs)
 	var sf := Tok.font("bold")
-	var ss := 17
+	var ss := UI.MIN_FONT
 	var has_sub := sub != ""
 	var total := th + (sf.get_height(ss) + 2 if has_sub else 0.0)
 	var y0 := (size.y - total) * 0.5 - (6.0 if risk > 0 else 0.0)
@@ -82,11 +82,11 @@ func _draw() -> void:
 			draw_rect(Rect2(x0 + i * (pw + gap), size.y - 20, pw, 7), col)
 	if tag != "":
 		var tf := Tok.font("bold")
-		var tw := tf.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-		draw_rect(Rect2(size.x - tw - 14, 4, tw + 10, 22), Tok.SUCCESS, true)
-		draw_string(tf, Vector2(size.x - tw - 9, 21), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("07210F"))
+		var tw := tf.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.MIN_FONT).x
+		draw_rect(Rect2(size.x - tw - 14, 4, tw + 10, 26), Tok.SUCCESS, true)
+		draw_string(tf, Vector2(size.x - tw - 9, 24), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.MIN_FONT, Color("07210F"))
 	if badge != "":
 		var bf := Tok.font("bold")
-		var bw := bf.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-		draw_rect(Rect2(8, size.y - 28, bw + 12, 22), Color(0, 0, 0, 0.45), true)
-		draw_string(bf, Vector2(14, size.y - 12), badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Tok.TEXT_2)
+		var bw := bf.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.MIN_FONT).x
+		draw_rect(Rect2(8, size.y - 32, bw + 12, 26), Color(0, 0, 0, 0.45), true)
+		draw_string(bf, Vector2(14, size.y - 12), badge, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.MIN_FONT, Tok.TEXT_2)

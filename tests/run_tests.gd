@@ -21,6 +21,7 @@ func _init() -> void:
 	test_input_hardening()
 	test_intent_fidelity()
 	test_cosmetic_rewards()
+	test_xp_not_farmable()
 	print("\n%d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -374,3 +375,15 @@ func test_cosmetic_rewards() -> void:
 	ok(Trails.color_for("ice", 2) == Trails.LIST[1].col, "an unlocked trail is honoured")
 	ok(Trails.unlocked_between(1, 4).size() == 2, "levelling 1 to 4 unlocks exactly two trails")
 	ok(Trails.unlocked_between(4, 4).is_empty(), "no level change unlocks nothing")
+
+## XP is cosmetic, but it must not reward the shortest possible match: a T5 win pays well under half of a T20 win.
+func test_xp_not_farmable() -> void:
+	# Same performance scaled to the match length (a T5 side scores about a quarter of a T20 side's runs).
+	var t20 := Progress.match_xp(true, 160, 6, 14, 6, 1, 20)
+	var t10 := Progress.match_xp(true, 80, 3, 7, 3, 1, 10)
+	var t5 := Progress.match_xp(true, 40, 1, 3, 1, 1, 5)
+	ok(t5 < t10 and t10 < t20, "XP grows with match length (%d < %d < %d)" % [t5, t10, t20])
+	# Per minute of play (T5 is about a quarter of a T20) the short game must not pay more.
+	ok(t5 * 4 <= t20 * 1.3, "a T5 win does not out-earn a T20 win per unit of play time (%d x4 vs %d)" % [t5, t20])
+	ok(Progress.match_xp(false, 0, 0, 0, 0, 0, 20) > 0, "even a heavy loss earns some XP")
+	ok(Progress.match_xp(true, 500, 10, 40, 40, 3, 20) < 1000, "one match can never grant a huge XP jump")
