@@ -19,6 +19,7 @@ func _init() -> void:
 	test_daily_and_read_rule()
 	test_save_recovery()
 	test_input_hardening()
+	test_intent_fidelity()
 	print("\n%d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -338,3 +339,20 @@ func test_input_hardening() -> void:
 			other = b.i
 			break
 	ok(other >= 0 and not m.set_bowler(other), "changing bowler mid-over is refused")
+
+## A player who picks 2 or 3 must see 2 or 3 as the single most likely scoring outcome (the "I pressed 3 and got 1" regression).
+func test_intent_fidelity() -> void:
+	for intent in [1, 2, 3]:
+		var row: Dictionary = Resolver.BASE[intent]
+		var key := str(intent)
+		var mine: float = row[key]
+		var best_other := 0.0
+		for k in ["1", "2", "3"]:
+			if k != key:
+				best_other = maxf(best_other, row[k])
+		ok(mine > best_other, "intent %d: its own run count is the most likely scoring result (%.2f vs %.2f)" % [intent, mine, best_other])
+	for intent in Resolver.BASE:
+		var tot := 0.0
+		for k in Resolver.BASE[intent]:
+			tot += Resolver.BASE[intent][k]
+		ok(tot > 0.9 and tot < 1.1, "intent %d outcome weights are a sane relative distribution (%.3f; the sampler normalises)" % [intent, tot])

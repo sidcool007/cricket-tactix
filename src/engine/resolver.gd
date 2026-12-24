@@ -8,8 +8,8 @@ const INTENTS := [1, 2, 3, 4, 6]
 # Base outcome weights per batting intent (neutral skills, neutral conditions).
 const BASE := {
 	1: {"dot": .31, "1": .53, "2": .08, "3": .01, "4": .04, "6": .005, "W": .018, "RO": .004},
-	2: {"dot": .28, "1": .35, "2": .23, "3": .03, "4": .06, "6": .015, "W": .030, "RO": .012},
-	3: {"dot": .26, "1": .23, "2": .20, "3": .08, "4": .13, "6": .030, "W": .040, "RO": .014},
+	2: {"dot": .26, "1": .21, "2": .36, "3": .04, "4": .06, "6": .015, "W": .030, "RO": .013},
+	3: {"dot": .29, "1": .11, "2": .17, "3": .23, "4": .09, "6": .018, "W": .036, "RO": .020},
 	4: {"dot": .27, "1": .16, "2": .09, "3": .02, "4": .31, "6": .060, "W": .052, "RO": .004},
 	6: {"dot": .29, "1": .07, "2": .04, "3": .01, "4": .15, "6": .305, "W": .100, "RO": .000},
 }
@@ -149,7 +149,7 @@ static func sector_weights(c: Dictionary) -> Array:
 	return w
 
 # Calibration knobs (see docs/CALIBRATION.md). offset recentres skill edge so equal teams are neutral.
-static var CAL := {"offset": 43, "skill": 0.3, "close": 2.2, "b4": 0.80, "b6": 0.85, "w": 0.58, "fit": 0.5, "death": 8.0}
+static var CAL := {"offset": 49, "skill": 0.3, "close": 2.2, "b4": 0.84, "b6": 0.85, "w": 0.55, "fit": 0.5, "death": 8.0}
 static var _neutral_cache: Dictionary = {}
 
 static func _fm(cv: Array, fq: float, intent: int) -> Array:

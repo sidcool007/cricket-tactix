@@ -131,7 +131,10 @@ func setup(a: Dictionary) -> void:
 	menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	menu.pressed.connect(func(): _leave("menu"))
 	act.add_child(menu)
-	Sfx.play("win" if won else "groan")
+	Sfx.music_stop(0.6)
+	Sfx.crowd_stop()
+	Sfx.play("win" if won else "lose")
+	Haptics.play("win" if won else "lose")
 
 func won_color(won: bool, r: Dictionary) -> Color:
 	return Tok.GOLD_DARK if won else (Tok.WARN if r.type == "tie" else Tok.DIVIDER)

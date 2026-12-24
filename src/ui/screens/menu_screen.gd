@@ -1,6 +1,7 @@
 extends Control
 
 func _ready() -> void:
+	Sfx.music_menu()
 	var hero := MenuHero.new()
 	hero.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(hero)

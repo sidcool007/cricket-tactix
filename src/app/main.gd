@@ -35,7 +35,7 @@ func _ready() -> void:
 	if dev.has("shot"):
 		_dev_shot(dev)
 	else:
-		show_screen("splash")
+		show_screen("splash" if dev.has("drive") else "studio")
 		if dev.has("drive"):
 			Game.set_setting("anim", 0)
 			Engine.time_scale = float(dev.get("scale", "4"))

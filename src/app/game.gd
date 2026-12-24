@@ -4,7 +4,7 @@ extends Node
 signal toast(text: String, kind: String)
 
 const SCREENS := {
-	"splash": "res://src/ui/screens/splash_screen.gd", "menu": "res://src/ui/screens/menu_screen.gd",
+	"studio": "res://src/ui/screens/studio_splash.gd", "splash": "res://src/ui/screens/splash_screen.gd", "menu": "res://src/ui/screens/menu_screen.gd",
 	"modes": "res://src/ui/screens/modes_screen.gd", "setup": "res://src/ui/screens/setup_screen.gd",
 	"match": "res://src/ui/screens/match_screen.gd", "result": "res://src/ui/screens/result_screen.gd",
 	"teams": "res://src/ui/screens/teams_screen.gd", "stats": "res://src/ui/screens/stats_screen.gd",
@@ -41,7 +41,7 @@ func _ready() -> void:
 	Sfx.apply(profile.settings)
 
 func _default_profile() -> Dictionary:
-	return {"v": 1, "settings": {"master": 0.9, "sfx": 0.9, "crowd": 0.5, "mute": false, "anim": 1, "hints": true, "vibrate": true, "diff": 1, "team": 0, "overs": 20},
+	return {"v": 1, "settings": {"master": 0.9, "sfx": 0.9, "crowd": 0.5, "music": 0.6, "mute": false, "anim": 1, "hints": true, "vibrate": true, "diff": 1, "team": 0, "overs": 20},
 		"stats": {"matches": 0, "wins": 0, "runs": 0, "wickets": 0, "fours": 0, "sixes": 0, "best": 0, "best_name": "", "best_fig": ""},
 		"history": [], "stars": {}, "ach": {}, "cups": 0, "tournament": {},
 		"daily": {"done_day": -1, "streak": 0, "best": 0, "wins": 0}}
@@ -62,11 +62,11 @@ func set_setting(k: String, v: Variant) -> void:
 	save_profile()
 
 func setting(k: String) -> Variant:
-	return profile.settings[k]
+	return profile.settings.get(k, _default_profile().settings.get(k))
 
 # ------------------------------------------------------------------------------ navigation
 func go(name: String, args: Dictionary = {}, push: bool = true) -> void:
-	if push and main.current_name != "" and main.current_name != "splash":
+	if push and main.current_name != "" and main.current_name != "splash" and main.current_name != "studio":
 		_stack.append({"name": main.current_name, "args": main.current_args})
 	main.show_screen(name, args)
 

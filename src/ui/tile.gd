@@ -27,7 +27,9 @@ func _ready() -> void:
 	resized.connect(func(): pivot_offset = size * 0.5)
 	button_down.connect(func(): if not disabled: create_tween().tween_property(self, "scale", Vector2(0.95, 0.95), 0.06))
 	button_up.connect(func(): create_tween().tween_property(self, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
-	pressed.connect(func(): Sfx.play("click"))
+	pressed.connect(func():
+		Sfx.play("click")
+		Haptics.play("select"))
 	restyle()
 
 func set_selected(v: bool) -> void:

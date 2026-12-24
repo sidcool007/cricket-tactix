@@ -28,6 +28,7 @@ func setup(_a: Dictionary) -> void:
 	_mute_note = UI.label("Sound is muted. Your volume levels are kept.", 16, Tok.WARN, "bold")
 	left.add_child(_mute_note)
 	left.add_child(_slider("Master volume", "master"))
+	left.add_child(_slider("Music", "music"))
 	left.add_child(_slider("Effects", "sfx"))
 	left.add_child(_slider("Crowd ambience", "crowd"))
 	left.add_child(_toggle("Mute all sound", "mute"))

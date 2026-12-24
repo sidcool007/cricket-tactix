@@ -363,29 +363,49 @@ func _present(ev: Dictionary) -> void:
 		return
 	_after(ev)
 
+func _music_level(inn: Dictionary, info: Dictionary) -> void:
+	## Presentation only: the score follows the situation (phase, chase pressure, wickets); it never feeds back into the engine.
+	var x := 0.18
+	if info.powerplay:
+		x = 0.3
+	var left: int = inn.rules.overs * 6 - inn.balls
+	if left <= 24:
+		x += 0.25
+	if inn.target > 0:
+		var pr: float = clampf((float(info.rrr) - 7.5) / 6.0 + float(inn.wkts) * 0.04, 0.0, 1.0)
+		x = maxf(x, 0.2 + pr * 0.8)
+		if left <= 12:
+			x += 0.2
+	Sfx.music_intensity(x)
+
 func _sfx(ev: Dictionary) -> void:
+	var intent := int(ev.get("intent", 2))
 	if not ev.wicket.is_empty():
 		Sfx.play("wicket")
+		Sfx.duck(4.0, 2.2)
 		Sfx.crowd_swell(0.6)
-		_buzz(60)
+		Haptics.play("wicket")
 	elif ev.boundary == 6:
 		Sfx.play("six")
+		Sfx.duck(5.0, 2.8)
 		Sfx.crowd_swell(1.0)
-		_buzz(40)
+		Haptics.play("six")
 	elif ev.boundary == 4:
 		Sfx.play("four")
+		Sfx.duck(3.0, 1.8)
 		Sfx.crowd_swell(0.6)
-		_buzz(25)
-	elif ev.extra != "":
-		Sfx.play("tick", 0.6)
+		Haptics.play("four")
+	elif ev.extra == "wide":
+		Sfx.play("wide")
+	elif ev.extra == "noball":
+		Sfx.play("noball")
+		Haptics.play("error")
 	elif ev.runs > 0 or ev.bat_runs > 0:
-		Sfx.play("bat")
+		Sfx.play_hit(intent)
+		Haptics.play("run")
 	else:
-		Sfx.play("tick", 0.7)
-
-func _buzz(ms: int) -> void:
-	if Game.setting("vibrate"):
-		Input.vibrate_handheld(ms)
+		Sfx.play("dot", 0.9)
+		Haptics.play("dot")
 
 func _after(ev: Dictionary) -> void:
 	_hud()
@@ -397,6 +417,7 @@ func _after(ev: Dictionary) -> void:
 	elif ev.milestone != "":
 		_show_banner(("CENTURY! " if ev.milestone == "100" else "FIFTY! ") + Pl.short_name(_batter_of(ev)).to_upper(), Tok.GOLD_LIGHT)
 		Sfx.play("cheer")
+		Haptics.play("milestone")
 		delay = 1.0
 	elif ev.boundary == 6:
 		_show_banner("SIX!", Tok.GOLD_LIGHT)
@@ -472,6 +493,7 @@ func _hud() -> void:
 		tension.set_state(ratio, pr)
 	else:
 		tension.set_state(float(inn.balls) / float(maxi(inn.rules.overs * 6, 1)), -1.0)
+	_music_level(inn, info)
 	pp_badge.visible = info.powerplay and not inn.so
 	pp_badge.text = "POWERPLAY"
 	fh_badge.visible = inn.free_hit and m.s.phase == "play"
@@ -945,6 +967,7 @@ func _elect(choice: String) -> void:
 func _begin() -> void:
 	Game.save_match()
 	Sfx.crowd_start()
+	Sfx.music_match()
 	_next()
 
 # ---- innings break
@@ -1210,20 +1233,26 @@ func _open_pause() -> void:
 		snd.text = "SOUND: " + ("OFF" if Game.setting("mute") else "ON"))
 	snd.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	opts.add_child(snd)
-	var hint := GButton.make("HINTS: " + ("ON" if Game.setting("hints") else "OFF"), "secondary", 20)
+	var lvl_hints: bool = Difficulty.get_level(m.s.diff).hints
+	var hint := GButton.make("HINTS: " + (("ON" if Game.setting("hints") else "OFF") if lvl_hints else "N/A"), "secondary", 20)
+	hint.disabled = not lvl_hints
+	hint.tooltip_text = "" if lvl_hints else "%s difficulty has no coach hints." % Difficulty.get_level(m.s.diff).name
 	hint.pressed.connect(func():
 		Game.set_setting("hints", not Game.setting("hints"))
-		hint.text = "HINTS: " + ("ON" if Game.setting("hints") else "OFF"))
+		hint.text = "HINTS: " + ("ON" if Game.setting("hints") else "OFF")
+		_update_tip()
+		_hud())
 	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	opts.add_child(hint)
 	v.add_child(opts)
 	v.add_child(UI.divider())
 	var save_exit := GButton.make("SAVE & EXIT TO MENU", "secondary", 22)
 	save_exit.pressed.connect(func():
-		Game.save_match()
-		Sfx.crowd_stop()
-		Game.clear_stack()
-		Game.go("menu", {}, false))
+		if not Game.save_match():
+			# Never claim a save that did not happen: the last good checkpoint is intact, so say so and let the player choose.
+			_confirm("Could not save right now (storage?). Your last saved ball is kept. Leave anyway?", "LEAVE", _leave_to_menu)
+			return
+		_leave_to_menu())
 	v.add_child(save_exit)
 	if ctx.get("mode", "") != "tournament":
 		var again := GButton.make("RESTART MATCH", "ghost", 20)
@@ -1235,6 +1264,11 @@ func _open_pause() -> void:
 	v.add_child(ab)
 	var pl := _modal(v, 460, 0.72, false, true)
 	pl.set_meta("pause", true)
+
+func _leave_to_menu() -> void:
+	Sfx.crowd_stop()
+	Game.clear_stack()
+	Game.go("menu", {}, false)
 
 func _confirm(text: String, ok_text: String, action: Callable) -> void:
 	var v := UI.vbox([], 14)
