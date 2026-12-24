@@ -108,3 +108,8 @@ Known gap: death-over scoring (7.7 rpo) is below real T20 death overs and below 
 Finding: with `CAL.death = 8` death overs (16-20) scored 7.84 runs/over, slower than the powerplay's 8.59, the reverse of real T20. Raising it to 18 or 26 earlier moved it little; 40 gave 8.81.
 Change: `CAL.death = 32`. 800 matches, quick AI, Godot 4.7.1: runs/over 8.07, dots 41.2%, boundaries 15.9%, wickets/innings 5.86, first-innings average 168.2 (was 165.6), chase win 53.0%, powerplay / middle / death 8.60 / 7.61 / 8.50.
 Caveat: the targets are the project's own stated ranges, not fitted to real match data. The exploit sweep was re-run after this change (see docs/TESTING.md).
+
+## v0.2.3: individual-level check (`tests/individual_stats.gd`, 300 matches = 600 innings, quick AI, seeds 5000+)
+Team totals can look right while individual outcomes are silly, so this reports per-innings extremes:
+ducks 13.3% of dismissals; 50s per 100 innings 72.7; 100s per 100 innings 3.8 (top score 130); spells of 3+ wickets 5.8%, 5+ wickets 0.21% (best 6); bowler economy p10 / median / p90 = 5.0 / 8.0 / 12.0 (spells of 1+ over); top scorer's share of the innings total: median 37%, p90 53%.
+Reading: plausible for a high-scoring T20 league (about 8 runs an over); ducks run a little high against international T20. No target was fitted to these; they are a sanity check on the shape, and they are not evidence of realism against real match data.
