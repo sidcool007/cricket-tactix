@@ -3,6 +3,7 @@ extends RefCounted
 ## Layout/builder helpers shared by every screen.
 
 const MIN_FONT := 16
+const FIELD_FONT := 16   # on-pitch markers only: they sit inside small discs
 ## 48 dp touch target. 1 canvas px is about 0.57 dp on a 411 dp wide phone (720 px canvas), so 48 dp is 84 px.
 const TOUCH := 84.0
 

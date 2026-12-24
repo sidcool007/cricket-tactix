@@ -43,7 +43,6 @@ var over_row: HBoxContainer
 var over_title: Label
 var last_head: Label
 var last_text: Label
-var bowl_q: Label
 var coach_lbl: Label
 var coach_panel: Control
 var action_holder: PanelContainer
@@ -85,7 +84,7 @@ func _build() -> void:
 	var fwrap := Control.new()
 	fwrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	fwrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	fwrap.custom_minimum_size = Vector2(0, 300)
+	fwrap.custom_minimum_size = Vector2(0, 250)
 	fwrap.clip_contents = true
 	root.add_child(fwrap)
 	fv = FieldView.new()
@@ -174,8 +173,7 @@ func _build_info() -> Control:
 		c1[1].add_child(l)
 		c1[1].add_child(sl)
 		bat_lbls.append([l, sl])
-	part_lbl = UI.label("", 16, Tok.TEXT_2, "body")
-	c1[1].add_child(part_lbl)
+	part_lbl = c1[1].get_child(0)   # the card title carries the partnership: one row less
 	row.add_child(c1[0])
 	var c2 := _card("BOWLING")
 	c2[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -183,11 +181,8 @@ func _build_info() -> Control:
 	bowl_lbl.clip_text = true
 	bowl_sub = UI.label("", 16, Tok.TEXT_2, "body")
 	bowl_sub.clip_text = true
-	bowl_q = UI.label("", 16, Tok.TEXT_2, "body")
-	bowl_q.clip_text = true
 	c2[1].add_child(bowl_lbl)
-	c2[1].add_child(bowl_sub)
-	c2[1].add_child(bowl_q)
+	c2[1].add_child(bowl_sub)   # style and overs used share this row
 	row.add_child(c2[0])
 	# One strip: this over's balls, then the last resolved ball (kept until the next ball resolves).
 	var c3 := PanelContainer.new()
@@ -511,20 +506,18 @@ func _hud() -> void:
 		bat_lbls[k][0].text = "%s%s  %d (%d)" % ["› " if k == 0 else "   ", Pl.short_name(p), bc.runs, bc.balls]
 		bat_lbls[k][0].add_theme_color_override("font_color", Tok.GOLD_LIGHT if k == 0 else Tok.TEXT)
 		bat_lbls[k][1].text = ("%s · %d×4 %d×6 · SR %s" % ["RHB" if String(p.hand) == "R" else "LHB", bc.fours, bc.sixes, UI.sr(bc.runs, bc.balls)]) if bc.balls > 0 else ("%s · yet to face" % ("RHB" if String(p.hand) == "R" else "LHB"))
-	part_lbl.text = "Partnership %d (%d)" % [inn.part.runs, inn.part.balls]
+	part_lbl.text = "AT THE CREASE  ·  PARTNERSHIP %d (%d)" % [inn.part.runs, inn.part.balls]
 	# bowler
 	var wt: Dictionary = m.s.teams[inn.bowl]
 	if inn.bowler >= 0:
 		var bp: Dictionary = wt.xi[inn.bowler]
 		var wc: Dictionary = inn.wc[inn.bowler]
 		bowl_lbl.text = "%s %s-%d-%d-%d" % [Pl.short_name(bp), UI.overs_text(wc.balls), wc.maidens, wc.runs, wc.wkts]
-		bowl_sub.text = String(Pl.KIND_LABEL.get(String(bp.kind), ""))
 		var quota: int = int(inn.rules.max_bowler_overs)
-		bowl_q.text = "%d of %d ov used" % [(wc.balls + 5) / 6, quota]
+		bowl_sub.text = "%s · %d of %d ov" % [String(Pl.KIND_LABEL.get(String(bp.kind), "")), (wc.balls + 5) / 6, quota]
 	else:
 		bowl_lbl.text = "Next over…"
 		bowl_sub.text = "Bowler to be chosen"
-		bowl_q.text = ""
 	_hud_over()
 	_update_last()
 	var can_field: bool = m.user_is_bowling() and m.s.phase == "play"
