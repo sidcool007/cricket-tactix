@@ -244,8 +244,12 @@ def stem_menu(buf):
     return buf
 def music(name, fn, wet=0.3):
     out = render(fn)
-    for c in (0, 1):    # light reverb per stem
-        y = out[:, c]; r = reverb(y, 1.8, wet)[:len(y)]; out[:, c] = r
+    L = len(out)
+    for c in (0, 1):    # light reverb per stem, run circularly: reverb three tiled copies and keep the middle one, so the tail
+        y = out[:, c]; r = reverb(np.tile(y, 3), 1.8, wet)[:3 * L]; out[:, c] = r[L:2 * L]   # wraps into the start (no tick at the loop point)
+    # a few ms of raised-cosine fade over the very seam guards against any residual step
+    k = int(0.004 * SR); w = 0.5 - 0.5 * np.cos(np.linspace(0, np.pi, k))
+    out[:k] *= w[:, None]; out[-k:] *= w[::-1][:, None]
     out = out / (np.max(np.abs(out)) + 1e-9) * 0.72
     save(name, out, quality=3)
 
