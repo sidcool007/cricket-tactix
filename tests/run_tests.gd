@@ -17,6 +17,8 @@ func _init() -> void:
 	test_powerplay_field()
 	test_super_over_and_result()
 	test_daily_and_read_rule()
+	test_save_recovery()
+	test_input_hardening()
 	print("\n%d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -233,3 +235,106 @@ func test_super_over_and_result() -> void:
 			ok(m.s.result.type == "win" or m.s.super_n >= 3, "super over resolves the match or ends tied after 3")
 			break
 	ok(found_tie, "a tied match reached a super over")
+
+func _raw(path: String, bytes: PackedByteArray) -> void:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_buffer(bytes)
+	f.close()
+
+func test_save_recovery() -> void:
+	print("Save recovery")
+	var slot := "unit_test_slot"
+	var base := "user://%s.sav" % slot
+	SaveStore.remove(slot)
+	var m := run_match(321, 0, 1, 1, 5)
+	var data := {"m": m.s, "ctx": {"mode": "quick"}}
+	ok(SaveStore.roundtrip_ok(data), "pack/unpack round trip preserves a full match state")
+	ok(SaveStore.write(slot, data), "write succeeds")
+	var first := SaveStore.read(slot)
+	ok(not first.is_empty() and var_to_bytes(first) == var_to_bytes(data), "read returns exactly what was written")
+	# second write keeps the first as .bak
+	var data2 := {"m": m.s, "ctx": {"mode": "quick", "n": 2}}
+	ok(SaveStore.write(slot, data2), "second write succeeds")
+	ok(FileAccess.file_exists(base + ".bak"), "previous good save kept as .bak")
+	ok(not FileAccess.file_exists(base + ".tmp"), "no .tmp left after a clean write")
+	# 1. truncated live file -> falls back to .bak
+	var live := FileAccess.get_file_as_bytes(base)
+	_raw(base, live.slice(0, live.size() / 2))
+	var r1 := SaveStore.read(slot)
+	ok(not r1.is_empty() and r1.ctx.get("n", 0) == 0, "truncated live save recovers from .bak")
+	# 2. bit flip in the body
+	var flipped := live.duplicate()
+	flipped[flipped.size() / 2] = flipped[flipped.size() / 2] ^ 0x10
+	ok(SaveStore.unpack(flipped).is_empty() or var_to_bytes(SaveStore.unpack(flipped)) == var_to_bytes(data2), "bit flip is rejected or harmless")
+	# 3. interrupted write: valid newer .tmp, live file missing
+	DirAccess.remove_absolute(base)
+	_raw(base + ".tmp", live)
+	var r3 := SaveStore.read(slot)
+	ok(not r3.is_empty() and r3.ctx.get("n", 0) == 2, "valid leftover .tmp (killed before rename) is recovered")
+	# 4. partial .tmp must never win over a good live file
+	_raw(base, live)
+	_raw(base + ".tmp", live.slice(0, 20))
+	var r4 := SaveStore.read(slot)
+	ok(not r4.is_empty() and r4.ctx.get("n", 0) == 2, "partial .tmp is ignored, live save wins")
+	# 5. everything corrupt -> empty dictionary, no crash
+	_raw(base, PackedByteArray([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]))
+	_raw(base + ".tmp", PackedByteArray())
+	_raw(base + ".bak", PackedByteArray([0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff]))
+	ok(SaveStore.read(slot).is_empty(), "all copies corrupt -> empty, not a crash")
+	# 6. random garbage never crashes unpack
+	var g := RandomNumberGenerator.new()
+	g.seed = 11
+	var survived := true
+	for k in 200:
+		var junk := PackedByteArray()
+		for j in g.randi_range(0, 300):
+			junk.append(g.randi() & 255)
+		var d := SaveStore.unpack(junk)
+		survived = survived and typeof(d) == TYPE_DICTIONARY
+	ok(survived, "200 random byte blobs rejected without error")
+	# 7. save from a newer build is refused, not misread
+	var fut := {"magic": SaveStore.MAGIC, "version": SaveStore.VERSION + 1, "sha": "x", "len": 0, "body": PackedByteArray()}
+	ok(SaveStore.unpack(var_to_bytes(fut)).is_empty(), "newer-version save refused")
+	# 8. legacy v1 saves (engine hash checksum) still load
+	var body := var_to_bytes(data)
+	var v1 := {"magic": SaveStore.MAGIC, "version": 1, "crc": hash(body), "len": body.size(), "body": body}
+	var r8 := SaveStore.unpack(var_to_bytes(v1))
+	ok(not r8.is_empty(), "v1 save still readable")
+	# 9. remove clears every copy
+	SaveStore.remove(slot)
+	ok(not FileAccess.file_exists(base) and not FileAccess.file_exists(base + ".tmp") and not FileAccess.file_exists(base + ".bak"), "remove deletes live, tmp and bak")
+	# 10. checkpoint cost per delivery
+	var t0 := Time.get_ticks_usec()
+	for k in 20:
+		SaveStore.write(slot, data)
+	var per := (Time.get_ticks_usec() - t0) / 20.0 / 1000.0
+	print("  checkpoint write: %.2f ms each (state %d bytes)" % [per, var_to_bytes(data).size()])
+	ok(per < 40.0, "checkpoint write under 40 ms (%.1f)" % per)
+	SaveStore.remove(slot)
+
+func test_input_hardening() -> void:
+	print("Input hardening")
+	var m := SimLib.make_match(77, 0, 1, 1, 5, 0)
+	var ev := m.play_ball(1, {"type": "good_length"})
+	ok(ev.is_empty(), "play_ball before the toss is refused")
+	m.toss(true)
+	if m.s.phase == "toss":
+		m.elect("bat")
+	ok(m.play_ball(4, {"type": "good_length"}).is_empty(), "play_ball with no bowler selected is refused")
+	m.set_bowler(AI.quick_bowler(m, RandomNumberGenerator.new()))
+	m.set_field("banana")
+	ok(Field.IDS.has(String(m.cur().field)), "unknown field preset ignored")
+	var bc: int = m.s.ball_counter
+	for bad_intent in [0, 5, 7, -1, 99]:
+		ok(m.play_ball(bad_intent, {"type": "good_length"}).is_empty(), "intent %d refused" % bad_intent)
+	ok(int(m.s.ball_counter) == bc, "refused calls consume no RNG state")
+	var ev2 := m.play_ball(2, {})
+	ok(not ev2.is_empty() and Pl.repertoire(m.bowler_p(ev2.bowler_i)).has(String(ev2.dtype)), "empty delivery dict falls back to a legal delivery")
+	var cur_b: int = m.cur().bowler
+	ok(not m.set_bowler(cur_b), "re-selecting the bowler mid-over is refused (cannot reset the bouncer count)")
+	var other: int = -1
+	for b in m.available_bowlers():
+		if b.ok and b.i != cur_b:
+			other = b.i
+			break
+	ok(other >= 0 and not m.set_bowler(other), "changing bowler mid-over is refused")

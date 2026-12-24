@@ -99,10 +99,18 @@ func saved_match_summary() -> Dictionary:
 	return {"teams": "%s v %s" % [m.s.teams[0].abbr, m.s.teams[1].abbr], "line": "%s %d/%d (%s ov)" % [m.s.teams[inn.bat].abbr, inn.runs, inn.wkts, m.over_text(inn.balls)],
 		"innings": m.s.cur + 1}
 
+var _save_warned := false
+
 func save_match() -> bool:
 	if cm == null:
 		return false
-	return SaveStore.write("match", {"m": cm.s, "ctx": cm_ctx})
+	var wrote := SaveStore.write("match", {"m": cm.s, "ctx": cm_ctx})
+	if not wrote and not _save_warned:
+		_save_warned = true   # tell the player once; the last good checkpoint is still intact
+		notify("Could not save progress. Free up some storage.", "error")
+	elif wrote:
+		_save_warned = false
+	return wrote
 
 func load_match() -> bool:
 	var d := SaveStore.read("match")
@@ -303,9 +311,29 @@ func _fixture_tag(t: Dictionary, f: Array) -> String:
 			return p[2]
 	return "F"
 
+func _match_key(m: CricketMatch) -> String:
+	return "%d" % int(m.s.seed)
+
+func _already_recorded(m: CricketMatch) -> bool:
+	return profile.get("recorded", []).has(_match_key(m))
+
+func _mark_recorded(m: CricketMatch) -> void:
+	## Remembers the last matches that have been counted, so a double tap, or resuming a match that finished just before
+	## the app was killed, can never record it twice (stats, achievements, daily streak, cup progress).
+	var rec: Array = profile.get("recorded", [])
+	rec.append(_match_key(m))
+	if rec.size() > 40:
+		rec = rec.slice(rec.size() - 40)
+	profile["recorded"] = rec
+
 func complete_match() -> Dictionary:
 	var m := cm
 	var ctx := cm_ctx
+	if _already_recorded(m):
+		var user: int = m.s.user
+		clear_match()
+		return {"won": m.s.result.get("winner", -1) == user and m.s.result.get("type", "") == "win", "newly": [], "runs": 0, "wk": 0, "ctx": ctx, "stars": 0, "repeat": true}
+	_mark_recorded(m)
 	var summary := finish_match()
 	summary["ctx"] = ctx
 	summary["stars"] = 0
@@ -325,7 +353,8 @@ func complete_match() -> Dictionary:
 	return summary
 
 func forfeit_tournament_match() -> void:
-	if cm_ctx.get("mode", "") == "tournament":
+	if cm != null and cm_ctx.get("mode", "") == "tournament" and not _already_recorded(cm):
+		_mark_recorded(cm)
 		_record_tournament(cm, cm_ctx, true)
 
 func _record_tournament(m: CricketMatch, ctx: Dictionary, forfeit: bool) -> void:

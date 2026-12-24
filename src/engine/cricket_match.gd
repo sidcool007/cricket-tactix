@@ -44,7 +44,7 @@ func _new_innings(bat: int, bowl: int, rules: Dictionary, target: int) -> Dictio
 	return {"bat": bat, "bowl": bowl, "runs": 0, "wkts": 0, "balls": 0, "extras": {"w": 0, "nb": 0, "b": 0, "lb": 0, "pre": 0},
 		"striker": 0, "non": 1, "next": 2, "bowler": -1, "last_bowler": -1, "bc": bc, "wc": wc, "fow": [], "part": {"a": 0, "b": 1, "runs": 0, "balls": 0},
 		"parts": [], "overs": [[]], "log": [], "target": target, "rules": rules, "free_hit": false, "dot_streak": 0,
-		"field": "balanced", "field_stale": true, "over_runs": 0, "over_bouncers": 0, "hist": [], "done": false, "end_reason": "",
+		"field": "balanced", "field_stale": true, "over_runs": 0, "over_bouncers": 0, "over_started": false, "hist": [], "done": false, "end_reason": "",
 		"fstats": {}, "synthetic": false, "so": rules.overs == 1, "idx": s.inn.size()}
 
 # ---------------------------------------------------------------------------------- accessors
@@ -92,6 +92,8 @@ func is_over() -> bool:
 
 # ---------------------------------------------------------------------------------- toss & innings flow
 func toss(user_calls_heads: bool) -> Dictionary:
+	if s.phase != "toss" or not s.toss.is_empty():
+		return s.toss   # idempotent: a double tap cannot re-roll or change the call
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(s.seed) ^ 0x2545F491
 	var heads := rng.randf() < 0.5
@@ -109,6 +111,8 @@ func toss(user_calls_heads: bool) -> Dictionary:
 	return s.toss
 
 func elect(choice: String) -> void:
+	if s.phase != "toss" or s.toss.is_empty() or String(s.toss.get("elected", "")) != "" or not ["bat", "bowl"].has(choice):
+		return   # idempotent: electing twice must not append a second innings
 	s.toss.elected = choice
 	var winner: int = s.toss.winner
 	var bat_first: int = winner if choice == "bat" else 1 - winner
@@ -117,6 +121,8 @@ func elect(choice: String) -> void:
 	s.phase = "play"
 
 func start_next_innings() -> void:
+	if s.phase != "break":
+		return
 	## Called from the innings break (or after a tied match goes to a super over).
 	var prev: Dictionary = cur()
 	var r: Dictionary = prev.rules
@@ -162,7 +168,13 @@ func available_bowlers() -> Array:
 	return out
 
 func set_bowler(i: int) -> bool:
+	if s.cur < 0 or s.phase != "play":
+		return false
 	var inn := cur()
+	if inn.done:
+		return false
+	if inn.bowler >= 0 and inn.get("over_started", false):
+		return false  # a bowler cannot be swapped mid-over, and re-selecting must not reset the bouncer count
 	for b in available_bowlers():
 		if b.i == i and b.ok:
 			if inn.bowler != i:
@@ -173,6 +185,8 @@ func set_bowler(i: int) -> bool:
 	return false
 
 func set_field(preset: String) -> void:
+	if s.cur < 0 or not Field.IDS.has(preset):
+		return
 	var inn := cur()
 	inn.field = preset
 	inn.field_stale = false
@@ -207,8 +221,10 @@ func deliveries(bowler_i: int) -> Array:
 	return out
 
 func valid_delivery(dv: Dictionary) -> bool:
+	if cur().bowler < 0:
+		return false
 	for d in deliveries(cur().bowler):
-		if d.type == dv.type and d.ok:
+		if d.type == dv.get("type", "") and d.ok:
 			return true
 	return false
 
@@ -298,13 +314,33 @@ func _rng_for_ball() -> RandomNumberGenerator:
 	rng.seed = (int(s.seed) * 1000003 + int(s.cur) * 7919 + int(s.ball_counter) * 104729 + 12345) & 0x7fffffffffff
 	return rng
 
+const INTENTS := [1, 2, 3, 4, 6]
+const LINES := ["off", "stumps", "leg"]
+const TACTICS := ["none", "attack", "control", "variation"]
+
 func play_ball(intent: int, dv: Dictionary) -> Dictionary:
+	## Resolves one delivery. Illegal requests (wrong phase, no bowler, intent outside 1/2/3/4/6) are refused and
+	## change nothing: a release build strips assert(), so these are real checks, not debug aids.
+	if s.cur < 0 or s.phase != "play":
+		push_warning("play_ball refused: phase=%s" % s.phase)
+		return {}
 	var inn := cur()
-	assert(s.phase == "play" and inn.bowler >= 0)
+	if inn.done or inn.bowler < 0 or not INTENTS.has(intent):
+		push_warning("play_ball refused: intent=%d bowler=%d" % [intent, inn.bowler])
+		return {}
+	dv = dv.duplicate()
+	if not LINES.has(dv.get("line", "")):
+		dv["line"] = "stumps"
+	if not TACTICS.has(dv.get("tactic", "")):
+		dv["tactic"] = "none"
 	if not valid_delivery(dv):
-		dv = {"type": Pl.repertoire(bowler_p(inn.bowler))[0], "line": dv.get("line", "stumps"), "tactic": dv.get("tactic", "none")}
-	if not dv.has("line"): dv["line"] = "stumps"
-	if not dv.has("tactic"): dv["tactic"] = "none"
+		# unavailable (not in repertoire, or bouncer limit reached): fall back to the bowler's first legal delivery
+		var fallback := ""
+		for d in deliveries(inn.bowler):
+			if d.ok:
+				fallback = d.type
+				break
+		dv["type"] = fallback if fallback != "" else Pl.repertoire(bowler_p(inn.bowler))[0]
 	s.ball_counter += 1
 	var rng := _rng_for_ball()
 	var c := ball_ctx(intent, dv)
@@ -448,6 +484,7 @@ func _apply(r: Dictionary, c: Dictionary, intent: int, dv: Dictionary) -> Dictio
 		var t: int = inn.striker
 		inn.striker = inn.non
 		inn.non = t
+	inn.over_started = true
 	# bookkeeping: delivery history, bouncers
 	inn.hist.append({"b": bi, "bt": si, "d": dv.type, "bd": r.boundary, "i": intent})
 	if inn.hist.size() > 40:
@@ -467,6 +504,7 @@ func _apply(r: Dictionary, c: Dictionary, intent: int, dv: Dictionary) -> Dictio
 			inn.non = t2
 		inn.last_bowler = bi
 		inn.bowler = -1
+		inn.over_started = false
 		inn.field_stale = true
 		inn.overs.append([])
 	# log
@@ -601,6 +639,8 @@ func _finish_innings(inn: Dictionary, ev: Dictionary) -> void:
 	s.phase = "done"
 
 func continue_after_break() -> void:
+	if s.phase != "break":
+		return
 	if s.get("pending_super", false):
 		s.erase("pending_super")
 		_start_super_over()

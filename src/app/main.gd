@@ -39,6 +39,12 @@ func _ready() -> void:
 		if dev.has("drive"):
 			Game.set_setting("anim", 0)
 			Engine.time_scale = float(dev.get("scale", "4"))
+			if String(dev.drive) == "chaos":
+				var chaos := ChaosBot.new()
+				chaos.main = self
+				chaos.limit = int(dev.get("matches", "3000"))
+				add_child(chaos)
+				return
 			var bot := DriveBot.new()
 			bot.main = self
 			bot.target_matches = int(dev.get("matches", "1"))

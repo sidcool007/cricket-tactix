@@ -800,6 +800,8 @@ func _show_toss() -> void:
 	_modal(v, 560)
 
 func _do_toss(heads: bool, body: VBoxContainer) -> void:
+	if m.s.phase != "toss" or not m.s.toss.is_empty() or not is_instance_valid(body):
+		return   # double tap: the toss is already decided
 	Sfx.play("coin")
 	m.toss(heads)
 	Game.save_match()
@@ -811,7 +813,7 @@ func _do_toss(heads: bool, body: VBoxContainer) -> void:
 	tw.tween_property(l, "scale", Vector2(1.15, 1.15), 0.3)
 	tw.tween_interval(0.5)
 	await tw.finished
-	if dead:
+	if dead or not is_instance_valid(body):
 		return
 	for c in body.get_children():
 		c.queue_free()
@@ -848,6 +850,8 @@ func _toss_result(body: VBoxContainer) -> void:
 		body.add_child(go)
 
 func _elect(choice: String) -> void:
+	if m.s.phase != "toss" or String(m.s.toss.get("elected", "")) != "":
+		return
 	m.elect(choice)
 	_begin()
 
@@ -897,6 +901,8 @@ func _show_break() -> void:
 	go.custom_minimum_size = Vector2(0, 68)
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	go.pressed.connect(func():
+		if m.s.phase != "break":
+			return   # double tap on START INNINGS
 		m.continue_after_break()
 		Game.save_match()
 		Sfx.play("whoosh")
@@ -1033,6 +1039,8 @@ func _open_plan(new_over: bool) -> void:
 
 # ---- scorecard
 func _open_card() -> void:
+	if m.s.cur < 0 or m.s.inn.is_empty():
+		return   # no innings yet (toss pending)
 	var was_play := overlay != null
 	var v := UI.vbox([], 8)
 	var tabs := UI.hbox([], 8)

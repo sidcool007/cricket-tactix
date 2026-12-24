@@ -125,6 +125,11 @@ func _process(_dt: float) -> void:
 			if Game.cm == null:
 				return
 			done_matches += 1
+			# idempotence: counting the same finished match a second time must change nothing
+			var snap := var_to_bytes([Game.profile.stats, Game.profile.history, Game.profile.ach, Game.profile.tournament, Game.profile.daily, Game.profile.stars])
+			Game.complete_match()
+			var snap2 := var_to_bytes([Game.profile.stats, Game.profile.history, Game.profile.ach, Game.profile.tournament, Game.profile.daily, Game.profile.stars])
+			print("DRIVE IDEMPOTENT ", "ok" if snap == snap2 else "FAILED: second complete_match changed the profile")
 			print("DRIVE MATCH DONE  presses=", presses, "  result=", Game.cm.s.result.get("text", "?"), "  ms=", Time.get_ticks_msec() - t0)
 			Game.cm = null
 			Game.go("tournament" if mode == "cup" else "menu", {}, false)
