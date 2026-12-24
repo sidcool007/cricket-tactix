@@ -103,3 +103,8 @@ No single-button policy comes close to the state-aware policy.
 Spread (200 innings): mean 153.1, SD 27.6, 2% of wins by 100+ runs, 28% close finishes.
 
 Known gap: death-over scoring (7.7 rpo) is below real T20 death overs and below the powerplay. Raising `CAL.death` from 8 to 26 only moved it to 7.9 rpo, so the limit is the quick AI's intent choice at the death, not the constant. Left as is and recorded in docs/KNOWN_ISSUES.md.
+
+## v0.2.1: death-over weight
+Finding: with `CAL.death = 8` death overs (16-20) scored 7.84 runs/over, slower than the powerplay's 8.59, the reverse of real T20. Raising it to 18 or 26 earlier moved it little; 40 gave 8.81.
+Change: `CAL.death = 32`. 800 matches, quick AI, Godot 4.7.1: runs/over 8.07, dots 41.2%, boundaries 15.9%, wickets/innings 5.86, first-innings average 168.2 (was 165.6), chase win 53.0%, powerplay / middle / death 8.60 / 7.61 / 8.50.
+Caveat: the targets are the project's own stated ranges, not fitted to real match data. The exploit sweep was re-run after this change (see docs/TESTING.md).

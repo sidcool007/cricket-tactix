@@ -48,9 +48,9 @@ Start with [docs/DESIGN.md](docs/DESIGN.md) (UI and UX) and [docs/MATCH_ENGINE.m
 
 ## Status (honest)
 - Engine, AI, UI and all screens are implemented and exercised by automated tests, an engine fuzzer, a UI monkey tester, a UI-driven full match and cup, and batch simulations. See [docs/TESTING.md](docs/TESTING.md).
-- A **debug APK has been built** and signature-verified ([docs/ANDROID_BUILD.md](docs/ANDROID_BUILD.md)) but **never run on a device or emulator**. Frame rate, touch comfort, audio, safe-area behaviour and lifecycle on real hardware are unverified.
+- A **debug APK is built in CI and locally** (`com.nerdfoxgames.crickettactix`, VIBRATE only) and passes install, self-played match, restart persistence and a 3,000-event touch storm on **Android 10, 14, 15 and 16 emulators** (GitHub Actions, docs/TESTING.md). It has **never run on a physical phone**: frame rate, battery, and how the sound and vibration feel are unverified. See [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md).
 - Statistical realism is *calibrated against stated targets*, not proven against real data. See [docs/CALIBRATION.md](docs/CALIBRATION.md).
 - Known design gaps and the usability test plan: [docs/DESIGN.md](docs/DESIGN.md) section 13.
 
 ## Rights and content
-Teams, players, venues and crests are original and fictional. Fonts are Barlow (SIL OFL 1.1). All sound is synthesised at runtime. See [docs/ASSET_REGISTER.md](docs/ASSET_REGISTER.md).
+Teams, players, venues and crests are original and fictional. Fonts are Barlow (SIL OFL 1.1). All sound is original, rendered by `tools/make_audio.py` into `assets/audio/`. See [docs/ASSET_REGISTER.md](docs/ASSET_REGISTER.md).

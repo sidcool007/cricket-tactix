@@ -740,7 +740,7 @@ func _build_bowl_action() -> void:
 				break
 	sel_dv = {"type": pick, "line": String(last_dv.get("line", rec.get("line", "stumps"))), "tactic": String(last_dv.get("tactic", rec.get("tactic", "none")))}
 	var row := GridContainer.new()
-	row.columns = 3
+	row.columns = 2 if (dls.size() == 4 or dls.size() == 2) else 3  # no orphaned tile on its own row
 	row.add_theme_constant_override("h_separation", 8)
 	row.add_theme_constant_override("v_separation", 8)
 	v.add_child(row)
@@ -898,7 +898,6 @@ func _show_toss() -> void:
 	v.add_child(UI.divider())
 	var body := UI.vbox([], 12)
 	v.add_child(body)
-	var coin := UI.label("", 22, Tok.TEXT, "bold", HORIZONTAL_ALIGNMENT_CENTER)
 	if m.s.toss.is_empty() or String(m.s.toss.get("call", "")) == "":
 		body.add_child(UI.label("CALL THE TOSS", 30, Tok.GOLD, "display", HORIZONTAL_ALIGNMENT_CENTER))
 		var hb := UI.hbox([], 14)
@@ -922,12 +921,15 @@ func _do_toss(heads: bool, body: VBoxContainer) -> void:
 	Game.save_match()
 	for c in body.get_children():
 		c.queue_free()
-	var l := UI.label("The coin spins…", 30, Tok.GOLD, "display", HORIZONTAL_ALIGNMENT_CENTER)
+	var coin := Coin.make(170)
+	body.add_child(coin)
+	var l := UI.label("The coin is in the air…", 24, Tok.TEXT_2, "bold", HORIZONTAL_ALIGNMENT_CENTER)
 	body.add_child(l)
-	var tw := create_tween()
-	tw.tween_property(l, "scale", Vector2(1.15, 1.15), 0.3)
-	tw.tween_interval(0.5)
-	await tw.finished
+	coin.flip(String(m.s.toss.coin).to_lower() == "heads")
+	await coin.landed
+	if dead or not is_instance_valid(body):
+		return
+	await get_tree().create_timer(0.35).timeout
 	if dead or not is_instance_valid(body):
 		return
 	for c in body.get_children():

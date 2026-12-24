@@ -31,6 +31,10 @@ static func run(kind: String, args: Dictionary) -> void:
 		Game.cm_ctx = {"mode": "quick"}
 		summary = Game.complete_match()
 		return
+	if kind == "toss":
+		Game.cm = Game.new_match_for(args.get("a", 0), args.get("b", 1), {"seed": int(args.get("seed", 12)), "diff": args.get("diff", 1)})
+		Game.cm_ctx = {"mode": "quick"}
+		return
 	if kind == "match":
 		var want: String = args.get("role", "")      # "bat" or "bowl": search seeds until the user has that role first
 		var m: CricketMatch = null
@@ -73,6 +77,18 @@ static func after(kind: String, main: Node) -> void:
 			scr._open_card()
 		"pause":
 			scr._open_pause()
+		"toss_call":
+			for bb in _buttons(scr):
+				if bb.text == "HEADS":
+					bb.pressed.emit()
+					break
+			await main.get_tree().create_timer(0.55).timeout   # mid-flip
+		"toss_done":
+			for bb in _buttons(scr):
+				if bb.text == "HEADS":
+					bb.pressed.emit()
+					break
+			await main.get_tree().create_timer(2.4).timeout
 		"field":
 			scr._close_overlay()
 			scr._open_plan(false)

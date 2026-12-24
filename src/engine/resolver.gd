@@ -149,7 +149,7 @@ static func sector_weights(c: Dictionary) -> Array:
 	return w
 
 # Calibration knobs (see docs/CALIBRATION.md). offset recentres skill edge so equal teams are neutral.
-static var CAL := {"offset": 49, "skill": 0.3, "close": 2.2, "b4": 0.84, "b6": 0.85, "w": 0.55, "fit": 0.5, "death": 8.0}
+static var CAL := {"offset": 49, "skill": 0.3, "close": 2.2, "b4": 0.84, "b6": 0.85, "w": 0.55, "fit": 0.5, "death": 32.0}
 static var _neutral_cache: Dictionary = {}
 
 static func _fm(cv: Array, fq: float, intent: int) -> Array:

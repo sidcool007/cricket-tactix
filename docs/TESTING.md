@@ -114,3 +114,7 @@ Job: install the debug APK, cold launch, in-app autotest phase 1 (the app plays 
 
 History worth keeping: on Godot 4.4.1 the same job failed on Android 10 (SIGILL after "Singleton already exist" errors, i.e. the engine initialised twice in one process) and on Android 16 (canvas shader link failure, then timeout), and passed on 14 and 15. The engine was upgraded to 4.7.1 (the version the studio's other game passes on) and all four pass. One run also failed on Android 15 because Monkey reported a crash of the emulator's launcher, not of this app; the script now only counts this app's own crashes.
 These emulators use software rendering on x86_64 CI hosts. They prove install, launch, play, persistence, lifecycle and no crash under a touch storm. They say nothing about frame rate, battery or the feel of the haptics on a real phone.
+
+## v0.2.1 re-verification (death-over weight 32, coin toss, 2x2 delivery grid)
+- Engine tests: 12,208 checks, 0 failures. Fuzzer: 60 matches, 237,449 checks, no violations. Rendered UI drive (2 matches, 559 presses): OK, memory flat (about 2,065 objects, 0 orphans).
+- Exploit sweep vs the hardest AI, 50 full T20 matches per policy: always-1 0%, always-2 6%, always-3 10%, always-4 6%, always-6 0%, random 20%, state-aware 48%. Small sample (about +/-14 points at 95%): it shows no fixed button is a winning strategy, not precise win rates.

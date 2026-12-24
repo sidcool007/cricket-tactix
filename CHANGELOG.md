@@ -8,6 +8,10 @@
 - **UI.** Home: captaincy card (level, rank, XP bar), CONTINUE MATCH as the hero action, six menu cards with drawn icons, daily challenge row. Batting tiles carry a five-pip risk meter. Result: Summary / Scorecard / Analysis tabs (most productive intent, turning point, best batting and bowling) and an XP strip. Career: Overview / Records / Achievements tabs with recent-form chips. Settings scrolls.
 - **Progression.** XP and eight captaincy ranks (cosmetic only, never affects match outcomes), eight new achievements.
 - **Fixes.** Pause-menu Hints toggle during the toss no longer errors (found by the chaos bot).
+- **Engine upgrade.** Godot 4.4.1 to 4.7.1: on 4.4.1 the Android 10 emulator crashed (engine initialised twice) and Android 16 failed to link a canvas shader; all four emulators pass on 4.7.1.
+- **Death overs.** `CAL.death` 8 to 32: death overs now score about 8.5 runs/over (was 7.8, below the powerplay's 8.6), first-innings average 168.
+- **Toss.** Animated coin that spins, bounces and lands on the engine's result (presentation only).
+- **Bowling options** lay out as 2x2 when a bowler has four deliveries (no orphaned tile).
 - **CI.** `.github/workflows/ci.yml` (tests, fuzzer, calibration, debug APK, APK invariants) and an Android emulator job (install, launch, self-driven match, restart persistence, touch storm, crash scan) adapted from the studio's Traybound pipeline.
 
 ## Unreleased (earlier work)
