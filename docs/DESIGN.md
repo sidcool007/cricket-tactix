@@ -182,3 +182,15 @@ Short, active, cricket-literate, never patronising. Labels are verbs or cricket 
 | 10 | Only English, fictional content | Localisation and licensed content are later decisions |
 
 Usability success criteria to test: a new player starts their first ball within 60 seconds of opening the app; at least 8 of 10 players can explain the five intents after one over; no player needs the how-to to find PAUSE, FIELD or CARD; a full T20 completes in 25 to 40 minutes at normal speed, a T5 in under 10.
+
+## v0.2.0 design changes (clean, not cluttered)
+Reference: three mock-ups supplied by the owner (home with captaincy card and 2x3 grid, match HUD with chase pressure, result with Summary / Scorecard / Analysis tabs). Principles applied: one obvious primary action per screen, secondary actions in a quiet grid, detail behind tabs, numbers big and labels small.
+
+- **Home**: logo, captaincy card (level badge, rank, XP bar, record), one hero button (CONTINUE MATCH when a save exists, otherwise PLAY), six equal cards (Quick Match, Tactix Cup, Challenges, Teams, Career, Settings) each with a drawn icon, title and one-line subtitle, daily challenge row with streak, studio name and version footer.
+- **Batting tiles**: the five intents carry a five-pip risk meter (green to red) so risk is readable at a glance without text. Names stay ROTATE, PUSH, FIND GAP, BOUNDARY, GO BIG. The coach line explains the meter.
+- **Result**: verdict banner, XP strip (level-up callout), then tabs. Summary: player of the match, highlights, challenge stars, achievements. Scorecard: per-innings cards. Analysis: most productive intent with a per-intent table, turning point, best batting and bowling for the user's side. All derived from stored records; none of it feeds back into the engine.
+- **Career**: Overview (level and XP, eight totals, last ten results as W/L chips, history), Records, Achievements (16, with locked and earned states).
+- **About**: studio, privacy, permissions, content provenance, engine licence.
+- **Sound**: menu theme; in a match the bed plays throughout, the beat stem fades in with pressure and the tension stem for the last overs and tight chases. Big moments (four, six, wicket) duck the music and swell the crowd. Haptic patterns differ per event. Music, effects and crowd have separate sliders; vibration has its own switch.
+- **Progression** (cosmetic only): XP per match (more for winning, runs, wickets, boundaries, and a bonus for harder AI), eight rank titles, 16 achievements. No currency, timers, ads or purchases.
+- **Brand**: The Nerd Fox Games Studio animated splash before the game splash; new icon (ball on pitch inside the boundary rope) with adaptive and monochrome layers.
