@@ -6,11 +6,13 @@ var parts: Array = []
 var t := 0.0
 var life := 3.2
 
-static func burst(host: Control, origin: Vector2, count: int = 90) -> void:
+static func burst(host: Control, origin: Vector2, count: int = 90, behind: bool = false) -> void:
 	var c := Confetti.new()
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.set_anchors_preset(Control.PRESET_FULL_RECT)
 	host.add_child(c)
+	if behind:
+		host.move_child(c, 0)      # under the content: confetti never covers text or controls
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	var cols := [Tok.GOLD, Tok.GOLD_LIGHT, Tok.GREEN_LIGHT, Color.WHITE, Tok.BLUE]

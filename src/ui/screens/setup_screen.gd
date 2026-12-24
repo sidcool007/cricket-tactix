@@ -96,8 +96,8 @@ func _save_prefs() -> void:
 func _go_step(i: int) -> void:
 	if mode == "tournament":
 		return
-	if i == 2 and step < 2:
-		_reset_xi()
+	if i == 2 and step < 2 and xi_for != mine:
+		_reset_xi()               # only when the team changed: never throw away the player's own picks
 	step = clampi(i, 0, 2)
 	_render()
 
@@ -108,6 +108,7 @@ func _next() -> void:
 	_start()
 
 func _reset_xi() -> void:
+	xi_for = mine
 	var team: Dictionary = Game.world[mine]
 	chosen = Content.default_xi(team)
 	keeper_sq = -1
@@ -124,6 +125,8 @@ func _reset_xi() -> void:
 			best = t
 			cap_pos = k
 
+var xi_for := -1
+
 func _render() -> void:
 	for c in content.get_children():
 		c.queue_free()
@@ -136,6 +139,12 @@ func _render() -> void:
 		0: _step_match()
 		1: _step_teams()
 		2: _step_squad()
+	if step == 2:
+		var err := Content.validate_xi(Game.world[mine], chosen, keeper_sq)
+		next_btn.disabled = err != ""
+		msg.text = err
+	else:
+		next_btn.disabled = false
 	UI.appear(content, Vector2.ZERO, 0.15)
 
 # ------------------------------------------------------------------------------ step 1
@@ -151,6 +160,8 @@ func _step_match() -> void:
 		t.custom_minimum_size = Vector2(0, 96)
 		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		t.selected = f.overs == overs
+		if t.selected:
+			t.tag = "SELECTED"
 		var ov: int = f.overs
 		t.pressed.connect(func():
 			overs = ov
@@ -163,9 +174,11 @@ func _step_match() -> void:
 	content.add_child(UI.label("DIFFICULTY", 16, Tok.GOLD, "bold"))
 	for lv in Difficulty.LEVELS:
 		var t2 := Tile.make(String(lv.name).to_upper(), lv.desc, [Tok.SUCCESS, Tok.BLUE, Tok.WARN, Tok.DANGER][lv.id])
-		t2.title_size = 34
-		t2.custom_minimum_size = Vector2(0, 104)
+		t2.title_size = 32
+		t2.custom_minimum_size = Vector2(0, UI.TOUCH + 6)
 		t2.selected = lv.id == diff
+		if t2.selected:
+			t2.tag = "SELECTED"
 		var di: int = lv.id
 		t2.pressed.connect(func():
 			diff = di
@@ -182,7 +195,7 @@ func _team_btn(i: int, selected: bool, cb: Callable, disabled: bool = false) -> 
 	var t: Dictionary = Game.world[i]
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(0, 64)
+	b.custom_minimum_size = Vector2(0, UI.TOUCH)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.disabled = disabled
 	var n := Tok.box(Tok.ELEVATED, 10, Tok.DIVIDER, 1, 3, 6)
@@ -304,7 +317,7 @@ func _step_squad() -> void:
 	var sq := UI.vbox([], 4)
 	var sc := UI.scroll(sq)
 	sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var sqw := UI.vbox([UI.label("SQUAD  (tap to pick or drop)", 15, Tok.GOLD, "bold"), sc], 4)
+	var sqw := UI.vbox([UI.label("SQUAD  (tap to pick or drop)  ·  B = batting, W = bowling rating", 15, Tok.GOLD, "bold"), sc], 4)
 	sqw.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sqw.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	if squad_tab == 0:
@@ -314,7 +327,7 @@ func _step_squad() -> void:
 		var on: bool = chosen.has(i)
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(0, 56)
+		b.custom_minimum_size = Vector2(0, UI.TOUCH)
 		var sbn := Tok.box(Color("2D4252") if on else Tok.ELEVATED, 8, Tok.GOLD if on else Tok.DIVIDER, 2 if on else 1, 0, 4)
 		for st in ["normal", "hover", "pressed", "focus"]:
 			b.add_theme_stylebox_override(st, sbn)

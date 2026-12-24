@@ -55,7 +55,7 @@ func _fill() -> void:
 		var p: Dictionary = t.squad[i]
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(0, 62)
+		b.custom_minimum_size = Vector2(0, UI.TOUCH)
 		var sb := Tok.box(Color(Tok.ELEVATED, 0.95), 8, Tok.DIVIDER, 1, 0, 4)
 		for s in ["normal", "pressed", "focus"]:
 			b.add_theme_stylebox_override(s, sb)

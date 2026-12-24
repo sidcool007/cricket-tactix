@@ -105,15 +105,12 @@ func _hub() -> void:
 			var d := UI.divider()
 			d.color = Tok.GOLD_DARK
 			tv.add_child(d)
-	tv.add_child(UI.label("Top four reach the semi-finals.", 14, Tok.TEXT_2, "body"))
+	tv.add_child(UI.label("Top four reach the semi-finals.", 16, Tok.TEXT_2, "body"))
 	row.add_child(_leaders())
 	var foot := UI.hbox([UI.spacer()], 10)
 	var ab := GButton.make("ABANDON CUP", "ghost", 18)
-	ab.custom_minimum_size = Vector2(190, 44)
-	ab.pressed.connect(func():
-		Game.profile.tournament = {}
-		Game.save_profile()
-		Game.go("tournament", {}, false))
+	ab.custom_minimum_size = Vector2(230, UI.TOUCH)
+	ab.pressed.connect(func(): _confirm_abandon())
 	foot.add_child(ab)
 	row.add_child(foot)
 
@@ -203,3 +200,35 @@ func _leaders() -> Control:
 		cols.add_child(c)
 	v.add_child(cols)
 	return UI.panel(v, Color(Tok.SURFACE, 0.95), 12)
+
+func _confirm_abandon() -> void:
+	var layer := Control.new()
+	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var d := ColorRect.new()
+	d.color = Color(0, 0, 0, 0.75)
+	d.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(d)
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(cc)
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", Tok.box(Tok.SURFACE, 16, Tok.DANGER, 2, 20, 20))
+	cc.add_child(p)
+	var q := UI.label("Abandon the Tactix Cup?", 26, Tok.TEXT, "bold", HORIZONTAL_ALIGNMENT_CENTER)
+	var sub := UI.label("Your standings and results in this cup are lost. Career stats are kept.", 19, Tok.TEXT_2, "body", HORIZONTAL_ALIGNMENT_CENTER)
+	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sub.custom_minimum_size = Vector2(440, 0)
+	var hb := UI.hbox([], 10)
+	var no := GButton.make("KEEP PLAYING", "secondary", 22)
+	no.custom_minimum_size = Vector2(210, UI.TOUCH)
+	no.pressed.connect(func(): layer.queue_free())
+	var yes := GButton.make("ABANDON", "danger", 22)
+	yes.custom_minimum_size = Vector2(210, UI.TOUCH)
+	yes.pressed.connect(func():
+		Game.profile.tournament = {}
+		Game.save_profile()
+		Game.go("tournament", {}, false))
+	hb.add_child(no)
+	hb.add_child(yes)
+	p.add_child(UI.vbox([q, sub, hb], 14))
+	add_child(layer)

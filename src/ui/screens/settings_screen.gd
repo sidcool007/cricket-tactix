@@ -1,6 +1,18 @@
 extends Control
 
 var _knob: ImageTexture
+var _sliders: Array = []   # [HSlider, value Label, name Label]
+var _mute_note: Label
+
+func _apply_mute() -> void:
+	## Mute never touches the stored levels: sliders stay at their values but are visibly inactive.
+	var muted: bool = bool(Game.setting("mute"))
+	for e in _sliders:
+		e[0].editable = not muted
+		e[0].modulate.a = 0.4 if muted else 1.0
+		e[1].modulate.a = 0.4 if muted else 1.0
+		e[2].modulate.a = 0.4 if muted else 1.0
+	_mute_note.visible = muted
 
 func setup(_a: Dictionary) -> void:
 	var f := Frame.build(self, "Settings", true, 2)
@@ -13,22 +25,25 @@ func setup(_a: Dictionary) -> void:
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var lp := UI.panel(left, Color(Tok.SURFACE, 0.95), 16)
 	cols.add_child(lp)
+	_mute_note = UI.label("Sound is muted. Your volume levels are kept.", 16, Tok.WARN, "bold")
+	left.add_child(_mute_note)
 	left.add_child(_slider("Master volume", "master"))
 	left.add_child(_slider("Effects", "sfx"))
 	left.add_child(_slider("Crowd ambience", "crowd"))
 	left.add_child(_toggle("Mute all sound", "mute"))
 	left.add_child(_toggle("Vibration on boundaries and wickets", "vibrate"))
+	_apply_mute()
 	var right := UI.vbox([UI.label("GAMEPLAY", 17, Tok.GOLD, "bold")], 10)
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var rp := UI.panel(right, Color(Tok.SURFACE, 0.95), 16)
 	cols.add_child(rp)
-	right.add_child(_toggle("Coach hints (Rookie and Pro only)", "hints"))
+	right.add_child(_toggle("Coach hints (Rookie and Pro only; Veteran and Legend never show them)", "hints"))
 	right.add_child(UI.label("Animation speed", 20, Tok.TEXT, "bold"))
 	var hb := UI.hbox([], 8)
 	var btns: Array = []
 	for i in 3:
 		var b := GButton.make(["SKIP", "NORMAL", "FAST"][i], "tab", 20)
-		b.custom_minimum_size = Vector2(0, 50)
+		b.custom_minimum_size = Vector2(0, UI.TOUCH)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.selected = int(st.anim) == i
 		var ii: int = i
@@ -45,7 +60,7 @@ func setup(_a: Dictionary) -> void:
 	about.custom_minimum_size = Vector2(300, 0)
 	right.add_child(about)
 	var reset := GButton.make("RESET CAREER DATA", "danger", 20)
-	reset.custom_minimum_size = Vector2(0, 56)
+	reset.custom_minimum_size = Vector2(0, UI.TOUCH)
 	reset.pressed.connect(_confirm_reset)
 	right.add_child(reset)
 
@@ -65,7 +80,7 @@ func _slider(label: String, key: String) -> Control:
 	s.max_value = 1.0
 	s.step = 0.05
 	s.value = float(Game.setting(key))
-	s.custom_minimum_size = Vector2(200, 44)
+	s.custom_minimum_size = Vector2(200, UI.TOUCH)
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	s.add_theme_stylebox_override("slider", Tok.box(Tok.DIVIDER, 4, Color(0, 0, 0, 0), 0, 0, 3))
 	var track := Tok.box(Tok.GOLD_DARK, 4, Color(0, 0, 0, 0), 0, 0, 3)
@@ -83,11 +98,12 @@ func _slider(label: String, key: String) -> Control:
 	s.drag_ended.connect(func(_c): Sfx.play("click", 0.8))
 	var l := UI.label(label, 20, Tok.TEXT, "bold")
 	l.custom_minimum_size = Vector2(200, 0)
+	_sliders.append([s, val, l])
 	return UI.hbox([l, s, val], 10)
 
 func _toggle(label: String, key: String) -> Control:
 	var b := GButton.make("", "tab", 19)
-	b.custom_minimum_size = Vector2(96, 50)
+	b.custom_minimum_size = Vector2(96, UI.TOUCH)
 	var upd := func() -> void:
 		var on: bool = bool(Game.setting(key))
 		b.text = "ON" if on else "OFF"
@@ -96,7 +112,9 @@ func _toggle(label: String, key: String) -> Control:
 	b.pressed.connect(func():
 		Game.set_setting(key, not bool(Game.setting(key)))
 		Sfx.apply(Game.profile.settings)
-		upd.call())
+		upd.call()
+		if key == "mute":
+			_apply_mute())
 	var l := UI.label(label, 20, Tok.TEXT, "bold")
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -123,10 +141,10 @@ func _confirm_reset() -> void:
 		UI.label("This cannot be undone. Settings are kept.", 19, Tok.TEXT_2, "body", HORIZONTAL_ALIGNMENT_CENTER)], 14)
 	var hb := UI.hbox([], 10)
 	var no := GButton.make("CANCEL", "secondary", 22)
-	no.custom_minimum_size = Vector2(220, 56)
+	no.custom_minimum_size = Vector2(220, UI.TOUCH)
 	no.pressed.connect(func(): layer.queue_free())
 	var yes := GButton.make("ERASE", "danger", 22)
-	yes.custom_minimum_size = Vector2(220, 56)
+	yes.custom_minimum_size = Vector2(220, UI.TOUCH)
 	yes.pressed.connect(func():
 		var keep: Dictionary = Game.profile.settings
 		Game.profile = Game._default_profile()

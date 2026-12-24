@@ -13,9 +13,12 @@ func setup(a: Dictionary) -> void:
 	if info.get("won", false):
 		get_tree().create_timer(0.35).timeout.connect(func():
 			if is_inside_tree():
-				Confetti.burst(self, Vector2(360, 330), 120)
+				Confetti.burst(self, Vector2(360, 300), 90, true)
 				Sfx.play("cheer"))
 	var body: VBoxContainer = f.body
+	var content := UI.vbox([], 10)
+	var page := UI.scroll(content)
+	body.add_child(page)
 	var r: Dictionary = m.s.result
 	var ctx: Dictionary = info.get("ctx", {})
 	var won: bool = info.get("won", false)
@@ -36,16 +39,15 @@ func setup(a: Dictionary) -> void:
 		var tm: Dictionary = m.team(side)
 		var nl := UI.label(String(tm.name).to_upper(), 20, Tok.TEXT, "display")
 		nl.clip_text = true
-		var blk := UI.hbox([Crest.make(tm, 44), UI.vbox([nl, UI.label(Game._score_text(m, side), 28, Tok.GOLD_LIGHT, "display")], -4)], 10)
+		var blk := UI.hbox([Crest.make(tm, 44), UI.vbox([nl, UI.label(Game._score_text(m, side), 28, Tok.GOLD_LIGHT, "display"), UI.label(_overs_line(side), 16, Tok.TEXT_2, "bold")], -4)], 10)
 		blk.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		blk.get_child(1).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sc.add_child(blk)
 	hv.add_child(sc)
-	body.add_child(hero)
+	content.add_child(hero)
 	# --- middle: MoM + highlights
 	var mid := UI.vbox([], 10)
-	mid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_child(mid)
+	content.add_child(mid)
 	var left := UI.vbox([], 10)
 	mid.add_child(left)
 	var mom: Dictionary = r.get("mom", {})
@@ -53,6 +55,9 @@ func setup(a: Dictionary) -> void:
 		var p: Dictionary = m.team(mom.side).xi[mom.i]
 		left.add_child(UI.panel(UI.vbox([UI.label("PLAYER OF THE MATCH", 15, Tok.GOLD, "bold"), UI.label(String(p.name).to_upper(), 30, Tok.TEXT, "display"),
 			UI.label("%s  ·  %s" % [m.team(mom.side).name, _mom_line(mom)], 18, Tok.TEXT_2, "bold")], 2), Color(Tok.SURFACE, 0.94), 14))
+	var hl := _highlights()
+	if hl != "":
+		left.add_child(UI.panel(UI.vbox([UI.label("MATCH HIGHLIGHTS", 15, Tok.GOLD, "bold"), _wrapped(hl, 19)], 2), Color(Tok.SURFACE, 0.94), 14))
 	if ctx.get("mode", "") == "scenario":
 		var st: int = info.get("stars", 0)
 		left.add_child(UI.panel(UI.vbox([UI.label("CHALLENGE", 15, Tok.GOLD, "bold"),
@@ -69,9 +74,7 @@ func setup(a: Dictionary) -> void:
 		left.add_child(UI.panel(av, Color(Tok.SURFACE, 0.94), 14, 10, Tok.GOLD))
 		Sfx.play("coin")
 	var right := UI.vbox([], 6)
-	right.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var holder := UI.vbox([], 0)
-	var scr := UI.scroll(holder)
 	var tabs := UI.hbox([], 8)
 	var btns: Array = []
 	var show := func(i: int) -> void:
@@ -82,7 +85,7 @@ func setup(a: Dictionary) -> void:
 		if m.s.inn[i].synthetic:
 			continue
 		var b := GButton.make(String(m.team(m.s.inn[i].bat).abbr) + (" · SUPER OVER" if m.s.inn[i].so else ""), "tab", 19)
-		b.custom_minimum_size = Vector2(110, 48)
+		b.custom_minimum_size = Vector2(130, UI.TOUCH)
 		var ii: int = i
 		b.pressed.connect(func():
 			for x in btns: x[1].selected = x[0] == ii
@@ -90,10 +93,8 @@ func setup(a: Dictionary) -> void:
 		tabs.add_child(b)
 		btns.append([i, b])
 	right.add_child(tabs)
-	var spn := UI.panel(scr, Color(Tok.SURFACE, 0.94), 12)
-	spn.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var spn := UI.panel(holder, Color(Tok.SURFACE, 0.94), 12)
 	right.add_child(spn)
-	scr.custom_minimum_size = Vector2(0, 260)
 	mid.add_child(right)
 	if not btns.is_empty():
 		btns[0][1].selected = true
@@ -131,8 +132,6 @@ func setup(a: Dictionary) -> void:
 	menu.pressed.connect(func(): _leave("menu"))
 	act.add_child(menu)
 	Sfx.play("win" if won else "groan")
-	if won:
-		_confetti()
 
 func won_color(won: bool, r: Dictionary) -> Color:
 	return Tok.GOLD_DARK if won else (Tok.WARN if r.type == "tie" else Tok.DIVIDER)
@@ -162,25 +161,37 @@ func _leave(dst: String, args: Dictionary = {}) -> void:
 	Game.clear_stack()
 	Game.go(dst, args, false)
 
-func _confetti() -> void:
-	var cp := CPUParticles2D.new()
-	cp.emitting = true
-	cp.one_shot = true
-	cp.amount = 90
-	cp.lifetime = 2.6
-	cp.explosiveness = 0.8
-	cp.position = Vector2(360, -10)
-	cp.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	cp.emission_rect_extents = Vector2(340, 4)
-	cp.direction = Vector2(0, 1)
-	cp.spread = 20.0
-	cp.gravity = Vector2(0, 420)
-	cp.initial_velocity_min = 80.0
-	cp.initial_velocity_max = 220.0
-	cp.scale_amount_min = 4.0
-	cp.scale_amount_max = 8.0
-	cp.color_ramp = null
-	cp.color = Tok.GOLD
-	cp.angular_velocity_min = -180.0
-	cp.angular_velocity_max = 180.0
-	add_child(cp)
+func _wrapped(t: String, size: int) -> Label:
+	var l := UI.label(t, size, Tok.TEXT, "bold")
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(300, 0)
+	return l
+
+func _overs_line(side: int) -> String:
+	var parts: Array = []
+	for n in m.s.inn:
+		if n.synthetic or n.so or n.bat != side:
+			continue
+		parts.append("%s ov" % m.over_text(n.balls))
+	return " + ".join(parts)
+
+func _highlights() -> String:
+	## Derived only from the stored innings records: top scorer and best bowling figures.
+	var best_bat := {}
+	var best_bowl := {}
+	for n in m.s.inn:
+		if n.synthetic or n.so:
+			continue
+		for i in 11:
+			var bc: Dictionary = n.bc[i]
+			if bc.balls > 0 and (best_bat.is_empty() or bc.runs > best_bat.runs or (bc.runs == best_bat.runs and bc.balls < best_bat.balls)):
+				best_bat = {"p": m.s.teams[n.bat].xi[i], "runs": bc.runs, "balls": bc.balls}
+			var wc: Dictionary = n.wc[i]
+			if wc.balls > 0 and (best_bowl.is_empty() or wc.wkts > best_bowl.w or (wc.wkts == best_bowl.w and wc.runs < best_bowl.r)):
+				best_bowl = {"p": m.s.teams[n.bowl].xi[i], "w": wc.wkts, "r": wc.runs}
+	var out: Array = []
+	if not best_bat.is_empty():
+		out.append("Top scorer: %s %d (%d)" % [Pl.short_name(best_bat.p), best_bat.runs, best_bat.balls])
+	if not best_bowl.is_empty():
+		out.append("Best bowling: %s %d/%d" % [Pl.short_name(best_bowl.p), best_bowl.w, best_bowl.r])
+	return "\n".join(out)
