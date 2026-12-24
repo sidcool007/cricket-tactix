@@ -186,7 +186,7 @@ func _disc(p: Vector2, rad: float, c1: Color, c2: Color, no: int, ring: Color = 
 	var f := Tok.font("display")
 	if no < 0:
 		return
-	var fs := maxi(int(r * 1.15), UI.FIELD_FONT)
+	var fs := maxi(int(r * 1.15), UI.MIN_FONT)
 	var tc := Tok.readable_on(c1)
 	var s := str(no)
 	var w := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
@@ -194,7 +194,7 @@ func _disc(p: Vector2, rad: float, c1: Color, c2: Color, no: int, ring: Color = 
 
 func _tag(p: Vector2, txt: String, col: Color) -> void:
 	var f := Tok.font("bold")
-	var fs := int(clampf(R * 0.062, float(UI.FIELD_FONT), 20.0))
+	var fs := int(clampf(R * 0.062, float(UI.MIN_FONT), 20.0))
 	var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var r := Rect2(p.x - w * 0.5 - 6, p.y - fs * 0.5, w + 12, fs + 6)
 	draw_rect(r, Color(0.04, 0.07, 0.1, 0.82))

@@ -2,8 +2,7 @@ class_name UI
 extends RefCounted
 ## Layout/builder helpers shared by every screen.
 
-const MIN_FONT := 20     # about 10-11 dp on a typical phone (720 px canvas = 0.5-0.57 dp/px)
-const FIELD_FONT := 16   # on-pitch markers only: they sit inside small discs
+const MIN_FONT := 16
 ## 48 dp touch target. 1 canvas px is about 0.57 dp on a 411 dp wide phone (720 px canvas), so 48 dp is 84 px.
 const TOUCH := 84.0
 
