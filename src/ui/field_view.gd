@@ -205,7 +205,8 @@ func _draw() -> void:
 	if fielders.is_empty() and striker.is_empty():
 		return
 	var off := Vector2.ZERO
-	if shake > 0.0:
+	var calm := bool(Game.setting("calm"))   # accessibility: no shake, softer flashes (presentation only)
+	if shake > 0.0 and not calm:
 		off = Vector2(sin(anim_t * 90.0), cos(anim_t * 70.0)) * shake * 5.0
 	draw_set_transform(off, 0.0, Vector2.ONE)
 	var rad := clampf(R * 0.052, 10.0, 24.0)
@@ -214,7 +215,7 @@ func _draw() -> void:
 	var has := not a.is_empty()
 	# boundary glow
 	if flash > 0.0:
-		draw_arc(C, R, 0, TAU, 128, Color(Tok.GOLD, 0.7 * flash), 8.0, true)
+		draw_arc(C, R, 0, TAU, 128, Color(Tok.GOLD, (0.25 if calm else 0.7) * flash), 8.0, true)
 	# fielders
 	var chaser := -1
 	var cpos := Vector2.ZERO

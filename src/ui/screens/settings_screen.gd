@@ -39,6 +39,7 @@ func setup(_a: Dictionary) -> void:
 	var rp := UI.panel(right, Color(Tok.SURFACE, 0.95), 16)
 	cols.add_child(rp)
 	right.add_child(_toggle("Coach hints (Rookie and Pro only; Veteran and Legend never show them)", "hints"))
+	right.add_child(_toggle("Calm effects (no screen shake, softer flashes)", "calm"))
 	right.add_child(UI.label("Animation speed", 20, Tok.TEXT, "bold"))
 	var hb := UI.hbox([], 8)
 	var btns: Array = []

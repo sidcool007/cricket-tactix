@@ -49,7 +49,7 @@ func _ready() -> void:
 	Sfx.apply(profile.settings)
 
 func _default_profile() -> Dictionary:
-	return {"v": 1, "settings": {"master": 0.9, "sfx": 0.9, "crowd": 0.5, "music": 0.6, "mute": false, "anim": 1, "hints": true, "vibrate": true, "diff": 1, "team": 0, "overs": 20},
+	return {"v": 1, "settings": {"master": 0.9, "sfx": 0.9, "crowd": 0.5, "music": 0.6, "mute": false, "anim": 1, "hints": true, "vibrate": true, "calm": false, "diff": 1, "team": 0, "overs": 20},
 		"stats": {"matches": 0, "wins": 0, "runs": 0, "wickets": 0, "fours": 0, "sixes": 0, "best": 0, "best_name": "", "best_fig": ""},
 		"history": [], "stars": {}, "ach": {}, "cups": 0, "tournament": {},
 		"daily": {"done_day": -1, "streak": 0, "best": 0, "wins": 0}, "xp": 0}

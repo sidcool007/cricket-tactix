@@ -17,6 +17,7 @@
 - **Audit round (text size, loopholes, polish).**
   - Text floor raised from 16 to 20 px (about 10-11 dp on a phone; 16 px was about 8-9 dp, below Android's recommendation). On-pitch markers keep 16 px (`UI.FIELD_FONT`). Tile subtitles and tags follow the new floor. Match-screen cards were tightened (partnership moved into the card header, bowler style and overs share a row) and the pitch area minimum lowered 300 to 250 px so the bowling layout still clears the bottom safe margin.
   - Music loop seam fixed: the four music stems jumped 6-9x a normal sample step at the loop point (a faint tick every 19 s). The per-stem reverb now runs circularly and the seam gets a 4 ms fade; measured 0.1-0.3x after. Crowd bed was already seamless (1.3x). Not listened to: this is measured, not heard.
+  - Accessibility: new Settings toggle "Calm effects" removes the wicket screen shake and softens the boundary glow. Presentation only; results are unaffected. Existing saves pick up the default (off) automatically.
   - Master-bus limiter so the three music stems, crowd and big hits can never clip.
   - XP base now scales with match length (a T5 win no longer pays as much as a T20 win); formula moved to `src/app/progress.gd` and unit-tested.
   - 32-bit ARM (armeabi-v7a) added alongside arm64: many budget phones run a 32-bit OS and could not install an arm64-only app. Debug APK size 30 to 60 MB (a Play bundle serves one architecture per device). Not run on a 32-bit device or emulator: CI emulators are x86_64.

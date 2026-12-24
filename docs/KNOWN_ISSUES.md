@@ -45,3 +45,4 @@ Working as modelled but wrong for players: intent 3 resolved to a single run alm
 - The armeabi-v7a (32-bit) build has never been run anywhere; it is the same code and engine, but only arm64 and x86_64 have been exercised.
 - On the CI emulators (software GL) Godot logs shader-link errors about a 261 uniform-vector limit at engine start. Not seen to break anything functionally, but never checked on a real GPU; a very low-end phone with a similar limit is a possible risk.
 - The emulator autotest takes 104 s (Android 10) to 399 s (Android 15) because of software rendering. Real-phone frame rate is unmeasured.
+- Accessibility is partial: text floor, 48 dp-class targets and a Calm effects toggle exist; there is no screen-reader support and no colour-blind palette. The five intents are told apart by number and position as well as colour, but this has not been checked with a colour-blind player.
