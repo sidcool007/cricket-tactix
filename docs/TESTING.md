@@ -118,3 +118,6 @@ These emulators use software rendering on x86_64 CI hosts. They prove install, l
 ## v0.2.1 re-verification (death-over weight 32, coin toss, 2x2 delivery grid)
 - Engine tests: 12,208 checks, 0 failures. Fuzzer: 60 matches, 237,449 checks, no violations. Rendered UI drive (2 matches, 559 presses): OK, memory flat (about 2,065 objects, 0 orphans).
 - Exploit sweep vs the hardest AI, 50 full T20 matches per policy: always-1 0%, always-2 6%, always-3 10%, always-4 6%, always-6 0%, random 20%, state-aware 48%. Small sample (about +/-14 points at 95%): it shows no fixed button is a winning strategy, not precise win rates.
+
+## v0.2.2 re-verification (legibility pass, ball trails, pressure strip)
+Engine untouched in this round. Engine tests 12,221 checks, 0 failures (includes the new cosmetic-reward tests). Rendered UI drive: 2 matches, 496 presses, memory flat (about 2,060 objects, 0 orphans). Chaos soak: 3,001 actions, 0 soft-locks, 0 violations, no script errors. Screens viewed: chase HUD, 2x2 delivery grid, Career with trail picker, ball in flight and at the rope.

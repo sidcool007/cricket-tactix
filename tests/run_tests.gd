@@ -20,6 +20,7 @@ func _init() -> void:
 	test_save_recovery()
 	test_input_hardening()
 	test_intent_fidelity()
+	test_cosmetic_rewards()
 	print("\n%d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -356,3 +357,20 @@ func test_intent_fidelity() -> void:
 		for k in Resolver.BASE[intent]:
 			tot += Resolver.BASE[intent][k]
 		ok(tot > 0.9 and tot < 1.1, "intent %d outcome weights are a sane relative distribution (%.3f; the sampler normalises)" % [intent, tot])
+
+## Cosmetic rewards must be level-gated, ordered, and have a safe default; they never touch the engine.
+func test_cosmetic_rewards() -> void:
+	var trails: Array = Trails.LIST
+	ok(trails.size() >= 4 and String(trails[0].id) == "gold" and int(trails[0].lv) == 1, "first trail is the free default")
+	var prev := 0
+	var ids := {}
+	for t in trails:
+		ok(int(t.lv) > prev or prev == 0, "trail %s unlocks at a later level than the one before" % t.id)
+		prev = int(t.lv)
+		ids[t.id] = true
+	ok(ids.size() == trails.size(), "trail ids are unique")
+	ok(Trails.color_for("legend", 1) == Trails.LIST[0].col, "a locked trail falls back to the free default")
+	ok(Trails.color_for("nonsense", 99) == Trails.LIST[0].col, "an unknown trail id falls back to the free default")
+	ok(Trails.color_for("ice", 2) == Trails.LIST[1].col, "an unlocked trail is honoured")
+	ok(Trails.unlocked_between(1, 4).size() == 2, "levelling 1 to 4 unlocks exactly two trails")
+	ok(Trails.unlocked_between(4, 4).is_empty(), "no level change unlocks nothing")

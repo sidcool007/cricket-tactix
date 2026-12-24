@@ -226,7 +226,7 @@ func finish_match() -> Dictionary:
 	if lv_after >= 10: unlock.call("level10")
 	save_profile()
 	clear_match()
-	return {"won": won, "newly": newly, "runs": runs, "wk": wk, "xp": xp_gain, "level_up": lv_after > lv_before, "level": lv_after,
+	return {"won": won, "newly": newly, "runs": runs, "wk": wk, "xp": xp_gain, "level_up": lv_after > lv_before, "level_before": lv_before, "level": lv_after,
 		"best_runs": best_runs, "fours": fours, "sixes": sixes}
 
 # ------------------------------------------------------------------------------ captaincy level (cosmetic progression only)
@@ -237,6 +237,9 @@ func match_xp(won: bool, runs: int, wk: int, fours: int, sixes: int, diff: int) 
 	var base := 60 + (80 if won else 0)
 	var perf := mini(runs, 200) / 4 + wk * 8 + fours + sixes * 2
 	return int((base + perf) * (1.0 + 0.15 * diff))
+
+func trail_color() -> Color:
+	return Trails.color_for(String(profile.get("trail", "gold")), int(level_info().level))
 
 ## Level n needs 150 * n XP to reach n+1 (so level 10 is ~6.7k XP in total).
 func level_info() -> Dictionary:

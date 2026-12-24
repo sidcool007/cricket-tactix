@@ -28,6 +28,25 @@ func setup(_a: Dictionary) -> void:
 	f.body.add_child(holder)
 	show.call(0)
 
+func _trail_picker(level: int) -> Control:
+	var row := UI.hbox([], 6)
+	var cur := String(Game.profile.get("trail", "gold"))
+	for t in Trails.LIST:
+		var open: bool = level >= int(t.lv)
+		var b := GButton.make(String(t.name).to_upper() if open else "LV %d" % int(t.lv), "tab", 16)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.selected = open and cur == String(t.id)
+		b.disabled = not open
+		var id: String = t.id
+		b.pressed.connect(func():
+			Game.profile["trail"] = id
+			Game.save_profile()
+			Sfx.play("confirm")
+			Haptics.play("select")
+			Game.go("stats", {}, false))
+		row.add_child(b)
+	return UI.panel(UI.vbox([UI.label("BALL TRAIL  (unlock more by levelling up)", 16, Tok.GOLD, "bold"), row], 6), Color(Tok.SURFACE, 0.95), 12)
+
 func _tile(v: String, k: String) -> Control:
 	var p := UI.panel(UI.vbox([UI.label(v, 34, Tok.GOLD, "display", HORIZONTAL_ALIGNMENT_CENTER), UI.label(k, 16, Tok.TEXT_2, "bold", HORIZONTAL_ALIGNMENT_CENTER)], -2), Color(Tok.SURFACE, 0.95), 10)
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -50,6 +69,7 @@ func _overview() -> Control:
 	for k in [["MATCHES", str(st.matches)], ["WINS", str(st.wins)], ["WIN RATE", winp], ["STARS", str(Game.total_stars())], ["RUNS", str(st.runs)], ["WICKETS", str(st.wickets)], ["FOURS", str(st.fours)], ["SIXES", str(st.sixes)]]:
 		tiles.add_child(_tile(k[1], k[0]))
 	col.add_child(tiles)
+	col.add_child(_trail_picker(int(lv.level)))
 	# recent form: last ten results as chips, newest first
 	var chips := UI.hbox([], 6)
 	var n := 0

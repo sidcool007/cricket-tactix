@@ -591,17 +591,29 @@ class Tension extends Control:
 	var v := 0.0
 	var pressure := -1.0
 	func _init() -> void:
-		custom_minimum_size = Vector2(0, 8)
+		custom_minimum_size = Vector2(0, 12)
 	func set_state(val: float, pr: float) -> void:
 		v = val
 		pressure = pr
 		queue_redraw()
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.08), true)
-		var col := Tok.GOLD_DARK
-		if pressure >= 0.0:
-			col = Tok.SUCCESS.lerp(Tok.WARN, clampf(pressure * 2.0, 0.0, 1.0)).lerp(Tok.DANGER, clampf(pressure * 2.0 - 1.0, 0.0, 1.0))
-		draw_rect(Rect2(0, 0, size.x * clampf(v, 0.0, 1.0), size.y), col, true)
+		var w := size.x * clampf(v, 0.0, 1.0)
+		if w <= 0.0:
+			return
+		if pressure < 0.0:
+			draw_rect(Rect2(0, 0, w, size.y), Tok.GOLD_DARK, true)
+			return
+		# gradient from calm green at the start of the bar to the current pressure colour at its tip
+		var tip := _ramp(pressure)
+		var n := maxi(int(w / 6.0), 1)
+		for i in n:
+			var k := float(i) / float(maxi(n - 1, 1))
+			var x0 := w * float(i) / n
+			draw_rect(Rect2(x0, 0, w / n + 1.0, size.y), _ramp(pressure * k), true)
+		draw_rect(Rect2(w - 3.0, 0, 3.0, size.y), tip.lightened(0.35), true)
+	static func _ramp(p: float) -> Color:
+		return Tok.SUCCESS.lerp(Tok.WARN, clampf(p * 2.0, 0.0, 1.0)).lerp(Tok.DANGER, clampf(p * 2.0 - 1.0, 0.0, 1.0))
 
 class BallDot extends Control:
 	var sym := ""

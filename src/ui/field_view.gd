@@ -184,6 +184,8 @@ func _disc(p: Vector2, rad: float, c1: Color, c2: Color, no: int, ring: Color = 
 	draw_circle(p, r, c2.darkened(0.1))
 	draw_circle(p, r * 0.84, c1)
 	var f := Tok.font("display")
+	if no < 0:
+		return
 	var fs := maxi(int(r * 1.15), UI.MIN_FONT)
 	var tc := Tok.readable_on(c1)
 	var s := str(no)
@@ -224,7 +226,10 @@ func _draw() -> void:
 		if has and i == chaser:
 			p = p.lerp(a.chase_to, a.chase_k)
 		var ring := Color(Tok.GOLD, 0.9) if i == highlight else Color(0, 0, 0, 0)
-		_disc(p, rad, fld_c1, fld_c2, f.no, ring)
+		if p.distance_to(C) < R * 0.4 and not all_names:
+			_disc(p, rad, fld_c1, fld_c2, -1, ring, 0.72)   # close catchers: no number, they crowd the crease
+		else:
+			_disc(p, rad, fld_c1, fld_c2, f.no, ring)
 		if all_names:
 			var nm := Pl.short_name({"name": f.name})
 			_tag(p + Vector2(0, rad + 12), nm, fld_c2)
@@ -335,7 +340,7 @@ func _draw_fx(a: Dictionary, t: float, rad: float) -> void:
 		draw_arc(C, R * 1.0, 0, TAU, 96, Color(Tok.DANGER, 0.55 * (1.0 - u5)), 10.0, true)
 
 func _draw_ball(a: Dictionary, t: float, rad: float) -> void:
-	var br := maxf(R * 0.016, 3.5)
+	var br := maxf(R * 0.026, 5.5)   # readable at phone size
 	var pos := Vector2.ZERO
 	var h := 0.0
 	var vis := false
@@ -375,7 +380,7 @@ func _draw_ball(a: Dictionary, t: float, rad: float) -> void:
 		return
 	if a.get("big", 0) > 0 and t >= a.t_contact and trail.size() > 1:
 		# tapering ribbon behind a boundary shot: reads as speed and shows the line of the shot
-		var rc: Color = Tok.GOLD_LIGHT if a.big == 1 else Tok.GREEN_LIGHT
+		var rc: Color = Game.trail_color() if a.big == 1 else Tok.GREEN_LIGHT
 		var prev: Vector2 = pos
 		for i in trail.size():
 			var f := 1.0 - float(i) / trail.size()
@@ -383,9 +388,10 @@ func _draw_ball(a: Dictionary, t: float, rad: float) -> void:
 			prev = trail[i]
 	else:
 		for i in trail.size():
-			draw_circle(trail[i], br * (1.1 - i * 0.14), Color(1, 1, 1, 0.22 - i * 0.03))
+			draw_circle(trail[i], br * (1.0 - i * 0.14), Color(1, 1, 1, 0.38 - i * 0.07))
 	draw_circle(pos + Vector2(h * R * 0.05, h * R * 0.09 + br * 0.4), br * 0.9, Color(0, 0, 0, 0.3))
 	var bp := pos - Vector2(0, h * R * 0.07)
+	draw_circle(bp, br * (1.0 + h * 0.5) + 3.0, Color(1, 1, 1, 0.28))   # halo so the ball never disappears into the stripes
 	draw_circle(bp, br * (1.0 + h * 0.5), Color("D32F2F"))
 	draw_arc(bp, br * (1.0 + h * 0.5) * 0.7, 0.4, 2.7, 8, Color(1, 1, 1, 0.8), 1.0)
 	# wicket / impact effects

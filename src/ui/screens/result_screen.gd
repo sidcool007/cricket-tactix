@@ -182,6 +182,9 @@ func _xp_strip() -> Control:
 	var head := "+%d XP" % xp if xp > 0 else "PRACTICE  ·  NO XP"
 	if info.get("level_up", false):
 		head += "   ·   LEVEL UP!  LV %d" % lv.level
+		var fresh := Trails.unlocked_between(int(info.get("level_before", lv.level - 1)), int(lv.level))
+		if not fresh.is_empty():
+			head += "   ·   NEW: %s trail" % String(fresh[0].name).to_upper()
 		get_tree().create_timer(0.9).timeout.connect(func():
 			if is_inside_tree():
 				Sfx.play("levelup")

@@ -47,6 +47,8 @@ static func run(kind: String, args: Dictionary) -> void:
 				break
 		var n: int = args.get("balls", 0)
 		for i in n:
+			if m.s.phase == "break" and i < n - 1:
+				m.continue_after_break()
 			if m.s.phase != "play":
 				break
 			m.ai_prepare()

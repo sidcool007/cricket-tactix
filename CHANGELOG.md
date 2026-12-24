@@ -12,6 +12,8 @@
 - **Death overs.** `CAL.death` 8 to 32: death overs now score about 8.5 runs/over (was 7.8, below the powerplay's 8.6), first-innings average 168.
 - **Toss.** Animated coin that spins, bounces and lands on the engine's result (presentation only).
 - **Bowling options** lay out as 2x2 when a bowler has four deliveries (no orphaned tile).
+- **Legibility.** Ball radius 3.5 to 5.5 px minimum with a halo and brighter trail; close-in fielders drawn smaller without numbers so the crease no longer piles up; the chase pressure strip is 12 px with a green-to-red gradient.
+- **Rewards.** Six cosmetic ball-trail colours unlocked at levels 1, 2, 4, 6, 8, 10, picked in Career, announced on the result screen at level-up. Presentation only (`src/app/trails.gd`, unit-tested).
 - **CI.** `.github/workflows/ci.yml` (tests, fuzzer, calibration, debug APK, APK invariants) and an Android emulator job (install, launch, self-driven match, restart persistence, touch storm, crash scan) adapted from the studio's Traybound pipeline.
 
 ## Unreleased (earlier work)
