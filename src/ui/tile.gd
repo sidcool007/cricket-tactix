@@ -22,6 +22,7 @@ static func make(t: String, s: String, acc: Color = Tok.GOLD) -> Tile:
 	return b
 
 func _ready() -> void:
+	custom_minimum_size.y = maxf(custom_minimum_size.y, UI.TOUCH)
 	pivot_offset = size * 0.5
 	resized.connect(func(): pivot_offset = size * 0.5)
 	button_down.connect(func(): if not disabled: create_tween().tween_property(self, "scale", Vector2(0.95, 0.95), 0.06))
@@ -43,6 +44,7 @@ func restyle() -> void:
 	if selected:
 		n = Tok.box(Tok.ELEVATED.lerp(accent, 0.32), 12, accent, 3, 10, 8)
 		h = n
+		d = n
 	add_theme_stylebox_override("normal", n)
 	add_theme_stylebox_override("hover", h)
 	add_theme_stylebox_override("pressed", p)
@@ -50,7 +52,7 @@ func restyle() -> void:
 	add_theme_stylebox_override("focus", n)
 
 func _draw() -> void:
-	var tc: Color = Tok.TEXT if not disabled else Color(Tok.TEXT_2, 0.5)
+	var tc: Color = Tok.TEXT if (not disabled or selected) else Color(Tok.TEXT_2, 0.5)
 	var f := Tok.font("display")
 	var fs := title_size
 	var th := f.get_height(fs)
@@ -68,11 +70,11 @@ func _draw() -> void:
 		draw_string(sf, Vector2(4, y0 + th + sf.get_ascent(ss) + 2), sub, HORIZONTAL_ALIGNMENT_CENTER, size.x - 8, ss, sc)
 	if tag != "":
 		var tf := Tok.font("bold")
-		var tw := tf.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
-		draw_rect(Rect2(size.x - tw - 14, 4, tw + 10, 18), Tok.SUCCESS, true)
-		draw_string(tf, Vector2(size.x - tw - 9, 17), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color("07210F"))
+		var tw := tf.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		draw_rect(Rect2(size.x - tw - 14, 4, tw + 10, 22), Tok.SUCCESS, true)
+		draw_string(tf, Vector2(size.x - tw - 9, 21), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("07210F"))
 	if badge != "":
 		var bf := Tok.font("bold")
-		var bw := bf.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-		draw_rect(Rect2(8, size.y - 26, bw + 12, 20), Color(0, 0, 0, 0.45), true)
-		draw_string(bf, Vector2(14, size.y - 11), badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Tok.TEXT_2)
+		var bw := bf.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		draw_rect(Rect2(8, size.y - 28, bw + 12, 22), Color(0, 0, 0, 0.45), true)
+		draw_string(bf, Vector2(14, size.y - 12), badge, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Tok.TEXT_2)

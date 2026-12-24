@@ -32,10 +32,15 @@ static func run(kind: String, args: Dictionary) -> void:
 		summary = Game.complete_match()
 		return
 	if kind == "match":
-		var m := Game.new_match_for(args.get("a", 0), args.get("b", 1), {"seed": args.get("seed", 12), "diff": args.get("diff", 1)})
-		m.toss(true)
-		if m.s.phase == "toss":
-			m.elect(args.get("elect", "bat"))
+		var want: String = args.get("role", "")      # "bat" or "bowl": search seeds until the user has that role first
+		var m: CricketMatch = null
+		for k in 60:
+			m = Game.new_match_for(args.get("a", 0), args.get("b", 1), {"seed": int(args.get("seed", 12)) + k, "diff": args.get("diff", 1)})
+			m.toss(true)
+			if m.s.phase == "toss":
+				m.elect(args.get("elect", "bat"))
+			if want == "" or (want == "bat") == m.user_is_batting():
+				break
 		var n: int = args.get("balls", 0)
 		for i in n:
 			if m.s.phase != "play":

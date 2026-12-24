@@ -13,13 +13,14 @@ static func make(txt: String, k: String = "secondary", size: int = 24) -> GButto
 	b.text = txt
 	b.kind = k
 	b.custom_minimum_size = Vector2(0, 58)
-	b.add_theme_font_size_override("font_size", size)
+	b.add_theme_font_size_override("font_size", maxi(size, UI.MIN_FONT))
 	b.focus_mode = Control.FOCUS_NONE
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	b.restyle()
 	return b
 
 func _ready() -> void:
+	custom_minimum_size.y = maxf(custom_minimum_size.y, UI.TOUCH)
 	focus_mode = Control.FOCUS_NONE
 	clip_contents = true
 	pivot_offset = size * 0.5
@@ -89,6 +90,7 @@ func restyle() -> void:
 		else:
 			n = Tok.box(Color("2B3D4B"), 10, Tok.GOLD, 3, 6, 12)
 		h = n
+		d = n
 	if glyph != "":
 		for st in [n, h, p, d]:
 			st.content_margin_left = 44.0
@@ -100,7 +102,7 @@ func restyle() -> void:
 	add_theme_color_override("font_color", fc)
 	add_theme_color_override("font_hover_color", fc)
 	add_theme_color_override("font_pressed_color", fc)
-	add_theme_color_override("font_disabled_color", Color(Tok.TEXT_2, 0.55))
+	add_theme_color_override("font_disabled_color", fc if selected else Color(Tok.TEXT_2, 0.55))
 
 func _draw() -> void:
 	var dis := disabled

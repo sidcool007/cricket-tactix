@@ -38,7 +38,9 @@ var bowl_sub: Label
 var part_lbl: Label
 var over_row: HBoxContainer
 var over_title: Label
-var comm_box: VBoxContainer
+var last_head: Label
+var last_text: Label
+var bowl_q: Label
 var coach_lbl: Label
 var coach_panel: Control
 var action_holder: PanelContainer
@@ -50,6 +52,8 @@ var btn_speed: GButton
 var _tiles: Array = []
 var _bowl_btn: GButton
 var _tip_lbl: Label
+var _sum_lbl: Label
+var _hint_extra := ""
 var _line_btns: Array = []
 var _tac_btns: Array = []
 
@@ -158,41 +162,65 @@ func _build_info() -> Control:
 	col.add_child(row)
 	var c1 := _card("AT THE CREASE")
 	c1[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	c1[0].size_flags_stretch_ratio = 1.15
+	c1[0].size_flags_stretch_ratio = 1.2
 	for i in 2:
-		var l := UI.label("", 19, Tok.TEXT, "bold")
+		var l := UI.label("", 20, Tok.TEXT, "bold")
 		l.clip_text = true
-		var s := UI.label("", 14, Tok.TEXT_2, "body")
-		s.clip_text = true
+		var sl := UI.label("", 16, Tok.TEXT_2, "body")
+		sl.clip_text = true
 		c1[1].add_child(l)
-		c1[1].add_child(s)
-		bat_lbls.append([l, s])
-	part_lbl = UI.label("", 14, Tok.TEXT_2, "body")
+		c1[1].add_child(sl)
+		bat_lbls.append([l, sl])
+	part_lbl = UI.label("", 16, Tok.TEXT_2, "body")
 	c1[1].add_child(part_lbl)
 	row.add_child(c1[0])
 	var c2 := _card("BOWLING")
 	c2[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bowl_lbl = UI.label("", 19, Tok.TEXT, "bold")
+	bowl_lbl = UI.label("", 20, Tok.TEXT, "bold")
 	bowl_lbl.clip_text = true
-	bowl_sub = UI.label("", 14, Tok.TEXT_2, "body")
+	bowl_sub = UI.label("", 16, Tok.TEXT_2, "body")
 	bowl_sub.clip_text = true
+	bowl_q = UI.label("", 16, Tok.TEXT_2, "body")
+	bowl_q.clip_text = true
 	c2[1].add_child(bowl_lbl)
 	c2[1].add_child(bowl_sub)
+	c2[1].add_child(bowl_q)
 	row.add_child(c2[0])
-	var c3 := _card("THIS OVER")
-	over_title = c3[1].get_child(0)
+	# One strip: this over's balls, then the last resolved ball (kept until the next ball resolves).
+	var c3 := PanelContainer.new()
+	c3.add_theme_stylebox_override("panel", Tok.box(Color(Tok.SURFACE, 0.93), 12, Tok.DIVIDER, 1, 0, 10))
+	var cv := UI.vbox([], 6)
+	c3.add_child(cv)
+	var top := UI.hbox([], 8)
+	over_title = UI.label("OVER 1", 16, Tok.GOLD, "bold")
+	over_title.custom_minimum_size = Vector2(110, 0)
 	over_row = UI.hbox([], 4)
-	over_row.custom_minimum_size = Vector2(0, 36)
-	c3[1].add_child(over_row)
-	comm_box = UI.vbox([], 2)
-	comm_box.clip_contents = true
-	c3[1].add_child(comm_box)
-	col.add_child(c3[0])
+	over_row.custom_minimum_size = Vector2(0, 44)
+	over_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(over_title)
+	top.add_child(over_row)
+	cv.add_child(top)
+	cv.add_child(UI.divider())
+	var bot := UI.hbox([], 12)
+	last_head = UI.label("", 32, Tok.TEXT_2, "display")
+	last_head.custom_minimum_size = Vector2(200, 0)
+	last_head.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	last_text = UI.label("", 17, Tok.TEXT, "body")
+	last_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	last_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	last_text.custom_minimum_size = Vector2(200, 46)
+	last_text.max_lines_visible = 2
+	last_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	bot.add_child(last_head)
+	bot.add_child(last_text)
+	cv.add_child(bot)
+	col.add_child(c3)
 	var c4 := _card("COACH")
-	coach_lbl = UI.label("", 16, Tok.TEXT, "body")
+	coach_lbl = UI.label("", 17, Tok.TEXT, "body")
 	coach_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	coach_lbl.custom_minimum_size = Vector2(300, 0)
 	coach_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	coach_lbl.max_lines_visible = 2
 	c4[1].add_child(coach_lbl)
 	coach_panel = c4[0]
 	col.add_child(c4[0])
@@ -201,21 +229,21 @@ func _build_info() -> Control:
 func _build_bottom() -> Control:
 	var h := UI.hbox([], 6)
 	var mk := func(t: String, cb: Callable) -> GButton:
-		var b := GButton.make(t, "secondary", 15)
-		b.custom_minimum_size = Vector2(0, 54)
+		var b := GButton.make(t, "secondary", 16)
+		b.custom_minimum_size = Vector2(0, UI.TOUCH)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(cb)
 		h.add_child(b)
 		return b
-	var gl := ["pause", "field", "card", "sim", "speed"]
-	mk.call("PAUSE", _open_pause).glyph = gl[0]
+	mk.call("PAUSE", _open_pause).glyph = "pause"
 	btn_tactics = mk.call("FIELD", func(): _open_plan(false))
-	btn_tactics.glyph = gl[1]
-	mk.call("CARD", _open_card).glyph = gl[2]
+	btn_tactics.glyph = "field"
+	mk.call("CARD", _open_card).glyph = "card"
+	h.add_child(UI.spacer(false, 10))        # utilities left, auto-play and speed right: SIM OVER is never beside the decision
 	btn_auto = mk.call("SIM OVER", _toggle_auto)
-	btn_auto.glyph = gl[3]
+	btn_auto.glyph = "sim"
 	btn_speed = mk.call("", _cycle_speed)
-	btn_speed.glyph = gl[4]
+	btn_speed.glyph = "speed"
 	_update_speed_btn()
 	return h
 
@@ -310,7 +338,7 @@ func _play_bat(intent: int) -> void:
 	if busy or m.s.phase != "play":
 		return
 	busy = true
-	_clear_action()
+	_lock_action(str(intent))
 	var ev := m.step_user_bat(intent)
 	_present(ev)
 
@@ -319,7 +347,7 @@ func _play_bowl(dv: Dictionary) -> void:
 		return
 	busy = true
 	last_dv = dv.duplicate()
-	_clear_action()
+	_lock_action(String(dv.get("type", "")))
 	var ev := m.step_user_bowl(dv)
 	_present(ev)
 
@@ -361,7 +389,6 @@ func _buzz(ms: int) -> void:
 
 func _after(ev: Dictionary) -> void:
 	_hud()
-	_add_comment(ev)
 	var delay := 0.12
 	if not ev.wicket.is_empty():
 		_show_banner("WICKET!", Tok.DANGER)
@@ -456,7 +483,7 @@ func _hud() -> void:
 		var p: Dictionary = xi[idx]
 		bat_lbls[k][0].text = "%s%s  %d (%d)" % ["› " if k == 0 else "   ", Pl.short_name(p), bc.runs, bc.balls]
 		bat_lbls[k][0].add_theme_color_override("font_color", Tok.GOLD_LIGHT if k == 0 else Tok.TEXT)
-		bat_lbls[k][1].text = "%s · %d×4 %d×6 · SR %s" % [String(Pl.bat_style(p)).replace(" bat", ""), bc.fours, bc.sixes, UI.sr(bc.runs, bc.balls)]
+		bat_lbls[k][1].text = ("%s · %d×4 %d×6 · SR %s" % ["RHB" if String(p.hand) == "R" else "LHB", bc.fours, bc.sixes, UI.sr(bc.runs, bc.balls)]) if bc.balls > 0 else ("%s · yet to face" % ("RHB" if String(p.hand) == "R" else "LHB"))
 	part_lbl.text = "Partnership %d (%d)" % [inn.part.runs, inn.part.balls]
 	# bowler
 	var wt: Dictionary = m.s.teams[inn.bowl]
@@ -465,11 +492,56 @@ func _hud() -> void:
 		var wc: Dictionary = inn.wc[inn.bowler]
 		bowl_lbl.text = "%s %s-%d-%d-%d" % [Pl.short_name(bp), UI.overs_text(wc.balls), wc.maidens, wc.runs, wc.wkts]
 		bowl_sub.text = String(Pl.KIND_LABEL.get(String(bp.kind), ""))
+		var quota: int = int(inn.rules.max_bowler_overs)
+		bowl_q.text = "%d of %d ov used" % [(wc.balls + 5) / 6, quota]
 	else:
 		bowl_lbl.text = "Next over…"
 		bowl_sub.text = "Bowler to be chosen"
+		bowl_q.text = ""
 	_hud_over()
-	btn_tactics.disabled = not m.user_is_bowling() or m.s.phase != "play"
+	_update_last()
+	var can_field: bool = m.user_is_bowling() and m.s.phase == "play"
+	btn_tactics.disabled = not can_field
+	btn_tactics.text = "FIELD" if m.user_is_bowling() else "AI FIELD"
+	btn_tactics.tooltip_text = "" if can_field else "The AI sets the field while you bat."
+	coach_panel.visible = coach_panel.visible and m.user_is_batting()
+
+func _update_last() -> void:
+	## Last-ball panel: derived only from the engine's innings log, so it is identical after a resume.
+	var inn := m.cur()
+	if inn.log.is_empty():
+		last_head.text = "NEW INNINGS" if inn.target <= 0 else "THE CHASE"
+		last_head.add_theme_color_override("font_color", Tok.TEXT_2)
+		if inn.target > 0:
+			var info := m.info()
+			last_text.text = "%d to win from %d balls." % [info.need, info.left]
+		else:
+			last_text.text = "First ball of the innings. Make your call."
+		return
+	var e: Dictionary = inn.log.back()
+	var k: String = e.kind
+	var sym: String = e.sym
+	var head := ""
+	var col: Color = Tok.TEXT
+	if e.w:
+		head = "WICKET"; col = Tok.DANGER.lightened(0.25)
+	elif k == "six":
+		head = "SIX"; col = Tok.GOLD_LIGHT
+	elif k == "four":
+		head = "FOUR"; col = Tok.GOLD
+	elif k == "wide":
+		head = "WIDE" if e.runs <= 1 else "WIDE +%d" % (e.runs - 1); col = Tok.WARN
+	elif k == "noball":
+		head = "NO BALL"; col = Tok.WARN
+	elif k == "bye":
+		head = "LEG BYE" if sym.begins_with("Lb") else "BYE"; col = Tok.TEXT_2
+	elif int(e.runs) == 0:
+		head = "DOT BALL"; col = Tok.TEXT_2
+	else:
+		head = "%d RUN%s" % [e.runs, "" if int(e.runs) == 1 else "S"]
+	last_head.text = head
+	last_head.add_theme_color_override("font_color", col)
+	last_text.text = "%s  %s" % [e.label, String(e.text)]
 
 func _hud_over() -> void:
 	var inn := m.cur()
@@ -508,7 +580,7 @@ class BallDot extends Control:
 	var sym := ""
 	var kind := "dot"
 	func _init() -> void:
-		custom_minimum_size = Vector2(34, 34)
+		custom_minimum_size = Vector2(44, 44)
 	func _draw() -> void:
 		var c := size * 0.5
 		var fill := Tok.ELEVATED
@@ -527,34 +599,34 @@ class BallDot extends Control:
 				tc = Tok.TEXT_2
 			"run":
 				fill = Color("2A4B6B"); ring = Tok.BLUE
-		draw_circle(c, 16.0, ring)
-		draw_circle(c, 14.5, fill)
+		draw_circle(c, 21.0, ring)
+		draw_circle(c, 19.0, fill)
 		var s := "•" if sym == "0" else sym
 		var f := Tok.font("display")
-		var fs := 21 if s.length() <= 1 else (15 if s.length() == 2 else 12)
+		var fs := 26 if s.length() <= 1 else (20 if s.length() == 2 else 16)
 		draw_string(f, Vector2(0, c.y + fs * 0.34), s, HORIZONTAL_ALIGNMENT_CENTER, size.x, fs, tc)
 
-func _add_comment(ev: Dictionary) -> void:
-	var l := UI.label("%s  %s" % [ev.label, ev.text], 16, Tok.TEXT, "body")
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size = Vector2(300, 0)
-	if not ev.wicket.is_empty():
-		l.add_theme_color_override("font_color", Tok.DANGER.lightened(0.3))
-	elif ev.boundary > 0:
-		l.add_theme_color_override("font_color", Tok.GOLD_LIGHT)
-	for c in comm_box.get_children():
-		c.modulate.a = 0.7
-	comm_box.add_child(l)
-	comm_box.move_child(l, 0)
-	while comm_box.get_child_count() > 2:
-		var old := comm_box.get_child(comm_box.get_child_count() - 1)
-		comm_box.remove_child(old)
-		old.queue_free()
-	l.modulate.a = 0.0
-	create_tween().tween_property(l, "modulate:a", 1.0, 0.25)
+
 
 # ------------------------------------------------------------------------------------------------ actions
+func _lock_action(committed: String) -> void:
+	## While a delivery resolves the decision controls stay in place but cannot be pressed; the committed choice stays lit.
+	for c in _controls(action_holder):
+		c.disabled = true
+	for p in _tiles:
+		pass
+	for t in _controls(action_holder):
+		if t is Tile and (String(t.title) == committed or String(t.get_meta("ty", "")) == committed):
+			t.selected = true
+
+func _controls(n: Node) -> Array:
+	var out: Array = []
+	if n is Button:
+		out.append(n)
+	for c in n.get_children():
+		out.append_array(_controls(c))
+	return out
+
 func _clear_action() -> void:
 	for c in action_holder.get_children():
 		c.queue_free()
@@ -604,8 +676,8 @@ func _build_bat_action() -> void:
 		why = hi.why
 	for it in INTENTS:
 		var t := Tile.make(str(it[0]), it[1], it[2])
-		t.title_size = 62
-		t.custom_minimum_size = Vector2(0, 130)
+		t.title_size = 66
+		t.custom_minimum_size = Vector2(0, 150)
 		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if it[0] == rec:
 			t.tag = "COACH"
@@ -622,7 +694,7 @@ func _build_bat_action() -> void:
 func _build_bowl_action() -> void:
 	var inn := m.cur()
 	var dls := m.deliveries(inn.bowler)
-	var v := UI.vbox([], 6)
+	var v := UI.vbox([], 8)
 	action_holder.add_child(v)
 	var rec := {}
 	if _hints_on():
@@ -647,36 +719,35 @@ func _build_bowl_action() -> void:
 	_tiles.clear()
 	for d in dls:
 		var t := Tile.make(String(d.label).to_upper(), d.reason if not d.ok else "", Tok.GOLD)
-		t.title_size = 24
-		t.custom_minimum_size = Vector2(0, 68)
+		t.title_size = 26
+		t.custom_minimum_size = Vector2(0, UI.TOUCH)
 		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		t.disabled = not d.ok
 		if d.type == rec.get("type", ""):
 			t.tag = "COACH"
 		t.selected = d.type == sel_dv.type
+		t.set_meta("ty", d.type)
 		var ty: String = d.type
 		t.pressed.connect(func(): _sel_delivery(ty))
 		row.add_child(t)
 		_tiles.append([ty, t])
-	var row2 := UI.hbox([], 4)
+	var row2 := UI.hbox([], 6)
 	v.add_child(row2)
-	row2.add_child(UI.label("LINE", 14, Tok.TEXT_2, "bold"))
+	row2.add_child(UI.label("LINE", 16, Tok.TEXT_2, "bold"))
 	_line_btns.clear()
 	for ln in LINES:
-		var b := GButton.make(ln[1], "tab", 15)
-		b.custom_minimum_size = Vector2(0, 46)
+		var b := GButton.make(ln[1], "tab", 16)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.selected = ln[0] == sel_dv.line
 		var key: String = ln[0]
 		b.pressed.connect(func(): _sel_line(key))
 		row2.add_child(b)
 		_line_btns.append([key, b])
-	row2.add_child(UI.spacer(false, 6))
-	row2.add_child(UI.label("PLAN", 14, Tok.TEXT_2, "bold"))
+	row2.add_child(UI.spacer(false, 8))
+	row2.add_child(UI.label("PLAN", 16, Tok.TEXT_2, "bold"))
 	_tac_btns.clear()
 	for tc in TACTICS:
-		var b2 := GButton.make(tc[1], "tab", 15)
-		b2.custom_minimum_size = Vector2(0, 46)
+		var b2 := GButton.make(tc[1], "tab", 16)
 		b2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b2.selected = tc[0] == sel_dv.tactic
 		var key2: String = tc[0]
@@ -685,27 +756,41 @@ func _build_bowl_action() -> void:
 		_tac_btns.append([key2, b2])
 	var row3 := UI.hbox([], 10)
 	v.add_child(row3)
-	_tip_lbl = UI.label("", 15, Tok.TEXT_2, "body")
-	_tip_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var tv := UI.vbox([], 2)
+	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_sum_lbl = UI.label("", 20, Tok.GOLD, "display")
+	_sum_lbl.clip_text = true
+	_tip_lbl = UI.label("", 16, Tok.TEXT_2, "body")
 	_tip_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tip_lbl.custom_minimum_size = Vector2(120, 0)
 	_tip_lbl.max_lines_visible = 2
-	_tip_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	row3.add_child(_tip_lbl)
-	_bowl_btn = GButton.make("BOWL", "primary", 32)
-	_bowl_btn.custom_minimum_size = Vector2(230, 56)
+	tv.add_child(_sum_lbl)
+	tv.add_child(_tip_lbl)
+	row3.add_child(tv)
+	_bowl_btn = GButton.make("BOWL", "primary", 34)
+	_bowl_btn.custom_minimum_size = Vector2(230, 76)
 	_bowl_btn.pressed.connect(func(): _play_bowl(sel_dv.duplicate()))
 	row3.add_child(_bowl_btn)
 	_update_tip()
-	coach_lbl.text = String(rec.get("why", "Choose a delivery, a line and your plan. They shift the odds, never guarantee the outcome.")) if _hints_on() else \
-		"Choose a delivery, a line and your plan. They shift the odds, never guarantee the outcome."
+	var why := ""
+	if _hints_on():
+		why = String(rec.get("why", ""))
 	if inn.free_hit:
-		coach_lbl.text = "FREE HIT: only a run-out can dismiss the batter. " + coach_lbl.text
-	coach_panel.visible = true
+		why = "FREE HIT: only a run-out can dismiss the batter. " + why
+	_hint_extra = why
+	_update_tip()
+	coach_panel.visible = false
 
 func _update_tip() -> void:
-	if _tip_lbl:
-		_tip_lbl.text = String(Pl.DELIVERY_TIP.get(sel_dv.type, ""))
+	if _tip_lbl == null:
+		return
+	var tip := String(Pl.DELIVERY_TIP.get(sel_dv.type, ""))
+	_tip_lbl.text = (_hint_extra + " " + tip).strip_edges() if _hint_extra != "" else tip
+	if _sum_lbl:
+		var dl := String(Pl.DELIVERY_LABEL.get(sel_dv.type, "")).to_upper()
+		var ln := String(sel_dv.line).to_upper()
+		var tc := "NORMAL" if sel_dv.tactic == "none" else String(sel_dv.tactic).to_upper()
+		_sum_lbl.text = "%s  ·  %s  ·  %s" % [dl, ln, tc]
 
 func _sel_delivery(t: String) -> void:
 	sel_dv.type = t
@@ -717,11 +802,13 @@ func _sel_line(k: String) -> void:
 	sel_dv.line = k
 	for p in _line_btns:
 		p[1].selected = p[0] == k
+	_update_tip()
 
 func _sel_tactic(k: String) -> void:
 	sel_dv.tactic = k
 	for p in _tac_btns:
 		p[1].selected = p[0] == k
+	_update_tip()
 
 # ------------------------------------------------------------------------------------------------ overlays
 func _close_overlay() -> void:
@@ -920,80 +1007,83 @@ func _open_plan(new_over: bool) -> void:
 	var inn := m.cur()
 	var pick_bowler: bool = new_over and inn.bowler < 0
 	var st := {"field": String(inn.field)}
-	var v := UI.vbox([], 10)
-	v.add_child(UI.label(("SET THE FIELD" if not pick_bowler else "OVER %d  ·  YOUR CALL" % (inn.balls / 6 + 1)), 32, Tok.GOLD, "display"))
+	var vp_h: float = get_viewport_rect().size.y
+	var v := UI.vbox([], 8)
+	var title := ("OVER %d  ·  SELECT BOWLER" % (inn.balls / 6 + 1)) if pick_bowler else "SET THE FIELD"
+	v.add_child(UI.label(title, 30, Tok.GOLD, "display"))
 	var coach_b := AI.choose_bowler(m) if pick_bowler and _hints_on() else -1
-	var blist := UI.vbox([], 6)
+	var blist := GridContainer.new()
+	blist.columns = 2
+	blist.add_theme_constant_override("h_separation", 8)
+	blist.add_theme_constant_override("v_separation", 8)
+	var bbtns := {}
 	if pick_bowler:
-		v.add_child(UI.label("BOWLER", 15, Tok.TEXT_2, "bold"))
 		var first_ok := -1
 		for b in m.available_bowlers():
-			var btn := Button.new()
-			btn.focus_mode = Control.FOCUS_NONE
-			btn.disabled = not b.ok
-			btn.custom_minimum_size = Vector2(0, 48)
 			var wc: Dictionary = b.card
-			var left: int = b.left / 6
-			var txt := "%s   %s   ·   %s-%d-%d-%d   ·   %d ov left" % [Pl.short_name(b.p), Pl.KIND_LABEL.get(String(b.p.kind), ""), UI.overs_text(wc.balls), wc.maidens, wc.runs, wc.wkts, maxi(left, 0)]
-			if not b.ok:
-				txt = "%s   (%s)" % [Pl.short_name(b.p), b.reason]
-			if b.i == coach_b:
-				txt += "   (COACH PICK)"
-			btn.text = txt
+			var nm: String = Pl.short_name(b.p)
+			var line2: String
+			if b.ok:
+				line2 = "%s-%d-%d-%d  ·  %d ov left" % [UI.overs_text(wc.balls), wc.maidens, wc.runs, wc.wkts, maxi(int(b.left) / 6, 0)]
+				if b.i == coach_b:
+					line2 += "  ·  COACH"
+			else:
+				line2 = String(b.reason)
+			var btn := GButton.make("%s  ·  %s\n%s" % [nm, Pl.KIND_LABEL.get(String(b.p.kind), ""), line2], "tab", 17)
 			btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			btn.add_theme_font_size_override("font_size", 16)
 			btn.clip_text = true
-			var bi: int = b.i
+			btn.disabled = not b.ok
+			btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			btn.set_meta("i", int(b.i))
+			bbtns[int(b.i)] = btn
 			blist.add_child(btn)
-			btn.set_meta("i", bi)
 			if b.ok and first_ok < 0:
-				first_ok = bi
+				first_ok = int(b.i)
+		var sel_b := func(i: int) -> void:
+			for k in bbtns:
+				bbtns[k].selected = k == i
+		for k in bbtns:
+			var ki: int = k
+			bbtns[k].pressed.connect(func():
+				m.set_bowler(ki)
+				sel_b.call(ki)
+				fv.preview_field(m, st.field))
+		var fixed := 470.0            # title, field grid, description, buttons, gaps and panel padding
+		var list_h := clampf(vp_h * 0.74 - fixed, 176.0, 300.0)
 		var sc := ScrollContainer.new()
 		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		sc.custom_minimum_size = Vector2(0, 200)
+		sc.custom_minimum_size = Vector2(0, list_h)
 		blist.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sc.add_child(blist)
 		v.add_child(sc)
 		var pre: int = coach_b if coach_b >= 0 else first_ok
-		var style_sel := Tok.box(Color("2D4252"), 8, Tok.GOLD, 2, 0, 8)
-		var style_n := Tok.box(Tok.ELEVATED, 8, Tok.DIVIDER, 1, 0, 8)
-		var apply_sel := func(i: int) -> void:
-			for c in blist.get_children():
-				c.add_theme_stylebox_override("normal", style_sel if c.get_meta("i") == i else style_n)
-				c.add_theme_stylebox_override("hover", style_sel if c.get_meta("i") == i else style_n)
-		for c in blist.get_children():
-			c.add_theme_stylebox_override("disabled", Tok.box(Color("151E26"), 8, Color("232E37"), 1, 0, 8))
-			c.pressed.connect(func():
-				Sfx.play("click")
-				var i: int = c.get_meta("i")
-				m.set_bowler(i)
-				apply_sel.call(i)
-				fv.preview_field(m, st.field))
 		if pre >= 0:
 			m.set_bowler(pre)
-			apply_sel.call(pre)
+			sel_b.call(pre)
 		else:
 			v.add_child(UI.label("No bowler is available.", 20, Tok.DANGER))
 		st.field = Field.suggest_for(m.bowler_p(maxi(inn.bowler, 0)), inn.balls / 6, inn.rules) if inn.field_stale else String(inn.field)
-	v.add_child(UI.label("FIELD", 15, Tok.TEXT_2, "bold"))
+	v.add_child(UI.label("FIELD", 16, Tok.TEXT_2, "bold"))
 	var grid := GridContainer.new()
-	grid.columns = 3
+	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
 	var fbtns := {}
-	var desc := UI.label("", 17, Tok.TEXT_2, "body")
+	var desc := UI.label("", 16, Tok.TEXT_2, "body")
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.custom_minimum_size = Vector2(0, 46)
+	desc.custom_minimum_size = Vector2(0, 44)
 	var show_desc := func() -> void:
 		var pr: Dictionary = Field.PRESETS[st.field]
-		var t: String = pr.desc + "  [" + ", ".join(pr.tags) + "]"
+		var t: String = String(pr.name).to_upper() + ": " + String(pr.desc)
 		if Field.was_adjusted(st.field, inn.balls / 6 < inn.rules.powerplay_overs, inn.rules):
-			t += "\nPowerplay: restricted to %d outside the circle, extra fielders are brought in." % inn.rules.pp_outside
+			t += " Powerplay limits fielders outside the circle to %d, so extras are brought in." % inn.rules.pp_outside
 		desc.text = t
 	var rec_f := Field.suggest_for(m.bowler_p(maxi(inn.bowler, 0)), inn.balls / 6, inn.rules) if inn.bowler >= 0 or pick_bowler else ""
 	for id in Field.IDS:
-		var b := GButton.make(String(Field.PRESETS[id].name).to_upper() + (" *" if id == rec_f and _hints_on() else ""), "tab", 15)
-		b.custom_minimum_size = Vector2(120, 44)
+		var nm2 := String(Field.PRESETS[id].name).to_upper()
+		var b := GButton.make(nm2 + ("\nCOACH" if id == rec_f and _hints_on() else ""), "tab", 16)
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.clip_text = true
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.selected = id == st.field
 		fbtns[id] = b
@@ -1011,15 +1101,15 @@ func _open_plan(new_over: bool) -> void:
 	fv.preview_field(m, st.field)
 	var hb := UI.hbox([], 10)
 	if not pick_bowler:
-		var cancel := GButton.make("CANCEL", "secondary", 22)
-		cancel.custom_minimum_size = Vector2(0, 60)
+		var cancel := GButton.make("CANCEL", "secondary", 24)
+		cancel.custom_minimum_size = Vector2(0, 76)
 		cancel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cancel.pressed.connect(func():
 			fv.refresh(m)
 			_close_overlay())
 		hb.add_child(cancel)
-	var ok := GButton.make("START OVER" if pick_bowler else "APPLY FIELD", "primary", 28)
-	ok.custom_minimum_size = Vector2(0, 60)
+	var ok := GButton.make("START OVER" if pick_bowler else "APPLY FIELD", "primary", 30)
+	ok.custom_minimum_size = Vector2(0, 76)
 	ok.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ok.pressed.connect(func():
 		if m.cur().bowler < 0:
@@ -1035,7 +1125,7 @@ func _open_plan(new_over: bool) -> void:
 			_hud())
 	hb.add_child(ok)
 	v.add_child(hb)
-	_modal(v, 600, 0.35, true)
+	_modal(v, 696, 0.5, true)
 
 # ---- scorecard
 func _open_card() -> void:

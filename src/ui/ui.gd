@@ -3,6 +3,8 @@ extends RefCounted
 ## Layout/builder helpers shared by every screen.
 
 const MIN_FONT := 16
+## 48 dp touch target. 1 canvas px is about 0.57 dp on a 411 dp wide phone (720 px canvas), so 48 dp is 84 px.
+const TOUCH := 84.0
 
 static func label(text: String, size: int = Tok.S_BODY, color: Color = Tok.TEXT, font: String = "body", align: int = HORIZONTAL_ALIGNMENT_LEFT) -> Label:
 	var l := Label.new()
