@@ -138,6 +138,16 @@ After the audit round (20 px text floor, tighter match cards, limiter, XP, back-
 
 Findings, with their limits:
 - The limiter, XP change, back handler and 32-bit build are not involved (probe 1 passed with them).
-- The failing jobs show GL shader-link errors ("Fragment shader active uniforms exceed GL_MAX_FRAGMENT_UNIFORM_VECTORS (261)") at engine start, including the engine's own 3D scene shader before any game code runs. The project has no custom shaders or Light2D. Reading the engine source (4.7.1), the failing variants reference large uniform-block arrays. **Not established:** whether passing runs also log these errors; the smoke script only dumped logcat on failure. It now prints the count on every run.
+- The failing jobs show GL shader-link errors ("Fragment shader active uniforms exceed GL_MAX_FRAGMENT_UNIFORM_VECTORS (261)") at engine start, including the engine's own 3D scene shader before any game code runs. The project has no custom shaders or Light2D. Reading the engine source (4.7.1), the failing variants reference large uniform-block arrays. **Since established** (run on `035f049`): all four emulators, including the fast and passing Android 10, log exactly 4 of these errors in the autotest launch, so they are baseline noise from the emulator GPU and not the cause of the slowdown.
 - The only deterministic difference is speed. On the software-GL emulator the 20 px floor makes the UI autotest slower (larger glyph quads cost fill-rate on a CPU renderer), and Android 14-16 are 3-4x slower than Android 10 here. Locally (llvmpipe) a whole match is about 9% slower (49.8 s vs 45.8 s for the same seed and scale), not 2x.
 - Conclusion: the previous 240 s budget raced a slow software renderer. It is now 540 s (logged as `PERF AUTOTEST ... ms=`), because the check exists to catch crashes and soft-locks. This does **not** prove frame rate on a real phone, and it does not prove real GPUs are free of the shader-limit message; both need a physical device.
+
+### Final emulator run for v0.2.3 (CI run on `035f049`, all four jobs green)
+| Emulator | Autotest (presses, time) | Cold start 1 | PSS after 3,000 monkey events | GL shader-link errors |
+|---|---|---|---|---|
+| Android 10 | 272, 127 s | 1.07 s | 207 MB | 4 |
+| Android 14 | 261, 315 s | 0.89 s | 233 MB | 4 |
+| Android 15 | 197, 250 s | 0.87 s | 227 MB | 4 |
+| Android 16 | 253, 341 s | 0.79 s | 215 MB | 4 |
+Phase 2 (persistence after process restart) passed on all four. These are x86_64 emulators with software rendering; they say nothing about frame rate on a phone.
+Local gates on the same tree: 12,225 engine checks, 0 failures; full UI-driven match 265 presses, 0 orphan nodes, 2,042 objects; chaos soak 3,001 actions, 0 soft-locks, 0 violations.
