@@ -82,6 +82,7 @@ Online multiplayer, backend infrastructure, monetisation, exhaustive real-player
 | Date | Decision | Reason |
 |---|---|---|
 | 2026-12-22 | Stack: Godot 4.4 / GDScript, GL Compatibility renderer, pure-GDScript engine separate from UI. | The repository held only documents; Godot was the proposed baseline and suits a 2D offline Android game. |
+| 2026-12-24 | Engine upgraded from Godot 4.4.1 to 4.7.1. | Emulator CI on 4.4.1 failed on Android 10 (engine re-initialisation crash, SIGILL) and Android 16 (canvas shader link failure) while 14 and 15 passed. The studio's Traybound project passes the same four emulators on 4.7.1; all 12,266 engine checks and the UI drives pass unchanged on 4.7.1. |
 | 2026-12-22 | **Portrait phone orientation** (720x1280 base, `canvas_items`/`expand` stretch). | Owner confirmed the game is for portrait Android phones. The supplied mock-ups were landscape and were adapted. |
 | 2026-12-22 | Launch content is **fictional** (8 teams, procedural players, 6 venues). Real teams, players and leagues stay out until rights are cleared. | Rights and licensing rules above. |
 | 2026-12-22 | Added Tactix Cup (8-team league plus playoffs) and 8 Challenge scenarios on top of Quick Match. | Replay value beyond a single match; all modes use the same engine. |

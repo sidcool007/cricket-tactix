@@ -3,7 +3,7 @@
 An offline-first cricket game built around **cricket judgement, not button-mashing**. A credible, deterministic match engine
 resolves every ball; you make the decisions that shift the odds. No ads, no accounts, no tracking, no purchases.
 
-Built with **Godot 4.4 / GDScript** (GL Compatibility renderer). Designed for **portrait Android phones** (720x1280 base, scales to taller and wider phone aspect ratios). All teams, players and venues are **fictional**.
+Built with **Godot 4.7 / GDScript** (GL Compatibility renderer). Designed for **portrait Android phones** (720x1280 base, scales to taller and wider phone aspect ratios). All teams, players and venues are **fictional**.
 
 ## What you can play
 - **Quick Match**: any two teams, T20 / T10 / T5, chosen venue or a random ground, four difficulty levels, your own XI, batting order, captain and keeper.
@@ -19,7 +19,7 @@ Built with **Godot 4.4 / GDScript** (GL Compatibility renderer). Designed for **
 Difficulty (Rookie / Pro / Veteran / Legend) changes how well the AI captains and executes. It never changes outcome probabilities in the AI's favour.
 
 ## Run it
-Requirements: [Godot 4.4.x](https://godotengine.org/download) (standard build).
+Requirements: [Godot 4.7.x](https://godotengine.org/download) (standard build).
 
 ```bash
 godot --path . # run the game (opens at the splash screen)

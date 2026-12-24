@@ -2,13 +2,13 @@
 # Prepares the Android SDK pieces and Godot editor settings for exporting. Needs network access to Google's SDK host.
 # Env: ANDROID_HOME (preinstalled on GitHub runners), JAVA_HOME (JDK 17+), GODOT_VERSION.
 set -euo pipefail
-VER="${GODOT_VERSION:-4.4.1-stable}"
+VER="${GODOT_VERSION:-4.7.1-stable}"
 MM="$(echo "$VER" | cut -d. -f1-2)"      # 4.7
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
 SM="$SDK/cmdline-tools/latest/bin/sdkmanager"
 [ -x "$SM" ] || SM="$(ls "$SDK"/cmdline-tools/*/bin/sdkmanager | head -1)"
 yes | "$SM" --licenses >/dev/null || true
-"$SM" "platform-tools" "platforms;android-35" "build-tools;35.0.0" ${INSTALL_NDK:+"ndk;28.1.13356709"} >/dev/null
+"$SM" "platform-tools" "platforms;android-36" "build-tools;36.1.0" ${INSTALL_NDK:+"ndk;29.0.14206865"} >/dev/null
 KS="${DEBUG_KEYSTORE:-$HOME/.android/debug.keystore}"
 if [ ! -f "$KS" ]; then
   mkdir -p "$(dirname "$KS")"

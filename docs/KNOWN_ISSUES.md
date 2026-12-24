@@ -3,7 +3,7 @@
 Honest list. Nothing here is hidden behind a pass mark in docs/TESTING.md.
 
 ## Not verified on a real device
-- **No Android device or emulator was available while building.** Container has no KVM. The only on-device evidence will come from the emulator workflow in `.github/workflows/ci.yml` (install, cold launch, self-driven match, restart persistence, background/resume, 3,000-event touch storm, crash/ANR scan). Until that has run green, "does not crash on Android" is unproven.
+- **No physical Android device was available.** The container has no KVM, so emulator evidence comes from the GitHub Actions workflow in `.github/workflows/ci.yml` (install, cold launch, self-driven match, restart persistence, background/resume, 3,000-event touch storm, crash/ANR scan). Until that has run green, "does not crash on Android" is unproven.
 - Frame rate, battery, thermals and touch latency on mid-range phones are unmeasured. Desktop renderer numbers are in docs/TESTING.md and are not a promise about phones.
 - Haptics and audio were checked numerically (peaks, loop seams, NaN) and by code review, not by ear or by hand.
 

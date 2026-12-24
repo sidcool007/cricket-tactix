@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Installs the pinned Godot editor (+ optionally the Android export templates) for CI or a fresh machine.
-#   GODOT_VERSION=4.4.1-stable WITH_TEMPLATES=1 ./ci/install_godot.sh
+#   GODOT_VERSION=4.7.1-stable WITH_TEMPLATES=1 ./ci/install_godot.sh
 set -euo pipefail
-VER="${GODOT_VERSION:-4.4.1-stable}"
+VER="${GODOT_VERSION:-4.7.1-stable}"
 DIR="${GODOT_DIR:-$HOME/godot-ci}"
 BASE="https://github.com/godotengine/godot/releases/download/${VER}"
 mkdir -p "$DIR"

@@ -4,7 +4,7 @@
 # and fails on crashes/ANRs. Evidence (screenshots, logcat, device info) goes to $2.
 #   ci/emulator_smoke.sh build/crickettactix-debug.apk ci-out
 set -uo pipefail
-APK="${1:?apk}"; OUT="${2:-ci-out}"; PKG="com.nerdfoxgames.crickettactix"; ACT="$PKG/com.godot.game.GodotApp"
+APK="${1:?apk}"; OUT="${2:-ci-out}"; PKG="com.nerdfoxgames.crickettactix"; ACT="$PKG/com.godot.game.GodotAppLauncher"  # exported launcher alias (GodotApp itself is not exported)
 mkdir -p "$OUT"
 fail() {
   echo "SMOKE FAIL: $*"; adb logcat -d > "$OUT/logcat.txt" 2>&1 || true
