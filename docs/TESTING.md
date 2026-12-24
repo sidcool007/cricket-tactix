@@ -102,3 +102,15 @@ All on the final code, headless Godot 4.4.1 on Linux (no device):
 Bugs found by this run and fixed: (1) setup squad step leaked about 78 nodes on every render (built both tabs, attached one); (2) pause-menu Hints toggle during the toss called `_hud()` with no innings.
 
 Not run: on-device or emulator testing (no KVM here). The emulator job in `.github/workflows/ci.yml` is the intended source of that evidence.
+
+## Android emulator evidence (GitHub Actions, run 51619665748, commit after the Godot 4.7.1 upgrade)
+Job: install the debug APK, cold launch, in-app autotest phase 1 (the app plays a full T20 through its own UI), force-stop and relaunch, phase 2 (the finished match is still in the career), Home and back, three timed cold starts, a 3,000-event random touch storm, crash and ANR scan of this app's logcat.
+| Emulator | Result | Cold start (3 runs) | PSS before / after storm | Autotest |
+|---|---|---|---|---|
+| Android 10, Nexus 5, 1.5 GB RAM, cutout overlay | PASS | 787 / 656 / 722 ms | 181 / 194 MB | phase 1 (262 presses), phase 2 pass |
+| Android 14, Pixel 6 | PASS | 761 / 868 / 610 ms | 187 / 201 MB | phase 1 (247), phase 2 pass |
+| Android 15, Pixel 6 | PASS | 1228 / 1706 / 1187 ms | 175 / 195 MB | phase 1 (257), phase 2 pass |
+| Android 16, Pixel 6 | PASS | 833 / 1060 / 911 ms | 182 / 196 MB | phase 1 (263), phase 2 pass |
+
+History worth keeping: on Godot 4.4.1 the same job failed on Android 10 (SIGILL after "Singleton already exist" errors, i.e. the engine initialised twice in one process) and on Android 16 (canvas shader link failure, then timeout), and passed on 14 and 15. The engine was upgraded to 4.7.1 (the version the studio's other game passes on) and all four pass. One run also failed on Android 15 because Monkey reported a crash of the emulator's launcher, not of this app; the script now only counts this app's own crashes.
+These emulators use software rendering on x86_64 CI hosts. They prove install, launch, play, persistence, lifecycle and no crash under a touch storm. They say nothing about frame rate, battery or the feel of the haptics on a real phone.
