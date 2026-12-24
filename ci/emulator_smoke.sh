@@ -55,7 +55,8 @@ adb shell "run-as $PKG sh -c 'mkdir -p files && touch files/autotest'" || fail "
 adb logcat -c
 adb shell am start -n "$ACT" >/dev/null
 sleep 8; shot "02_autotest_playing"
-wait_for "AUTOTEST phase1 PASS" 240 || fail "autotest phase 1 did not finish in time"
+wait_for "AUTOTEST phase1 PASS" 560 || fail "autotest phase 1 did not finish in time"
+adb logcat -d -s godot:I | grep -E "AUTOTEST phase1 PASS" | sed "s/^/PERF /" | head -n 1
 sleep 3
 
 # 3) restart the process and verify persistence (phase 2)

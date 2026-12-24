@@ -3,6 +3,10 @@ extends Node
 ## Developer-only UI driver: presses real buttons the way a player would, to prove a full match can be played through the UI.
 ## Enabled with `--drive=<mode>`; has no effect in normal builds.
 
+## Generous on purpose: the CI emulator renders in software and varies a lot between runners. The check is about completing without
+## a crash or soft-lock; the elapsed ms is logged so a real slowdown stays visible.
+const TIMEOUT_MS := 540000
+
 var main: Control
 var mode := "quick"
 var presses := 0
@@ -39,7 +43,7 @@ func _press(b: BaseButton) -> void:
 func _process(_dt: float) -> void:
 	if main == null or main.screen == null:
 		return
-	if Time.get_ticks_msec() - t0 > 240000:
+	if Time.get_ticks_msec() - t0 > TIMEOUT_MS:
 		print("DRIVE TIMEOUT presses=", presses, " screen=", main.current_name)
 		get_tree().quit(2)
 		return
@@ -145,5 +149,5 @@ func _finish() -> void:
 		var f := FileAccess.open("user://autotest2", FileAccess.WRITE)
 		if f:
 			f.store_string(str(Game.profile.stats.matches))
-		print("AUTOTEST phase1 PASS presses=", presses)
+		print("AUTOTEST phase1 PASS presses=", presses, " ms=", Time.get_ticks_msec() - t0)
 	get_tree().quit(0)
