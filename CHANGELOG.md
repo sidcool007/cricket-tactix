@@ -18,6 +18,7 @@
   - Text floor raised from 16 to 20 px (about 10-11 dp on a phone; 16 px was about 8-9 dp, below Android's recommendation). On-pitch markers keep 16 px (`UI.FIELD_FONT`). Tile subtitles and tags follow the new floor. Match-screen cards were tightened (partnership moved into the card header, bowler style and overs share a row) and the pitch area minimum lowered 300 to 250 px so the bowling layout still clears the bottom safe margin.
   - Master-bus limiter so the three music stems, crowd and big hits can never clip.
   - XP base now scales with match length (a T5 win no longer pays as much as a T20 win); formula moved to `src/app/progress.gd` and unit-tested.
+  - 32-bit ARM (armeabi-v7a) added alongside arm64: many budget phones run a 32-bit OS and could not install an arm64-only app. Debug APK size 30 to 60 MB (a Play bundle serves one architecture per device). Not run on a 32-bit device or emulator: CI emulators are x86_64.
   - Back on the home screen asks to press again to exit (it used to do nothing).
   - Removed an unused Label created per match screen (it never joined the tree, so it leaked: likely the stray label noted earlier).
 - **CI.** `.github/workflows/ci.yml` (tests, fuzzer, calibration, debug APK, APK invariants) and an Android emulator job (install, launch, self-driven match, restart persistence, touch storm, crash scan) adapted from the studio's Traybound pipeline.
