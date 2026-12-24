@@ -24,4 +24,4 @@
 - Android: first debug APK exported and signature-verified (see docs/ANDROID_BUILD.md). Not yet run on a device.
 - Fixes from adversarial testing: engine refuses illegal input; toss, elect and innings-break are idempotent; bowler cannot be changed mid-over (bouncer limit could be bypassed); saves are atomic with .bak and .tmp recovery and SHA-256 checksums; a finished match can never be counted twice; Attacking field is now a real trade-off rather than a trap.
 - Dev tooling: engine fuzzer, chaos (monkey) bot, field strategy sweep.
-
+- Docs: new docs/DESIGN.md (UI, UX, interaction, accessibility, known gaps, usability plan); SSOT updated with platform and presentation rules, modes, difficulty, anti-exploit rules, calibration targets, release gates, status and new decisions; README status corrected.

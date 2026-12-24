@@ -1,6 +1,8 @@
 # Cricket Tactix — Single Source of Truth
 
-**Status:** Initial product baseline. Any material change requires an explicit decision and an update to this document.
+**Status:** Approved baseline plus decisions taken during implementation (see the decisions log). Any material change requires an explicit decision and an update to this document. Last reviewed 2026-12-24.
+
+**Document map:** [README.md](README.md) overview and setup. [docs/DESIGN.md](docs/DESIGN.md) UI, UX and interaction design. [docs/MATCH_ENGINE.md](docs/MATCH_ENGINE.md) simulation. [docs/CALIBRATION.md](docs/CALIBRATION.md) statistical targets and balance evidence. [docs/TESTING.md](docs/TESTING.md) test strategy and results. [docs/ANDROID_BUILD.md](docs/ANDROID_BUILD.md) APK build. [docs/ASSET_REGISTER.md](docs/ASSET_REGISTER.md) asset and licence register. [CHANGELOG.md](CHANGELOG.md) history. [CLAUDE.md](CLAUDE.md) working rules.
 
 ## Product
 Build a polished, offline-first Android cricket game in which the player makes meaningful cricket decisions and a credible simulation resolves the outcomes. Launch mode is single-player against AI. No online multiplayer at launch.
@@ -19,6 +21,32 @@ The user chooses a delivery every ball. Options depend on bowler style and reper
 
 ### Fielding
 Initial presets: attacking, balanced, defensive, powerplay, death overs, spin attack, boundary protection. Custom placement is a later enhancement and must validate fielding restrictions. Running, turning, fielding, run-outs, and overthrows are simulation-resolved.
+
+## Platform and presentation (approved)
+- Android phones, **portrait only**, one-handed play. Base canvas 720x1280, scaled to taller and wider screens. Minimum 40 px top and 56 px bottom safe margins on every screen, plus OS insets.
+- Minimum text size 16 canvas px (about 9 dp). Decision controls meet the 48 dp touch guideline; remaining shortfalls are tracked in docs/DESIGN.md section 13.
+- Visual direction: flat "sports broadcast graphics" (slabs, chamfered corners, tabular numerals, restrained gold on dark navy). No glossy, glowing or gradient-heavy styling.
+- Colour must never be the only carrier of meaning (intents have numbers and names; outcomes have labels).
+- The full UI and UX specification is docs/DESIGN.md. It must be updated with any change to flows, controls or visual language.
+
+## Modes and content in the current build
+- **Quick Match:** T20, T10, T5 (ODI and Test are shown as unavailable), four difficulty levels, chosen or random venue, user XI, batting order, captain, keeper.
+- **Tactix Cup:** 8 fictional teams, 7-round league, top four to semi-finals, final. Abandoning a cup match is a forfeit and counts as a loss.
+- **Challenges:** 8 scenarios with 1 to 3 stars, plus a **Daily Challenge** (one scenario per UTC day, day streak).
+- Career stats, last 40 matches, 11 achievements, player cards with every skill dimension, resume of an interrupted match.
+- Content is entirely fictional: 8 teams, procedural players, 6 venues, 5 pitch types.
+
+## Difficulty (approved)
+Rookie, Pro, Veteran, Legend. Difficulty changes AI decision quality (choice randomness, blunder rate, how well it reads the player's history) and execution consistency only. It never changes outcome probabilities in the AI's favour. Coach hints are available on Rookie and Pro only and may use only information visible to the human.
+
+## Anti-exploit rules (approved)
+- Repeating the same batting intent or the same delivery is penalised, symmetrically for human and AI, so no single repeated choice may be a winning strategy. Verified by the exploit sweeps in docs/CALIBRATION.md; re-run them after any balance change.
+- The engine refuses illegal input (wrong phase, no bowler, intent outside 1/2/3/4/6, mid-over bowler change, bouncer over the limit) and must stay deterministic for a given seed.
+- A finished match is counted exactly once. Interrupted saves must recover the last fully resolved delivery.
+- Seeds are random per match; restarting a match never replays known outcomes.
+
+## Calibration targets (T20, AI vs AI, evidence in docs/CALIBRATION.md)
+About 8 runs per over, about 40% dot balls, about 17% boundary balls, about 6 wickets per innings, innings totals with a standard deviation near 30 runs, 2% or fewer matches decided by 100+ runs, roughly 30% close finishes, chase success close to 50%. These are model targets, **not** validated against real match data.
 
 ## First vertical slice acceptance
 Two national teams; complete playable T20; toss; XI selection; batting intents; bowler-specific delivery choices; field presets; AI; ball resolution; presentation/animation; scorecard; persistent result.
@@ -41,6 +69,12 @@ Inspect the repository before selecting or changing technology. Godot 4/GDScript
 ## Validation
 Build deterministic unit/invariant tests and batch simulations. Track scoring, dots, boundaries, wickets, extras, strike rate, economy, partnerships, innings totals, chase success, and phase-specific distributions. Do not claim realism without evidence. Do not claim official DLS unless a validated and authorised implementation exists.
 
+## Quality bar and release gates
+A release candidate requires, with evidence recorded in docs/TESTING.md: all engine tests passing; fuzz and monkey (chaos) runs clean; exploit sweeps still showing no dominant fixed strategy; an APK installed and played on at least one physical mid-range Android phone (frame rate, touch targets, safe areas, audio, pause and resume, low storage); and a usability pass against the criteria in docs/DESIGN.md section 13. No performance or device-compatibility claim is made before that.
+
+## Current status (2026-12-24)
+Implemented and tested in the Godot build: everything under "First vertical slice acceptance", plus the modes above. A debug APK has been built and signature-verified but **has not been run on any device or emulator**. Open items: device validation, usability testing, real-data calibration, rights-cleared content, release signing.
+
 ## Explicitly deferred
 Online multiplayer, backend infrastructure, monetisation, exhaustive real-player databases, every league/competition, custom field editor, career mode, auctions, and additional formats are not first-slice requirements.
 
@@ -52,3 +86,11 @@ Online multiplayer, backend infrastructure, monetisation, exhaustive real-player
 | 2026-12-22 | Launch content is **fictional** (8 teams, procedural players, 6 venues). Real teams, players and leagues stay out until rights are cleared. | Rights and licensing rules above. |
 | 2026-12-22 | Added Tactix Cup (8-team league plus playoffs) and 8 Challenge scenarios on top of Quick Match. | Replay value beyond a single match; all modes use the same engine. |
 | 2026-12-22 | Four AI difficulty levels (Rookie, Pro, Veteran, Legend) change AI decision quality and execution only. Coach hints on Rookie and Pro only. | "No secret outcome rigging" rule. |
+| 2026-12-23 | Predictability rule: repeating a batting intent adds a bowling bonus (none for intent 1, growing with the intent's risk and the length of the repeat); repeating a delivery adds a batting bonus. Symmetric for human and AI. | Always-4 scored nearly as well as smart play at Veteran (a loophole). |
+| 2026-12-23 | Skill edge compressed (`skill` 0.3, `offset` 43). | Innings SD was 55 and a quarter of matches were decided by 100+ runs; the strongest team beat the weakest 100% of the time. |
+| 2026-12-23 | Visual direction changed from glossy and glowing to flat broadcast graphics (chamfered slabs, no glow). | Owner feedback that the first design looked "AI-like". |
+| 2026-12-23 | Daily Challenge and day streak added; no currencies, timers or purchases. | Retention without dark patterns. |
+| 2026-12-24 | Minimum text size 16 canvas px enforced centrally. | Captions at 12 to 13 px were about 7 dp. |
+| 2026-12-24 | Engine inputs validated; toss, elect and innings break idempotent; bowler fixed for the whole over; saves atomic with backup and SHA-256; match recording idempotent. | Adversarial testing found a bouncer-limit bypass, double-tap match corruption, a save-loss window and a double-count path. |
+| 2026-12-24 | Attacking field gets a deep fielder; `close` catcher coefficient 2.2; `w` 0.58. | Attacking field was strictly worse than Balanced. |
+| 2026-12-24 | Debug APK built with distro SDK tools because the Google SDK host was unreachable. It is debug-signed only; no release key exists. | Build environment limits; see docs/ANDROID_BUILD.md. |

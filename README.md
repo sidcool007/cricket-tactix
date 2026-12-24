@@ -29,6 +29,9 @@ godot --headless --script tests/smoke.gd            # one full AI-vs-AI match
 godot --headless --script tests/calibrate.gd -- 300 quick   # batch calibration (matches, policy)
 godot --headless --script tests/strategies.gd -- 40 10 2    # batting exploit check
 godot --headless --script tests/bowl_strategies.gd -- 30 20 1  # bowling exploit check
+godot --headless --script tests/field_strategies.gd -- 30 20 2  # fielding exploit check
+godot --headless --script tests/fuzz_engine.gd -- 150         # adversarial engine fuzzer
+godot --headless --path . -- --drive=chaos --matches=5000 --scale=8  # UI monkey tester
 ```
 UI automation (needs a display or `xvfb-run`): `godot --rendering-driver opengl3 -- --drive=1 --matches=1` presses real buttons through a whole match;
 `tests/shot.sh <screen> out.png` renders any screen to a PNG.
@@ -41,12 +44,13 @@ src/ui/       design system (tokens, buttons, tiles, crest, field view) and scre
 tests/        correctness, calibration and exploit tooling
 docs/         engine, calibration, testing, assets and recovery documentation
 ```
-Start with [docs/MATCH_ENGINE.md](docs/MATCH_ENGINE.md). Product decisions live in [SSOT.md](SSOT.md); working rules in [CLAUDE.md](CLAUDE.md).
+Start with [docs/DESIGN.md](docs/DESIGN.md) (UI and UX) and [docs/MATCH_ENGINE.md](docs/MATCH_ENGINE.md) (simulation). Product decisions live in [SSOT.md](SSOT.md); working rules in [CLAUDE.md](CLAUDE.md).
 
 ## Status (honest)
-- Engine, AI, UI and all screens are implemented and exercised by automated tests, a UI-driven full match, and batch simulations. See [docs/TESTING.md](docs/TESTING.md) for exact results and gaps.
-- **Not yet validated:** an Android build (no SDK or export templates were available where this was developed), on-device performance and thermal behaviour, touch ergonomics on real hardware, audio on real hardware, and any release profiling. `export_presets.cfg` is provided but untested.
+- Engine, AI, UI and all screens are implemented and exercised by automated tests, an engine fuzzer, a UI monkey tester, a UI-driven full match and cup, and batch simulations. See [docs/TESTING.md](docs/TESTING.md).
+- A **debug APK has been built** and signature-verified ([docs/ANDROID_BUILD.md](docs/ANDROID_BUILD.md)) but **never run on a device or emulator**. Frame rate, touch comfort, audio, safe-area behaviour and lifecycle on real hardware are unverified.
 - Statistical realism is *calibrated against stated targets*, not proven against real data. See [docs/CALIBRATION.md](docs/CALIBRATION.md).
+- Known design gaps and the usability test plan: [docs/DESIGN.md](docs/DESIGN.md) section 13.
 
 ## Rights and content
 Teams, players, venues and crests are original and fictional. Fonts are Barlow (SIL OFL 1.1). All sound is synthesised at runtime. See [docs/ASSET_REGISTER.md](docs/ASSET_REGISTER.md).
