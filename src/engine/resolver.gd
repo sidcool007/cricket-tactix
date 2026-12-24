@@ -149,7 +149,7 @@ static func sector_weights(c: Dictionary) -> Array:
 	return w
 
 # Calibration knobs (see docs/CALIBRATION.md). offset recentres skill edge so equal teams are neutral.
-static var CAL := {"offset": 43, "skill": 0.3, "b4": 0.80, "b6": 0.85, "w": 0.55, "fit": 0.5, "death": 8.0}
+static var CAL := {"offset": 43, "skill": 0.3, "close": 2.2, "b4": 0.80, "b6": 0.85, "w": 0.58, "fit": 0.5, "death": 8.0}
 static var _neutral_cache: Dictionary = {}
 
 static func _fm(cv: Array, fq: float, intent: int) -> Array:
@@ -160,7 +160,7 @@ static func _fm(cv: Array, fq: float, intent: int) -> Array:
 	var gap := 1.3 if (deep + mid < 0.18 and ring < 0.35) else 1.0
 	return [gap / (1.0 + (.85 * deep + .35 * mid) * fq), 1.0 / (1.0 + .22 * deep), 1.0 / (1.0 + .38 * ring * fq),
 		gap / (1.0 + (.5 * ring + .35 * mid) * fq), gap / (1.0 + (.4 * ring + .5 * mid) * fq), 1.0 + .28 * ring,
-		(1.0 + .5 * close) * ((1.0 + .5 * deep) if intent >= 4 else 1.0)]
+		(1.0 + CAL.close * close) * ((1.0 + .5 * deep) if intent >= 4 else 1.0)]
 
 static func _neutral(intent: int) -> Array:
 	## Field effects are expressed relative to an average (balanced) field so base tables stay neutral.

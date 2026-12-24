@@ -21,3 +21,7 @@
 - Balance: player-skill edge compressed (`skill` 0.3) after probes showed blowouts and a 100% strongest-team win rate. Innings SD 55 to 30, 100+ run margins 25% to 2%, close finishes 8% to 30%.
 - Dev tooling: `--drive=cup` plays a whole Tactix Cup through the UI; `tests/spread_probe.gd`, `tests/strength_probe.gd`, `tests/margin_probe.gd`.
 - Legibility floor: no text below 16 canvas px (about 9 dp on a typical phone).
+- Android: first debug APK exported and signature-verified (see docs/ANDROID_BUILD.md). Not yet run on a device.
+- Fixes from adversarial testing: engine refuses illegal input; toss, elect and innings-break are idempotent; bowler cannot be changed mid-over (bouncer limit could be bypassed); saves are atomic with .bak and .tmp recovery and SHA-256 checksums; a finished match can never be counted twice; Attacking field is now a real trade-off rather than a trap.
+- Dev tooling: engine fuzzer, chaos (monkey) bot, field strategy sweep.
+

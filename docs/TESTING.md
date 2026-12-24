@@ -46,3 +46,28 @@ Not run: a Legend-level T20 batting sweep (stopped to restart at smaller scale),
 | Engine tests | 12,189 checks, 0 failures |
 | UI-driven Tactix Cup (`--drive=cup`) | Full cup completed through real buttons: 9 user matches, 2,145 presses, stage `done`, no script errors (run before the spread fix). Re-run after it: 8 user matches, 2,116 presses, margins 13 runs, 9 wkts, 98, 55, 8 wkts, 2 wkts, 8 wkts, 7 wkts, no script errors |
 | Spread and strength probes | See CALIBRATION.md |
+
+### Adversarial testing round (APK build, hardening)
+Tools added: `tests/fuzz_engine.gd` (random matches driven with legal and illegal inputs, invariants checked after every ball), `ChaosBot` (`--drive=chaos`, monkey tester through the real UI: random presses, double taps, Android back, pause/resume, window resizes, checkpoint comparison), an idempotence check in `DriveBot`, `tests/field_strategies.gd`, `tests/spread_probe.gd`, `tests/strength_probe.gd`, `tests/margin_probe.gd`.
+
+Defects found and fixed:
+| Defect | How found | Fix |
+|---|---|---|
+| `set_bowler` accepted mid-over and reset the bouncer count: 3 bouncers in an over were possible | fuzz | refused once the over has started (`over_started`) |
+| Illegal intent (0, 5, 7, 99) crashed inside the resolver; `assert` is stripped in release builds | fuzz | `play_ball` validates phase, bowler and intent and returns `{}` |
+| Unknown field preset, delivery type, line or tactic stored without checks | fuzz | validated or sanitised |
+| Double tap on BAT FIRST appended a second innings; double tap on START INNINGS likewise; toss could be re-called | chaos | `toss`, `elect`, `start_next_innings`, `continue_after_break` are idempotent; UI handlers guarded |
+| Scorecard opened before the toss crashed | chaos | guarded |
+| Save write deleted the old save before renaming; a kill in between lost it | code audit | write `.tmp`, verify, keep `.bak`, rename over; `read()` recovers from `.tmp`, live file, `.bak` |
+| Save checksum used `hash()` (not guaranteed stable across engine versions) | code audit | SHA-256, version 2, v1 saves still readable, newer versions refused |
+| Failed save (low storage) was silent | code audit | one toast per failure streak |
+| A finished match could be counted twice (double tap, or kill then resume) including cup progress | code audit | per-match key in `profile.recorded`; completion and forfeit are idempotent; verified at every result screen in quick and cup drives |
+| Attacking field took fewer wickets than Balanced while conceding about 20 more runs | field sweep | see CALIBRATION.md |
+
+Results after the fixes:
+- Engine tests: 12,208 checks, 0 failures (includes save-recovery cases: truncation, bit flip, leftover `.tmp`, partial `.tmp`, all copies corrupt, 200 random blobs, newer version, v1 compatibility, remove, and checkpoint write time of about 5 ms for a 58 KB state).
+- Fuzzer: 150 matches, about 595,000 checks, no violations.
+- Chaos: 3 headless runs of 15,000 actions plus 1 rendered run (xvfb, OpenGL) of 3,000 actions, 170 to 196 distinct buttons pressed, 0 script errors, 0 soft-locks, 0 state or checkpoint violations. (Run these with separate `XDG_DATA_HOME` folders when in parallel; sharing one save folder makes the runs corrupt each other.)
+- Layout screenshots at 540x960, 720x1280, 720x1560 and 800x1066 (menu, squad setup, match): no overflow or clipping seen.
+- AI decision cost on this CPU: about 18 ms per ball at the hardest level. On a mid-range phone this may be several times slower and is an open risk to measure on a device.
+

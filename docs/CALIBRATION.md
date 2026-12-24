@@ -8,9 +8,10 @@ Targets are broad T20 ranges, not a fit to a specific dataset. **No real match d
 | Knob | Value | Effect |
 |---|---|---|
 | `offset` | 43.0 | Global batter-versus-bowler balance (retuned together with `skill`) |
+| `close` | 2.2 | Wicket boost per unit of close-catcher coverage (was a fixed 0.5) |
 | `skill` | 0.3 | Compresses the player-skill part of the edge so team and player gaps matter, but do not decide every match |
 | `b4`, `b6` | 0.80, 0.85 | Boundary conversion scalars |
-| `w` | 0.55 | Wicket scalar |
+| `w` | 0.58 | Wicket scalar |
 | `fit` | 0.5 | Scales the delivery-versus-intent fit term. At 1.0 a single delivery policy (short ball, good length) beat the AI by far too much. |
 | `death` | 8.0 | Late-innings batting bonus (final quarter) |
 
@@ -59,3 +60,11 @@ Open risk: the 91% strongest-versus-weakest figure may still be high for a leagu
 - Second-innings averages are skewed by early chase finishes.
 - Sample sizes are small for the exploit checks (30 to 40 matches per policy). Treat differences under about 10% as noise.
 - Nothing here claims realism; it only shows the distribution is in a plausible range and that no tested fixed policy is dominant.
+
+
+## Fielding pass (adversarial testing round)
+`tests/field_strategies.gd` plays the human bowling side with ONE fixed field preset for every over against the AI's adaptive field, same bowling mix. First result (Veteran and Legend, 30 matches): the Attacking preset took FEWER wickets than Balanced (5.2 vs 6.6 and 5.8 vs 7.3) while conceding about 20 more runs, so it was a trap option. Cause: it had no deep fielders, so every aerial shot became a boundary; boundary weight grew and diluted the wicket share. Close-catcher coefficient alone could not fix it (tried 1.6 and 3.5 at n=40 and n=120, still below Balanced at Legend).
+Change: Attacking gets a deep Long-on (replacing Mid-on; still legal in the powerplay with at most 2 outside the circle), `close` coefficient 2.2, and `w` 0.55 to 0.58 to keep wickets per innings at about 5.9.
+Result at n=120 per cell (conceded / wickets): Veteran Attacking 167.6 / 6.9 vs Balanced 166.0 / 6.4; Legend Attacking 170.6 / 6.9 vs Balanced 165.8 / 6.8. Attacking now concedes a few more runs for a few more wickets: a gamble, not a trap and not dominant.
+Recalibration (400 matches): 7.98 runs/over, 39.6% dots, 16.8% boundaries, 5.89 wkts/inn, innings totals 164.9 / 151.1. Spread probe (300 matches): innings SD 29.4, 2% of matches decided by 100+ runs, 31% close. Strongest vs weakest team 89%. Batting exploit sweep at Veteran (24 matches): always1 4%, always2 8%, always3 17%, always4 25%, always6 4%, random mix 38%, smart mix 46%.
+Fixed field for the whole innings (30 matches, noisy, SE about 6 runs): at Veteran Balanced 157, Defensive 153, Death 154, Boundary 159 against an adaptive 161; no fixed field is dominant. A defensive field all innings is slightly ahead of the adaptive AI field at both levels, within noise.

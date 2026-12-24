@@ -9,7 +9,7 @@ const IDS := ["attacking", "balanced", "defensive", "powerplay", "death", "spin_
 
 const PRESETS := {
 	"attacking": {"name": "Attacking", "desc": "Catchers up, boundaries on offer. Wicket hunting.", "tags": ["Take Wickets", "Higher Risk"],
-		"pos": [["Slip", -166, .11], ["2nd Slip", -152, .14], ["Gully", -130, .2], ["Point", -90, .34], ["Cover", -45, .36], ["Mid-off", -15, .38], ["Mid-on", 15, .38], ["Short Leg", 105, .14], ["Midwicket", 55, .36]]},
+		"pos": [["Slip", -166, .11], ["2nd Slip", -152, .14], ["Gully", -130, .2], ["Point", -90, .34], ["Cover", -45, .36], ["Mid-off", -15, .38], ["Long-on", 12, .88], ["Short Leg", 105, .14], ["Midwicket", 55, .36]]},
 	"balanced": {"name": "Balanced", "desc": "Standard field with balance between attack and control.", "tags": ["Contain Runs", "Take Wickets", "Lower Risk"],
 		"pos": [["Slip", -165, .11], ["Point", -90, .36], ["Mid-off", -16, .40], ["Square Leg", 95, .36], ["Deep Cover", -45, .86], ["Long-on", 12, .90], ["Deep Midwicket", 55, .86], ["Fine Leg", 150, .86], ["Third Man", -140, .86]]},
 	"defensive": {"name": "Defensive", "desc": "Sweepers out, singles denied inside. Protects 4s and 2s.", "tags": ["Contain Runs", "Fewer Boundaries"],
