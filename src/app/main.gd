@@ -46,7 +46,10 @@ func _ready() -> void:
 			print("AUTOTEST phase2 PASS matches=", Game.profile.stats.matches)
 		else:
 			print("AUTOTEST FAIL phase2: career has ", Game.profile.stats.matches, " matches, expected ", want)
-	if dev.has("shot"):
+	if dev.has("pacing"):
+		Sfx.ready_flag = true
+		PacingProbe.run(self, int(dev.pacing))
+	elif dev.has("shot"):
 		_dev_shot(dev)
 	else:
 		show_screen("splash" if dev.has("drive") else "studio")

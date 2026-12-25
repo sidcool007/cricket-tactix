@@ -48,6 +48,7 @@ bad=[f"{n}={v} outside {lo}-{hi}" for n,v,lo,hi in checks if v is None or not lo
 print("CALIB OK "+", ".join(f"{n} {v}" for n,v,_,_ in checks) if not bad else "CALIB FAIL "+"; ".join(bad))
 PY
 verdict "calibration bands (150 matches)" "$R/logs/calib.check" "CALIB OK" "CALIB FAIL"
+T=400 gd experience tests/experience.gd -- 120;  verdict "experience guardrails (tension, boredom)" "$R/logs/experience.log" "EXPERIENCE SUMMARY 0 guardrails failed" "EXPERIENCE FAIL|SCRIPT ERROR"
 
 if [ "$MODE" = full ]; then
   T=1500 gd strat tests/strategies.gd -- 30 10 2
@@ -72,6 +73,7 @@ fi
 XD=$(mktemp -d)
 ui() { local n=$1; shift; XDG_DATA_HOME=$XD/$n timeout 400 xvfb-run -a -s "-screen 0 720x1280x24" godot --path . --rendering-driver opengl3 --resolution 720x1280 -- "$@" > "$R/logs/$n.log" 2>&1; }
 ui drive --drive=1 --matches=1 --scale=8;       verdict "UI bot: full match" "$R/logs/drive.log" "DRIVE OK" "SCRIPT ERROR|DRIVE FAIL|orphans=[1-9]"
+ui pacing --pacing=30;                          verdict "pacing (match duration at 1x/2x)" "$R/logs/pacing.log" "PACING OK" "PACING FAIL|SCRIPT ERROR"
 ui cup --drive=cup --scale=8;                   verdict "UI bot: Tactix Cup" "$R/logs/cup.log" "DRIVE OK" "SCRIPT ERROR|DRIVE FAIL"
 ui chaos --drive=chaos --scale=10;              verdict "UI chaos soak (3000 actions)" "$R/logs/chaos.log" "soft_locks=0 violations=0" "SCRIPT ERROR|soft_locks=[1-9]|violations=[1-9]"
 verdict "touch targets >= 82 px" "$R/logs/chaos.log" "small touch targets \(<82 px tall at 720 wide\): 0" "small touch targets \(<82 px tall at 720 wide\): [1-9]"

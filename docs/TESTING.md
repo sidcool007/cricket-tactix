@@ -174,3 +174,23 @@ First run (quick, 2026-12-25): 11 of 11 checks passed in about 17 minutes. Limit
 
 ### Mutation check: `tests/mutation_check.sh`
 Applies deliberate bugs and requires the suite to go red: (1) an extra run on every four, caught by both `run_tests.gd` (batter runs + extras != total; bowler runs != innings) and the fuzzer; (2) boundary odds doubled, caught by the calibration band (10.5 runs/over against the 7.0-9.2 band). Result 2026-12-25: all three caught; files restored by `git checkout`. A first attempt mutated the wide-ball branch, was not caught, and turned out to be nearly unreachable (a wide whose total is exactly 6), so the script mutates the main scoring path. Runs in CI after the calibration step.
+
+
+## Testing without a phone: what the suite stands in for (v0.3.4)
+`tests/all.sh quick` (about 25 min) or `full` (adds the exploit sweeps). Every item below is automated; none needs a person or a device.
+
+| What a phone playtest would tell you | Automated stand-in | Where |
+|---|---|---|
+| Do the cricket rules work (extras, strike, free hit, quotas, bouncers, powerplay field, chase end, super over, results) | **Executable rules spec**: 56 requirements, each with an ID, the document section it came from and a real assertion over 24 full AI matches, 900 super-over-hunting matches, refusal cases, save/restore after every ball. Report: `build/test-report/spec_report.md` | `tests/spec_rules.gd` |
+| Can I cheat or break it (illegal taps, double taps, stale choices) | Engine refuses illegal deliveries, lines, plans, intents and mid-over swaps (it no longer repairs them); fuzzer with illegal input; chaos bot with 3,000 random UI actions incl. Back, pause/resume, resizes; mutation check | `cricket_match.gd`, `fuzz_engine.gd`, `chaos_bot.gd`, `mutation_check.sh` |
+| Is text cut off, is a button covered or too small or off-screen | **Layout audit** on the live scene tree of every screenshot (64 per run): clipped or truncated text, font floor, target size 82 px, overlap, covered-by-another-control (emulated touch routing), off-screen without scrolling | `src/app/layout_audit.gd` |
+| What happens with very long names or narrow phones | Same audit with every team and player renamed to worst-case names at 540x960 and 720x1280 | `all.sh` (`long_*` shots) |
+| Is it legible | WCAG contrast of the real text/background token pairs (4.5:1) plus the 20 px font floor | `spec_rules.gd`, audit |
+| Does it feel too slow or too fast | **Pacing probe** from the game's own animation builder and pause rules: about 234 deliveries per T20, 2.25 s per ball at 1x; at 5 s thinking per ball, T20 about 28 min, T10 14, T5 7 | `pacing_probe.gd`, `pacing.gd` |
+| Is it tense or boring | **Experience guardrails** over 120 simulated T20s: close finishes 30%, chases still live with 12 balls left 62%, maiden overs 0.9%, longest dot run 4.7 balls, 1.24 boundaries or wickets per over | `tests/experience.gd` |
+| Is there a dominant strategy | Batting and bowling sweeps (`full`) | `strategies.gd`, `bowl_strategies.gd` |
+| Does it look right | 64 screenshots incl. contact sheets for human review | `all.sh` |
+
+What it cannot tell you: whether it is fun, whether the animation timing *feels* right, how haptics and audio feel, real frame rate, thumb reach and one-handed comfort, and how a first-time player understands the controls. Those need people and devices (`docs/DEVICE_TEST_PLAN.md`). The experience bands are plausibility guardrails to catch regressions, not evidence of fun.
+
+Observation (not changed, calibration is separate): maiden overs are about 0.9% of overs in the simulation; real T20 is higher, so dot-ball clusters from tight bowling may be under-represented.

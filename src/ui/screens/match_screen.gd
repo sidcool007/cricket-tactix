@@ -407,39 +407,23 @@ func _sfx(ev: Dictionary) -> void:
 
 func _after(ev: Dictionary) -> void:
 	_hud()
-	var delay := 0.12
 	if not ev.wicket.is_empty():
 		_show_banner("WICKET!", Tok.DANGER)
-		delay = 1.05
 		_stop_auto()
 	elif ev.milestone != "":
 		_show_banner(("CENTURY! " if ev.milestone == "100" else "FIFTY! ") + Pl.short_name(_batter_of(ev)).to_upper(), Tok.GOLD_LIGHT)
 		Sfx.play("cheer")
 		Haptics.play("milestone")
-		delay = 1.0
 	elif ev.boundary == 6:
 		_show_banner("SIX!", Tok.GOLD_LIGHT)
 		Confetti.burst(fv.get_parent(), fv.get_parent().size * 0.5, 40)
-		delay = 0.7
 	elif ev.boundary == 4:
 		_show_banner("FOUR!", Tok.GOLD)
-		delay = 0.5
 	elif ev.extra == "wide":
 		_show_banner("WIDE", Tok.WARN, 56)
-		delay = 0.3
 	elif ev.extra == "noball":
 		_show_banner("NO BALL · FREE HIT", Tok.WARN, 56)
-		delay = 0.6
-	if ev.over_end and ev.innings_end == "":
-		delay = maxf(delay, 0.55)
-	if _speed() <= 0.0:
-		delay *= 0.3
-	elif _speed() > 1.5:
-		delay *= 0.6
-	if auto_until >= 0:
-		delay *= 0.6
-	if ev.innings_end != "":
-		delay = maxf(delay, 0.9)
+	var delay := Pacing.after_delay(ev, _speed(), auto_until >= 0)    # presentation timing, shared with tests/experience.gd
 	await get_tree().create_timer(delay).timeout
 	if dead:
 		return
