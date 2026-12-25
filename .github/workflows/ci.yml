@@ -30,6 +30,8 @@ jobs:
         run: godot --headless --path . --script res://tests/fuzz_engine.gd
       - name: Calibration sanity (rates must stay inside the documented bands)
         run: godot --headless --path . --script res://tests/calibrate.gd -- 200 quick
+      - name: Mutation check (deliberate bugs must be caught by the suite)
+        run: tests/mutation_check.sh
 
   apk:
     name: Debug APK and release-invariant checks
