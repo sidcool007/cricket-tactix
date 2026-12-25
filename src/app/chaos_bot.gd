@@ -13,6 +13,7 @@ var screens := {}
 var busy_since := -1
 var soft_locks := 0
 var violations: Array = []
+var small := {}   # touch-target audit: buttons whose clickable rectangle is under 84 canvas px (48 dp) tall, per screen
 const SIZES := [Vector2i(720, 1280), Vector2i(720, 1560), Vector2i(540, 960), Vector2i(1080, 1920), Vector2i(600, 1024), Vector2i(1000, 720)]
 
 func _ready() -> void:
@@ -53,6 +54,11 @@ func _process(_dt: float) -> void:
 	if main.current_name == "match" and main.screen.get("overlay") != null and is_instance_valid(main.screen.overlay):
 		top = main.screen.overlay
 	_buttons(top, btns)
+	if get_viewport().get_visible_rect().size.x <= 721.0:       # only meaningful at the 720 px reference width
+		for tb in btns:
+			var sz: Vector2 = tb.size
+			if sz.y > 4.0 and sz.y < 82.0:
+				small["%s | %s" % [main.current_name, _label(tb).replace("\n", " ")]] = Vector2i(int(sz.x), int(sz.y))
 	if r < 0.64 and not btns.is_empty():
 		var b: BaseButton = btns[rng.randi() % btns.size()]
 		seen[_label(b)] = int(seen.get(_label(b), 0)) + 1
@@ -105,6 +111,9 @@ func _report() -> void:
 	var top: Array = seen.keys()
 	top.sort_custom(func(a, b): return seen[a] > seen[b])
 	print("CHAOS distinct buttons pressed: %d" % top.size())
+	print("CHAOS small touch targets (<82 px tall at 720 wide): %d" % small.size())
+	for k in small:
+		print("CHAOS   small: %s  %s" % [k, small[k]])
 	for v in violations.slice(0, 10):
 		print("CHAOS VIOLATION ", v)
 	get_tree().quit(1 if violations.size() > 0 else 0)

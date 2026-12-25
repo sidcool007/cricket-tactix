@@ -151,3 +151,19 @@ Findings, with their limits:
 | Android 16 | 253, 341 s | 0.79 s | 215 MB | 4 |
 Phase 2 (persistence after process restart) passed on all four. These are x86_64 emulators with software rendering; they say nothing about frame rate on a phone.
 Local gates on the same tree: 12,225 engine checks, 0 failures; full UI-driven match 265 presses, 0 orphan nodes, 2,042 objects; chaos soak 3,001 actions, 0 soft-locks, 0 violations.
+
+
+## v0.3 brief, baseline run (2026-12-25, Godot 4.7.1, headless, this repo at the Phase 4 commit)
+
+| Command | Result |
+|---|---|
+| `tests/run_tests.gd` | 13,615 checks, 0 failures (adds SIM OVER and analysis-consistency tests) |
+| `tests/fuzz_engine.gd -- 150` | 150 matches, 594,428 invariant checks, no violations |
+| `tests/calibrate.gd -- 300 quick` | 168.7 / 152.2 avg innings, 8.10 runs/over, dot 41.1%, boundary 16.0%, 5.94 wkts/inn, chase win 53.7%, 3 ties |
+| `tests/strategies.gd -- 40 10 2` (batting, 10 overs, difficulty 2) | always1 2%, always2 12%, always3 20%, always4 20%, always6 15%, random 28%, smart 45% |
+| `tests/bowl_strategies.gd -- 30 20 1` | random 70%, good 43%, yorker 50%, short 23%, slower 47%, quick_ai 53%, hint 80% (win % of the bowler) |
+| `tests/bowl_strategies.gd -- 30 20 3` (hardest AI) | random 47%, good 10%, yorker 17%, short 7%, slower 13%, quick_ai 40%, hint 60% |
+| `tests/field_strategies.gd -- 30 20 2` | adaptive 53%, attacking 50%, balanced 50%, defensive 60%, powerplay 37%, death 50%, spin_attack 50%, boundary 57% |
+| `--drive=chaos --scale=10` (3,001 UI actions incl. back, pause/resume, resize) | 0 soft-locks, 0 violations, 160 distinct buttons, 0 touch targets under 82 px tall at 720 wide |
+
+Reading: no fixed batting policy beats the smart one (45% vs a best fixed 20%); on the bowling side no single delivery or field preset is a dominant exploit. N=30 per cell means a standard error of about 9 points, so field-preset differences of up to ~10 points (defensive 60 vs adaptive 53) are noise at this sample; they are not evidence of an exploit. The bowl "random" row at difficulty 1 (70%) is a known weak-AI effect at the easiest level, not a regression (hardest level: 47%).
