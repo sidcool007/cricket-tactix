@@ -100,3 +100,12 @@ static func econ(runs: int, balls: int) -> String:
 static func appear(n: Control, _from: Vector2 = Vector2.ZERO, t: float = 0.28) -> void:
 	n.modulate.a = 0.0
 	n.create_tween().tween_property(n, "modulate:a", 1.0, t)
+
+## Trims `text` with an ellipsis so it renders no wider than max_w at the given font size (used where a name can be arbitrarily long).
+static func fit(text: String, font: Font, size: int, max_w: float) -> String:
+	if font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= max_w:
+		return text
+	var t := text
+	while t.length() > 1 and font.get_string_size(t + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > max_w:
+		t = t.left(t.length() - 1)
+	return t + "…"

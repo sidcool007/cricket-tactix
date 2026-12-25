@@ -4,7 +4,19 @@ extends RefCounted
 
 static var summary: Dictionary = {}
 
+static func _lengthen_names() -> void:
+	## Worst-case text for layout stress tests: very long team and player names.
+	for t in Game.world:
+		t["name"] = "Northern Territory Thunderbolts"
+		for p in t.squad:
+			p["name"] = "Maximilian Abercrombie-Smythe"
+
 static func run(kind: String, args: Dictionary) -> void:
+	if args.get("long", false):
+		_lengthen_names()
+	if kind == "team":
+		Game.profile.settings["team"] = int(args.get("team", 0))
+		return
 	if kind == "cup":
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 5

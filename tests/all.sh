@@ -23,6 +23,17 @@ verdict "import / compile" "$R/logs/import.log" "." "SCRIPT ERROR|Parse Error"
 gd unit tests/run_tests.gd;                     verdict "engine unit tests" "$R/logs/unit.log" "checks, 0 failures" "[1-9][0-9]* failures|SCRIPT ERROR"
 gd fuzz tests/fuzz_engine.gd -- 100;            verdict "engine fuzzer (100 matches)" "$R/logs/fuzz.log" "no violations" "FUZZ RESULT: [^n]|SCRIPT ERROR"
 XDG_DATA_HOME=$(mktemp -d) T=120 gd cup tests/cup_integrity.gd; verdict "Cup integrity (no free retries)" "$R/logs/cup_integrity.log" "CUP INTEGRITY OK" "CUP INTEGRITY FAIL|CUP FAIL|SCRIPT ERROR"
+XDG_DATA_HOME=$(mktemp -d) T=600 gd spec tests/spec_rules.gd
+verdict "executable rules and design spec" "$R/logs/spec.log" "SPEC SUMMARY [0-9]+ requirements, 0 failed" "SPEC [A-Z0-9-]+ FAIL|SCRIPT ERROR|SPEC SUMMARY [0-9]+ requirements, [1-9]"
+python3 - "$R/logs/spec.log" > "$R/spec_report.md" <<'PY'
+import re,sys
+rows=[l.split(" ",3) for l in open(sys.argv[1]) if l.startswith("SPEC R-")]
+print("# Executable specification report\n\n| ID | Result | Requirement |\n|---|---|---|")
+for r in rows:
+    m=re.match(r"(PASS|FAIL) (.*)",r[3].strip() if len(r)>3 else "")
+    print("| %s | %s | %s |"%(r[1],r[2],(r[3] if len(r)>3 else "").strip()))
+print("\n%d requirements" % len(rows))
+PY
 gd smoke tests/smoke.gd;                        verdict "smoke (one full simulated match)" "$R/logs/smoke.log" "done in" "SCRIPT ERROR|FAIL"
 gd calib tests/calibrate.gd -- 150 quick
 # calibration bands: realistic T20 ranges, wide enough for N=150 noise
@@ -73,6 +84,27 @@ for sz in $SIZES; do
   tests/shot.sh result "$R/shots/${sz}_result_analysis.png" $sz 1.0 '{}' result tab_analysis >> "$R/logs/shots.log" 2>&1
   tests/shotset.sh "$R/shots" $sz >> "$R/logs/shots.log" 2>&1
 done
+for sz in 540x960 720x1280; do
+  AUDIT="long_${sz}_bat" tests/shot.sh match "$R/shots/long_${sz}_bat.png" $sz 1.5 '{"role":"bat","balls":7,"long":true}' match >> "$R/logs/shots.log" 2>&1
+  AUDIT="long_${sz}_overstart" tests/shot.sh match "$R/shots/long_${sz}_overstart.png" $sz 1.5 '{"role":"bowl","balls":0,"long":true}' match >> "$R/logs/shots.log" 2>&1
+  AUDIT="long_${sz}_card" tests/shot.sh match "$R/shots/long_${sz}_card.png" $sz 1.5 '{"role":"bat","balls":30,"long":true}' match card >> "$R/logs/shots.log" 2>&1
+  AUDIT="long_${sz}_pause" tests/shot.sh match "$R/shots/long_${sz}_pause.png" $sz 1.5 '{"role":"bat","balls":7,"long":true}' match pause >> "$R/logs/shots.log" 2>&1
+done
+grep -E "^AUDIT" "$R/logs/shots.log" > "$R/logs/audit.log"
+python3 - "$R/logs/audit.log" > "$R/logs/audit.check" <<'PY'
+import sys,re
+errs=[];warns=[];done=0
+for l in open(sys.argv[1]):
+    p=l.split(" ",3)
+    if len(p)<3: continue
+    tag,kind=p[1],p[2]
+    if kind=="DONE": done+=1
+    elif kind=="ERROR": errs.append(l.strip())
+    elif kind=="WARN" and not tag.startswith("long_"): errs.append(l.strip()+"  (warnings are errors for normal-length content)")
+    elif kind=="WARN": warns.append(l)
+print("AUDIT FAIL %d issue(s): %s"%(len(errs),errs[0][:150]) if errs else "AUDIT OK %d screens audited, 0 layout errors (%d graceful ellipsis warnings under the long-name stress)"%(done,len(warns)))
+PY
+verdict "layout audit (touch, clip, overlap, size)" "$R/logs/audit.check" "AUDIT OK" "AUDIT FAIL"
 python3 - "$R/shots" > "$R/logs/shots.check" <<'PY'
 import sys,glob,os
 from PIL import Image,ImageStat
@@ -80,7 +112,7 @@ d=sys.argv[1]; bad=[]; files=sorted(glob.glob(d+"/*.png"))
 for f in files:
     im=Image.open(f).convert("RGB"); sd=sum(ImageStat.Stat(im).stddev)/3
     if sd<6: bad.append(os.path.basename(f)+" looks blank")
-exp=4*(7+2+5)
+exp=4*(7+2+5)+8
 if len(files)<exp: bad.append("only %d of %d screenshots produced"%(len(files),exp))
 # contact sheets per size for quick human review
 for sz in ["540x960","720x1280","720x1560","800x1066"]:

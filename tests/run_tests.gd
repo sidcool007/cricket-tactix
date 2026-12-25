@@ -334,8 +334,16 @@ func test_input_hardening() -> void:
 	for bad_intent in [0, 5, 7, -1, 99]:
 		ok(m.play_ball(bad_intent, {"type": "good_length"}).is_empty(), "intent %d refused" % bad_intent)
 	ok(int(m.s.ball_counter) == bc, "refused calls consume no RNG state")
-	var ev2 := m.play_ball(2, {})
-	ok(not ev2.is_empty() and Pl.repertoire(m.bowler_p(ev2.bowler_i)).has(String(ev2.dtype)), "empty delivery dict falls back to a legal delivery")
+	var bc2: int = m.s.ball_counter
+	ok(m.play_ball(2, {}).is_empty() and int(m.s.ball_counter) == bc2, "an empty delivery is refused (the engine does not repair illegal actions)")
+	ok(m.play_ball(2, {"type": "banana"}).is_empty(), "a delivery outside the bowler's repertoire is refused")
+	var legal_dv := {"type": "", "line": "stumps", "tactic": "none"}
+	for d0 in m.deliveries(m.cur().bowler):
+		if d0.ok:
+			legal_dv["type"] = d0.type
+			break
+	var ev2 := m.play_ball(2, legal_dv)
+	ok(not ev2.is_empty() and Pl.repertoire(m.bowler_p(ev2.bowler_i)).has(String(ev2.dtype)), "a legal delivery is bowled")
 	var cur_b: int = m.cur().bowler
 	ok(not m.set_bowler(cur_b), "re-selecting the bowler mid-over is refused (cannot reset the bouncer count)")
 	var other: int = -1

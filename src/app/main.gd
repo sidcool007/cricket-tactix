@@ -86,6 +86,8 @@ func _dev_shot(dev: Dictionary) -> void:
 	if dev.has("after"):
 		await DevSetup.after(dev.after, self)
 	await get_tree().process_frame
+	if dev.has("audit"):
+		LayoutAudit.run(self, String(dev.audit))
 	get_viewport().get_texture().get_image().save_png(dev.out)
 	print("saved ", dev.out)
 	get_tree().quit()

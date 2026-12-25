@@ -63,7 +63,7 @@ func _fill() -> void:
 		var rc: Color = {"BAT": Tok.BLUE, "BOWL": Tok.DANGER, "AR": Tok.GREEN_LIGHT, "WK": Tok.WARN}[p.role]
 		var nm := UI.label(String(p.name), 21, Tok.TEXT, "bold")
 		nm.clip_text = true
-		var st := UI.label(Pl.style_text(p), 14, Tok.TEXT_2, "body")
+		var st := UI.label(Pl.style_text(p).replace("Right-hand bat", "RHB").replace("Left-hand bat", "LHB"), 20, Tok.TEXT_2, "body")   # full wording lives on the player card
 		st.clip_text = true
 		var h := UI.hbox([Frame.chip(String(p.role), rc), UI.vbox([nm, st], -3), UI.spacer(), UI.label("%d" % Pl.overall(p), 28, Tok.GOLD, "display")], 12)
 		h.get_child(1).size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -48,8 +48,14 @@ static func build(m: CricketMatch, idx: int) -> Control:
 		var nm: String = Pl.short_name(p) + ("*" if bc.state == "in" else "")
 		if p.role == "WK": nm += " †"
 		var how: String = "not out" if bc.state == "in" else String(bc.how)
-		var cell := UI.vbox([UI.label(nm, 21, Tok.TEXT, "bold"), UI.label(how, 15, Tok.TEXT_2 if bc.state != "in" else Tok.SUCCESS, "body")], -3)
+		var nl := UI.label(nm, 21, Tok.TEXT, "bold")
+		var hl := UI.label(how, 15, Tok.TEXT_2 if bc.state != "in" else Tok.SUCCESS, "body")
+		for l in [nl, hl]:
+			l.clip_text = true                       # long names are trimmed inside the row; they must never widen the card
+			l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		var cell := UI.vbox([nl, hl], -3)
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cell.custom_minimum_size = Vector2(0, 0)
 		var r := HBoxContainer.new()
 		r.add_theme_constant_override("separation", 6)
 		r.add_child(cell)

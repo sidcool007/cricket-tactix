@@ -329,18 +329,18 @@ func play_ball(intent: int, dv: Dictionary) -> Dictionary:
 		push_warning("play_ball refused: intent=%d bowler=%d" % [intent, inn.bowler])
 		return {}
 	dv = dv.duplicate()
-	if not LINES.has(dv.get("line", "")):
+	# Present-but-unknown values are refused (not repaired): a UI bug must show up as a refused action, not as a quietly different ball.
+	# A missing line or plan simply takes its default.
+	if (dv.has("line") and not LINES.has(dv.line)) or (dv.has("tactic") and not TACTICS.has(dv.tactic)):
+		push_warning("play_ball refused: unknown line or plan")
+		return {}
+	if not dv.has("line"):
 		dv["line"] = "stumps"
-	if not TACTICS.has(dv.get("tactic", "")):
+	if not dv.has("tactic"):
 		dv["tactic"] = "none"
 	if not valid_delivery(dv):
-		# unavailable (not in repertoire, or bouncer limit reached): fall back to the bowler's first legal delivery
-		var fallback := ""
-		for d in deliveries(inn.bowler):
-			if d.ok:
-				fallback = d.type
-				break
-		dv["type"] = fallback if fallback != "" else Pl.repertoire(bowler_p(inn.bowler))[0]
+		push_warning("play_ball refused: delivery %s is not legal for this bowler now" % str(dv.get("type", "")))
+		return {}
 	s.ball_counter += 1
 	var rng := _rng_for_ball()
 	var c := ball_ctx(intent, dv)
@@ -712,9 +712,24 @@ func ai_prepare() -> void:
 		if inn.field_stale:
 			set_field(AI.choose_field(self))
 
+static var ai_substitutions := 0     ## read by tests: an AI delivery that had to be repaired is an AI bug and must stay at 0
+
+func _legalise(dv: Dictionary) -> Dictionary:
+	## AI-side convenience only. The player's actions go through play_ball unrepaired and are refused if illegal.
+	if cur().bowler >= 0 and valid_delivery(dv) and LINES.has(dv.get("line", "stumps")) and TACTICS.has(dv.get("tactic", "none")):
+		return dv
+	ai_substitutions += 1
+	var out := {"line": "stumps", "tactic": "none", "type": ""}
+	if cur().bowler >= 0:
+		for d in deliveries(cur().bowler):
+			if d.ok:
+				out["type"] = d.type
+				break
+	return out
+
 func step_user_bat(intent: int) -> Dictionary:
 	ai_prepare()
-	var dv := AI.choose_delivery(self)
+	var dv := _legalise(AI.choose_delivery(self))
 	return play_ball(intent, dv)
 
 func step_user_bowl(dv: Dictionary) -> Dictionary:
@@ -728,7 +743,7 @@ func step_ai(fast: bool = false) -> Dictionary:
 	ai_prepare()
 	var inn := cur()
 	var intent := AI.choose_intent(self)
-	var dv := AI.choose_delivery(self)
+	var dv := _legalise(AI.choose_delivery(self))
 	return play_ball(intent, dv)
 
 func save_dict() -> Dictionary:
@@ -743,7 +758,7 @@ func step_quick() -> Dictionary:
 		set_bowler(AI.quick_bowler(self, rng))
 	if inn.field_stale:
 		set_field(AI.quick_field(self))
-	return play_ball(AI.quick_intent(self, rng), AI.quick_delivery(self, rng))
+	return play_ball(AI.quick_intent(self, rng), _legalise(AI.quick_delivery(self, rng)))
 
 # ---------------------------------------------------------------------------------- scenarios
 func setup_scenario(sc: Dictionary) -> void:

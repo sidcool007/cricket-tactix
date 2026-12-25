@@ -208,6 +208,7 @@ func _build_info() -> Control:
 	last_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	last_text.custom_minimum_size = Vector2(200, 46)
 	last_text.max_lines_visible = 2
+	last_text.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS   # an unusually long sentence ends in an ellipsis; the full text is in the commentary feed
 	last_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	bot.add_child(last_head)
 	bot.add_child(last_text)
@@ -328,6 +329,10 @@ func _play_bat(intent: int) -> void:
 	busy = true
 	_lock_action(str(intent))
 	var ev := m.step_user_bat(intent)
+	if ev.is_empty():
+		busy = false
+		_build_action()
+		return
 	_present(ev)
 
 func _play_bowl(dv: Dictionary) -> void:
@@ -337,6 +342,11 @@ func _play_bowl(dv: Dictionary) -> void:
 	last_dv = dv.duplicate()
 	_lock_action(String(dv.get("type", "")))
 	var ev := m.step_user_bowl(dv)
+	if ev.is_empty():                       # the engine refused (stale or illegal choice): nothing was bowled, let the player choose again
+		busy = false
+		Game.notify("That delivery is not available right now.", "error")
+		_build_action()
+		return
 	_present(ev)
 
 func _present(ev: Dictionary) -> void:
@@ -1066,7 +1076,12 @@ func _open_plan(new_over: bool) -> void:
 					line2 += "  ·  COACH"
 			else:
 				line2 = String(b.reason)
-			var btn := GButton.make("%s  ·  %s\n%s" % [nm, Pl.KIND_LABEL.get(String(b.p.kind), ""), line2], "tab", 17)
+			var btn := GButton.make("", "tab", 17)
+			var bf := btn.get_theme_font("font")
+			var bfs := btn.get_theme_font_size("font_size")
+			var tail := "  ·  " + String(Pl.KIND_LABEL.get(String(b.p.kind), ""))
+			# a very long name is trimmed with an ellipsis so the style and figures always stay readable inside the card
+			btn.text = "%s%s\n%s" % [UI.fit(nm, bf, bfs, 296.0 - bf.get_string_size(tail, HORIZONTAL_ALIGNMENT_LEFT, -1, bfs).x), tail, UI.fit(line2, bf, bfs, 296.0)]
 			btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			btn.clip_text = true
 			btn.disabled = not b.ok

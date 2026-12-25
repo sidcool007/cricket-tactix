@@ -15,7 +15,7 @@ const TEXT := Color("F4F6F8")
 const TEXT_2 := Color("A9B4BE")
 const SUCCESS := Color("55B985")
 const WARN := Color("E9B44C")
-const DANGER := Color("DC5C5C")
+const DANGER := Color("DF6161")    # lightened from DC5C5C so red text on SURFACE reaches 4.5:1
 const DIVIDER := Color("34424D")
 const BLUE := Color("4C8DDB")
 
