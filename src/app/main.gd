@@ -170,6 +170,7 @@ func _notification(what: int) -> void:
 				# Android convention: Back on the home screen exits, after a second press so it is never an accident.
 				var now := Time.get_ticks_msec()
 				if now - _last_back_ms < 2000:
+					print("APP_EXIT back_twice_on_menu")      # logged so CI can tell a deliberate exit from a crash
 					get_tree().quit()
 				else:
 					_last_back_ms = now
@@ -179,6 +180,7 @@ func _notification(what: int) -> void:
 		NOTIFICATION_WM_CLOSE_REQUEST:
 			if Game.cm and not Game.cm.is_over():
 				Game.save_match()
+			print("APP_EXIT close_request")
 			get_tree().quit()
 		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT:
 			if Game.cm and not Game.cm.is_over() and current_name == "match":

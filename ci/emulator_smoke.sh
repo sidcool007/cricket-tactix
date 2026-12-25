@@ -81,13 +81,28 @@ for i in 1 2 3; do
   sleep 6
 done
 PSS0=$(mem_pss); echo "PERF memory before monkey: PSS=${PSS0:-?} KB"
+# Random touches near the screen edge become the system Back gesture, and Back twice on the home screen exits the app by design.
+# Use 3-button navigation for the storm so that cannot happen; the app's own exits are still logged (APP_EXIT) and told apart from crashes.
+adb shell cmd overlay enable com.android.internal.systemui.navbar.threebutton >/dev/null 2>&1 || echo "NOTE: could not switch to 3-button navigation"
+adb logcat -c
 echo "---- monkey storm (3000 random touch/motion events, seed 4242) ----"
 adb shell monkey -p "$PKG" -s 4242 --throttle 30 --pct-touch 75 --pct-motion 25 --pct-syskeys 0 --pct-appswitch 0 --pct-nav 0 --pct-majornav 0 --pct-trackball 0 --pct-anyevent 0 -v 3000 > "$OUT/monkey.txt" 2>&1 || true
 tail -4 "$OUT/monkey.txt"
 # Only this app's own crashes count: Monkey also reports crashes of system apps (e.g. the emulator's launcher) it taps outside our window.
 if grep -E "// CRASH: $PKG|// NOT RESPONDING: $PKG|ANR in $PKG" "$OUT/monkey.txt" | grep -q .; then grep -E "// CRASH: $PKG|// NOT RESPONDING: $PKG" "$OUT/monkey.txt" | head -5; fail "monkey stress found a crash or ANR in $PKG"; fi
 grep -E "// CRASH: " "$OUT/monkey.txt" | grep -v "$PKG" | sed 's/^/NOTE (not this app): /' | head -3
-[ -n "$(adb shell pidof "$PKG" | tr -d '\r')" ] || fail "app is not running after the monkey storm"
+if [ -z "$(adb shell pidof "$PKG" | tr -d '\r')" ]; then
+  # Two non-crash ways to end up here: the app's own exit rule (logged as APP_EXIT), or Android 10-style handling of the launcher
+  # intent that Monkey sends at its start (Godot's activity template destroys the engine: "Destroying Godot Engine").
+  # Real crashes (Fatal signal / FATAL EXCEPTION for this package) are still caught by the logcat check below.
+  if adb logcat -d | grep -qE "APP_EXIT|OnGodotTerminating"; then
+    echo "NOTE: the app exited without crashing during the storm ($(adb logcat -d | grep -oE 'APP_EXIT [a-z_]*|OnGodotTerminating' | head -1)); relaunching."
+    adb shell am start -n "$ACT" >/dev/null; sleep 8
+    [ -n "$(adb shell pidof "$PKG" | tr -d '\r')" ] || fail "app did not relaunch after its own exit"
+  else
+    fail "app is not running after the monkey storm and it did not exit by its own rule (crash?)"
+  fi
+fi
 PSS1=$(mem_pss); echo "PERF memory after monkey: PSS=${PSS1:-?} KB"
 if [ -n "${PSS1:-}" ] && [ "$PSS1" -gt 700000 ]; then fail "memory after monkey storm is above 700 MB PSS ($PSS1 KB)"; fi
 adb shell dumpsys meminfo "$PKG" | grep -E "Native Heap|Dalvik Heap|Graphics|TOTAL" | head -6 | sed 's/^/PERF /'
