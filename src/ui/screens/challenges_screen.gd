@@ -16,7 +16,7 @@ func setup(_a: Dictionary) -> void:
 		idx += 1
 		var p := PanelContainer.new()
 		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		p.custom_minimum_size = Vector2(0, 270)
+		p.custom_minimum_size = Vector2(0, 340)
 		p.add_theme_stylebox_override("panel", Tok.box(Color(Tok.SURFACE, 0.95), 14, Tok.DIVIDER, 1, 6, 14))
 		var v := UI.vbox([], 6)
 		p.add_child(v)
@@ -30,6 +30,9 @@ func setup(_a: Dictionary) -> void:
 		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		d.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		v.add_child(d)
+		var crit := UI.label(Game.star_criteria(s), 17, Tok.GOLD_LIGHT, "body")
+		crit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(crit)
 		v.add_child(Stars.make(stars, 3, 30.0))
 		var b := GButton.make("PLAY" if stars == 0 else "REPLAY", "primary", 24)
 		b.custom_minimum_size = Vector2(0, 50)

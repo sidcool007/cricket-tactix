@@ -30,7 +30,7 @@ func _ready() -> void:
 	pivot_offset = size * 0.5
 	resized.connect(func(): pivot_offset = size * 0.5)
 	button_down.connect(func(): create_tween().tween_property(self, "scale", Vector2(0.96, 0.96), 0.06))
-	button_up.connect(func(): create_tween().tween_property(self, "scale", Vector2.ONE, 0.10).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
+	button_up.connect(func(): create_tween().tween_property(self, "scale", Vector2.ONE, 0.10).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT))
 	pressed.connect(func():
 		Sfx.play("click")
 		Haptics.play("select"))

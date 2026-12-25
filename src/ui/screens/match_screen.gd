@@ -10,7 +10,7 @@ const INTENT_HINT := {1: "ROTATE: low risk, keep the strike moving.", 2: "PUSH: 
 	3: "FIND GAP: place it between fielders.", 4: "BOUNDARY: high reward, more risk.", 6: "GO BIG: maximum risk, maximum reward."}
 const LINES := [["off", "OFF"], ["stumps", "STUMPS"], ["leg", "LEG"]]
 const TACTICS := [["control", "CONTROL"], ["none", "NORMAL"], ["attack", "ATTACK"]]
-const SPEEDS := [0.0, 1.0, 2.4]
+const SPEEDS := [0.0, 1.0, 2.0]    # the labels below say exactly this
 const SPEED_NAMES := ["SKIP", "1x", "2x"]
 
 var m: CricketMatch
@@ -39,7 +39,7 @@ var bat_lbls: Array = []
 var bowl_lbl: Label
 var bowl_sub: Label
 var part_lbl: Label
-var over_row: HBoxContainer
+var over_row: Container
 var over_title: Label
 var last_head: Label
 var last_text: Label
@@ -192,7 +192,9 @@ func _build_info() -> Control:
 	var top := UI.hbox([], 8)
 	over_title = UI.label("OVER 1", 16, Tok.GOLD, "bold")
 	over_title.custom_minimum_size = Vector2(150, 0)
-	over_row = UI.hbox([], 4)
+	over_row = HFlowContainer.new()          # an over with many extras wraps to a second line instead of running off the card
+	over_row.add_theme_constant_override("h_separation", 4)
+	over_row.add_theme_constant_override("v_separation", 4)
 	over_row.custom_minimum_size = Vector2(0, 44)
 	over_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(over_title)
@@ -442,7 +444,7 @@ func _show_banner(t: String, col: Color, size: int = 84) -> void:
 	banner.modulate.a = 0.0
 	var tw := create_tween()
 	tw.tween_property(banner, "modulate:a", 1.0, 0.1)
-	tw.parallel().tween_property(banner, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(banner, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(0.5)
 	tw.tween_property(banner, "modulate:a", 0.0, 0.25)
 
@@ -1015,7 +1017,7 @@ func _show_break() -> void:
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.pressed.connect(_open_card)
 	hb.add_child(card)
-	var go := GButton.make("START SUPER OVER" if so else "START INNINGS %d" % (idx + 2), "primary", 28)
+	var go := GButton.make("START SUPER OVER" if so else ("START CHASE" if m.s.inn[idx].target == 0 else "START INNINGS %d" % (idx + 2)), "primary", 28)
 	go.custom_minimum_size = Vector2(0, 68)
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	go.pressed.connect(func():

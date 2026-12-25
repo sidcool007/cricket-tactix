@@ -545,4 +545,65 @@ func _game_level() -> void:
 		int(G.profile.stats.get("matches", 0)) == played1 and int(G.profile.get("xp", 0)) == xp1 and played1 == 1, "matches=%d" % int(G.profile.stats.get("matches", 0)))
 	req("R-META-MODES", "Quick Match, Tactix Cup, 8 Challenges, Daily Challenge, career stats, achievements, history and resume all exist as engine/Game features (B s2)",
 		G.has_method("start_scenario") and G.has_method("start_tournament_match") and G.has_method("daily_scenario") and G.has_method("has_saved_match") and G.profile.has("stats") and G.profile.has("ach") and G.profile.has("recorded"))
+	# ---- challenge stars: the criteria shown to the player are the criteria used, and every star is reachable
+	var truth := true
+	var tdetail := ""
+	var attain_math := true
+	var adetail := ""
+	for sc in Content.SCENARIOS:
+		var t: Dictionary = G.star_thresholds(sc)
+		var mode := String(sc.mode)
+		var cases: Array = []
+		if mode == "chase":
+			cases = [["wickets", t.w_two - 1, 0, 1], ["wickets", t.w_two, 0, 2], ["wickets", t.w_three, 0, 3], ["wickets", t.w_two, t.b_three, 3]]
+		else:
+			cases = [["runs", t.r_two - 1, 0, 1], ["runs", t.r_two, 0, 2], ["runs", t.r_three, 0, 3]]
+		for c in cases:
+			var mm: CricketMatch = G.new_match_for(0, 1, {"seed": 1, "diff": 1})
+			mm.s.user = 0
+			mm.s.result = {"winner": 0, "by": c[0], "margin": c[1], "balls_left": c[2]}
+			var got: int = G.scenario_stars(sc, mm)
+			if got != c[3]:
+				truth = false
+				tdetail += " %s %s margin %d -> %d stars (expected %d)" % [sc.id, c[0], c[1], got, c[3]]
+		var crit: String = G.star_criteria(sc)
+		var nums: Array = [t.w_two, t.w_three, t.b_three] if mode == "chase" else [t.r_two, t.r_three]
+		for nv in nums:
+			if crit.find(str(nv)) < 0:
+				truth = false
+				tdetail += " %s text lacks %d" % [sc.id, nv]
+		if mode == "chase":
+			if t.w_two > 10 - int(sc.wk_down) or t.w_three > 10 - int(sc.wk_down) or t.b_three >= int(sc.balls_left):
+				attain_math = false
+				adetail += " %s" % sc.id
+		elif mode == "defend":
+			if t.r_three > int(sc.target_runs) - 1:
+				attain_math = false
+				adetail += " %s" % sc.id
+	req("R-META-STAR-CRITERIA-TRUTH", "Challenge star criteria shown to the player equal the criteria that award stars, at every threshold (B s9, C s5)", truth, tdetail)
+	req("R-META-STARS-ATTAINABLE-MATH", "Three stars is arithmetically reachable from every scenario's starting position (the '/24 stars' total is honest)", attain_math, adetail)
+	var reach3 := 0
+	var reach2 := 0
+	var rdetail := ""
+	for sc in Content.SCENARIOS:
+		var best := 0
+		for k in 50:
+			G.start_scenario(sc)
+			var mm: CricketMatch = G.cm
+			var g2 := 0
+			while not mm.is_over() and g2 < 1500:
+				g2 += 1
+				if mm.s.phase == "break":
+					mm.continue_after_break()
+				else:
+					mm.step_quick()
+			best = maxi(best, G.scenario_stars(sc, mm))
+			if best >= 3:
+				break
+		if best >= 3:
+			reach3 += 1
+		if best >= 2:
+			reach2 += 1
+		rdetail += " %s=%d" % [sc.id, best]
+	req("R-META-STARS-ATTAINABLE-PLAY", "Simulated play reaches 3 stars in at least 6 of 8 scenarios and 2 stars in all 8 (%s )" % rdetail, reach3 >= 6 and reach2 == 8, rdetail)
 	req("R-AI-SUBSTITUTIONS-ZERO", "Across this whole run no AI action needed repairing (CricketMatch.ai_substitutions == 0)", CricketMatch.ai_substitutions == 0, str(CricketMatch.ai_substitutions))

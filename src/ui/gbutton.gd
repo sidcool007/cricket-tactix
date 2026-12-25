@@ -35,7 +35,7 @@ func _down() -> void:
 	create_tween().tween_property(self, "scale", Vector2(0.96, 0.96), 0.06)
 
 func _up() -> void:
-	create_tween().tween_property(self, "scale", Vector2.ONE, 0.10).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	create_tween().tween_property(self, "scale", Vector2.ONE, 0.10).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 func set_glyph(g: String) -> void:
 	glyph = g

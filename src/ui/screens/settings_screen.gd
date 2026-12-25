@@ -57,6 +57,10 @@ func setup(_a: Dictionary) -> void:
 	right.add_child(hb)
 	right.add_child(UI.label("Animations only show what the engine already decided. Skipping never changes a result.", 16, Tok.TEXT_2, "body"))
 	(right.get_child(right.get_child_count() - 1) as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var how := GButton.make("HOW TO PLAY", "secondary", 20)
+	how.custom_minimum_size = Vector2(0, UI.TOUCH)
+	how.pressed.connect(func(): HowTo.open(self))
+	right.add_child(how)
 	var cr := GButton.make("ABOUT, CREDITS AND PRIVACY", "secondary", 20)
 	cr.custom_minimum_size = Vector2(0, UI.TOUCH)
 	cr.pressed.connect(func(): Game.go("credits"))

@@ -8,7 +8,8 @@ static func run(host: Control, matches: int) -> void:
 	fv.size = Vector2(680, 680)
 	host.add_child(fv)
 	await host.get_tree().process_frame
-	var speeds := {"1x": 1.0, "2x": 2.4, "SKIP": 0.0}
+	var ms = load("res://src/ui/screens/match_screen.gd")
+	var speeds := {"1x": ms.SPEEDS[1], "2x": ms.SPEEDS[2], "SKIP": ms.SPEEDS[0]}
 	var sum := {"1x": 0.0, "2x": 0.0, "SKIP": 0.0}
 	var n := 0
 	var decisions := 0

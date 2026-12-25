@@ -105,9 +105,10 @@ func saved_match_summary() -> Dictionary:
 		return {}
 	var m := CricketMatch.from_save(d.m)
 	var inn: Dictionary = m.cur() if m.s.cur >= 0 else {}
+	var mode_name: String = {"quick": "Quick Match", "tournament": "Tactix Cup", "scenario": "Challenge"}.get(String(d.get("ctx", {}).get("mode", "quick")), "Match")
 	if inn.is_empty():
-		return {"teams": "%s v %s" % [m.s.teams[0].abbr, m.s.teams[1].abbr], "line": "Toss pending"}
-	return {"teams": "%s v %s" % [m.s.teams[0].abbr, m.s.teams[1].abbr], "line": "%s %d/%d (%s ov)" % [m.s.teams[inn.bat].abbr, inn.runs, inn.wkts, m.over_text(inn.balls)],
+		return {"teams": "%s v %s" % [m.s.teams[0].abbr, m.s.teams[1].abbr], "line": "Toss pending  ·  %s" % mode_name}
+	return {"teams": "%s v %s" % [m.s.teams[0].abbr, m.s.teams[1].abbr], "line": "%s %d/%d (%s ov)  ·  Innings %d  ·  %s" % [m.s.teams[inn.bat].abbr, inn.runs, inn.wkts, m.over_text(inn.balls), m.s.cur + 1, mode_name],
 		"innings": m.s.cur + 1}
 
 var _save_warned := false
@@ -279,18 +280,40 @@ func _score_text(m: CricketMatch, side: int) -> String:
 			parts.append("%d/%d" % [n.runs, n.wkts])
 	return " & ".join(parts)
 
+## Star thresholds, derived from each scenario's own starting position so that three stars is always reachable (the old fixed
+## numbers made "Last Over Thriller" and "Defend the Death" capped at two). Scoring and the on-screen criteria both read this.
+func star_thresholds(sc: Dictionary) -> Dictionary:
+	match String(sc.get("mode", "")):
+		"chase":
+			var w0: int = 10 - int(sc.get("wk_down", 0))
+			var l0: int = int(sc.get("balls_left", 6))
+			var two_w := maxi(1, ceili(w0 / 2.0))
+			return {"w_two": two_w, "w_three": maxi(two_w, ceili(w0 * 0.8)), "b_three": maxi(2, roundi(l0 * 0.2)), "r_two": 9999, "r_three": 9999}
+		"super":
+			return {"w_two": 2, "w_three": 9999, "b_three": 2, "r_two": 4, "r_three": 8}
+		_:
+			var t: int = int(sc.get("target_runs", 0))
+			var two := maxi(3, roundi(t * 0.08))
+			return {"w_two": 9999, "w_three": 9999, "b_three": 9999, "r_two": two, "r_three": maxi(two + 3, roundi(t * 0.2))}
+
+func star_criteria(sc: Dictionary) -> String:
+	var t := star_thresholds(sc)
+	if String(sc.get("mode", "")) == "chase":
+		return "1 star: win. 2 stars: win with %d+ wickets left. 3 stars: win with %d+ wickets left or %d+ balls to spare." % [t.w_two, t.w_three, t.b_three]
+	return "1 star: win. 2 stars: win by %d+ runs. 3 stars: win by %d+ runs." % [t.r_two, t.r_three]
+
 func scenario_stars(sc: Dictionary, m: CricketMatch) -> int:
 	var r: Dictionary = m.s.result
 	if r.get("winner", -1) != m.s.user:
 		return 0
-	var inn: Dictionary = m.s.inn[m.s.inn.size() - 1]
+	var t := star_thresholds(sc)
 	var stars := 1
 	if r.by == "wickets":
-		if r.margin >= 3: stars += 1
-		if r.balls_left >= 6 or r.margin >= 6: stars += 1
+		if r.margin >= t.w_two: stars += 1
+		if r.balls_left >= t.b_three or r.margin >= t.w_three: stars += 1
 	else:
-		if r.margin >= 8: stars += 1
-		if r.margin >= 20: stars += 1
+		if r.margin >= t.r_two: stars += 1
+		if r.margin >= t.r_three: stars += 1
 	return stars
 
 func award_stars(id: String, stars: int) -> void:
