@@ -1180,10 +1180,12 @@ func _open_card() -> void:
 	var holder := UI.vbox([], 0)
 	var sc := UI.scroll(holder)
 	sc.custom_minimum_size = Vector2(0, 760)
+	var st := {"i": 0, "comm": false}      # which innings, and scorecard vs ball-by-ball commentary
 	var show := func(i: int) -> void:
+		st.i = i
 		for c in holder.get_children():
 			c.queue_free()
-		holder.add_child(ScorecardView.build(m, i))
+		holder.add_child(CommentaryView.build(m, i) if st.comm else ScorecardView.build(m, i))
 	var btns: Array = []
 	for i in m.s.inn.size():
 		if m.s.inn[i].synthetic:
@@ -1197,6 +1199,13 @@ func _open_card() -> void:
 		tabs.add_child(b)
 		btns.append([i, b])
 	tabs.add_child(UI.spacer())
+	var mode := GButton.make("COMMENTARY", "secondary", 20)
+	mode.custom_minimum_size = Vector2(190, 46)
+	mode.pressed.connect(func():
+		st.comm = not st.comm
+		mode.text = "SCORECARD" if st.comm else "COMMENTARY"
+		show.call(st.i))
+	tabs.add_child(mode)
 	var close := GButton.make("CLOSE", "primary", 22)
 	close.custom_minimum_size = Vector2(130, 46)
 	close.pressed.connect(func(): _restore_phase_ui())

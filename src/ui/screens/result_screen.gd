@@ -232,10 +232,12 @@ func _tab_scorecard() -> Control:
 	var holder := UI.vbox([], 0)
 	var tabs := UI.hbox([], 8)
 	var btns: Array = []
+	var st := {"i": 0, "comm": false}
 	var show := func(i: int) -> void:
+		st.i = i
 		for c in holder.get_children():
 			c.queue_free()
-		holder.add_child(ScorecardView.build(m, i))
+		holder.add_child(CommentaryView.build(m, i) if st.comm else ScorecardView.build(m, i))
 	for i in m.s.inn.size():
 		if m.s.inn[i].synthetic:
 			continue
@@ -247,6 +249,14 @@ func _tab_scorecard() -> Control:
 			show.call(ii))
 		tabs.add_child(b)
 		btns.append([i, b])
+	var mode := GButton.make("COMMENTARY", "secondary", 19)
+	mode.custom_minimum_size = Vector2(190, UI.TOUCH)
+	mode.pressed.connect(func():
+		st.comm = not st.comm
+		mode.text = "SCORECARD" if st.comm else "COMMENTARY"
+		show.call(st.i))
+	tabs.add_child(UI.spacer())
+	tabs.add_child(mode)
 	right.add_child(tabs)
 	right.add_child(UI.panel(holder, Color(Tok.SURFACE, 0.94), 12))
 	if not btns.is_empty():

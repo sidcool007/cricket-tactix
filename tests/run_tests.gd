@@ -475,6 +475,15 @@ func test_analysis_consistency() -> void:
 			ok(runs == int(inn.runs), "analysis runs by phase add up to the innings total (%d vs %d)" % [runs, inn.runs])
 			ok(balls == int(inn.balls), "analysis legal balls add up to the innings balls (%d vs %d)" % [balls, inn.balls])
 			ok(wk == int(inn.wkts), "analysis wickets by phase add up to wickets lost (%d vs %d)" % [wk, inn.wkts])
+			var groups := CommentaryView.over_groups(inn)
+			var gr := 0
+			var gw := 0
+			var gb := 0
+			for g in groups:
+				gr += g.runs
+				gw += g.wkts
+				gb += g.balls.size()
+			ok(gr == int(inn.runs) and gw == int(inn.wkts) and gb == inn.log.size(), "commentary groups reconcile with the scorecard (runs %d/%d, wkts %d/%d, balls %d/%d)" % [gr, inn.runs, gw, inn.wkts, gb, inn.log.size()])
 			var mix := AnalysisView.bowling_mix(inn)
 			var mb := 0
 			var mr := 0

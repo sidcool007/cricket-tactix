@@ -89,6 +89,12 @@ static func after(kind: String, main: Node) -> void:
 			scr.over_title.text = "OVER 4  4/6"
 		"card":
 			scr._open_card()
+		"commentary":
+			scr._open_card()
+			for bb in _buttons(scr):
+				if bb.text == "COMMENTARY":
+					bb.pressed.emit()
+					break
 		"pause":
 			scr._open_pause()
 		"toss_call":
