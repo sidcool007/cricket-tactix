@@ -11,7 +11,7 @@ func _ready() -> void:
 	add_child(root)
 	# top: logo
 	var logo := SplashLogo.new()
-	logo.custom_minimum_size = Vector2(440, 150)
+	logo.custom_minimum_size = Vector2(440, 176)
 	col.add_child(logo)
 	col.add_child(_captain_card())
 	col.add_child(UI.spacer())

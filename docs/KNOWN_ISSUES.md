@@ -50,3 +50,8 @@ Working as modelled but wrong for players: intent 3 resolved to a single run alm
 ## Fixed in the v0.3 brief, phase 1 (2026-12-25)
 - **SIM OVER bypassed a decision.** At the end of its over the match screen picked the next over's bowler and field for the player before stopping. Fixed: SIM OVER logic now lives in `src/app/sim_over.gd`, hands control back before any next-over decision and cannot start before the bowler is chosen. Regression: `test_sim_over` (12 matches, every over, both sides).
 - **Bowler selection mutated the match before confirming.** The bowler overlay wrote to the engine on open (auto pre-selection) and on every tap. Fixed: the choice is local until START OVER, where the engine re-validates quota and last-over rules; a refusal keeps the overlay open with an explanation.
+
+## Reviewed in the v0.3 brief, left as is
+- A save that fails its checksum (and has no good `.tmp`/`.bak`) is treated as "no saved match": the resume card simply does not appear and no message explains why. Writes themselves are atomic and tested (flipped bits, truncation, short write), and a failed write warns once ("Could not save progress").
+- Setup is already the three-step MATCH / TEAMS / SQUAD flow, the Tactix Cup already offers PLAY MATCH and SIMULATE, and the help overlay is reachable from the menu "?"; the brief's redesign of these is not done beyond spacing fixes (menu logo no longer touches the captain card).
+- Not validated on a physical device (frame rate, haptics, audio balance).

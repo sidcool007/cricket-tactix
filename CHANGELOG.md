@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.3.0 (implementation brief)
+- Menu logo spacing fixed (it touched the captain card).
 - **Fix: SIM OVER decided for the player.** At the end of a SIM OVER the screen auto-picked the next over's bowler and field before stopping. Control now returns before any next-over decision (`src/app/sim_over.gd`, `test_sim_over`). SIM OVER explains itself when started ("auto-plays the rest of this over with a standard captain, tap STOP to take over") and shows STOP while running.
 - **Fix: bowler selection is transactional.** The overlay no longer writes to the match on open or on each tap; START OVER commits the bowler and field together and the engine re-validates quota and last-over rules.
 - **Match screen.** FIELD is hidden while batting (it was a dead-looking button); the utility row (PAUSE, CARD, SIM OVER, SKIP) is a quiet ghost style so the five intents and bowling controls are clearly the decisions; the coach is a single line instead of a card, giving the field more room. Disabled-option reasons now say why ("Quota complete (4 of 4 ov)", "Bouncer limit: 2 this over").
