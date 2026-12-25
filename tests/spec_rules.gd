@@ -29,6 +29,7 @@ func _stream_properties() -> void:
 	var v := {}   # violation counters by rule id
 	var seen := {"wide": 0, "noball": 0, "free_hit_balls": 0, "wickets": 0, "overs_done": 0, "innings": 0, "bye": 0, "legbye": 0}
 	var ai_refused := 0
+	var dot_texts := {}
 	var intent_outcomes := {1: {}, 2: {}, 3: {}, 4: {}, 6: {}}
 	for k in 24:
 		var overs: int = [20, 10, 5][k % 3]
@@ -61,6 +62,40 @@ func _stream_properties() -> void:
 				break
 			var inn2: Dictionary = m.s.inn[ev.inn]
 			var oi: int = int(ev.over)
+			# R-COMM-TRUTH: the sentence only claims what the engine resolved
+			var tx: String = String(ev.text)
+			var kind_ok := true
+			if not ev.wicket.is_empty():
+				var kw: String = {"bowled": "BOWLED!", "lbw": "LBW!", "caught_behind": "CAUGHT BEHIND!", "stumped": "STUMPED!", "hit_wicket": "HIT WICKET!", "run_out": "RUN OUT!"}.get(String(ev.wicket.kind), "")
+				if kw == "":
+					kind_ok = tx.find("OUT!") >= 0 or tx.find("CAUGHT AND BOWLED!") >= 0
+				else:
+					kind_ok = tx.find(kw) >= 0
+			else:
+				for bad in ["BOWLED!", "LBW!", "CAUGHT BEHIND!", "STUMPED!", "HIT WICKET!", "RUN OUT!", "OUT!", "CAUGHT AND BOWLED!"]:
+					if tx.find(bad) >= 0:
+						kind_ok = false
+			if ev.extra == "noball":
+				if ev.bat_runs > 0 and tx.find("%d off the bat" % int(ev.bat_runs)) < 0:       # a no-ball states the runs off the bat exactly
+					kind_ok = false
+			elif (ev.boundary == 4) != (tx.find("FOUR") >= 0) or (ev.boundary == 6) != (tx.find("SIX!") >= 0):
+				kind_ok = false
+			if (ev.extra == "wide") != (tx.find("Wide!") >= 0) or (ev.extra == "noball") != (tx.find("NO BALL") >= 0):
+				kind_ok = false
+			if ev.wicket.is_empty() and ev.boundary == 0 and ev.extra == "" and ev.legal and ev.bat_runs in [1, 2, 3] and ev.overthrow == 0:
+				var word: String = {1: "single", 2: "two", 3: "three"}[int(ev.bat_runs)]
+				if tx.find(word) < 0:
+					kind_ok = false
+			if ev.wicket.is_empty() or String(ev.wicket.kind) != "run_out":
+				if tx.find(Commentary.sur(String(ev.bowler))) < 0:
+					kind_ok = false
+			if not kind_ok:
+				v["R-COMM-TRUTH"] = int(v.get("R-COMM-TRUTH", 0)) + 1
+				if not v.has("R-COMM-TRUTH-EXAMPLE"):
+					v["R-COMM-TRUTH-EXAMPLE"] = "%s | boundary=%d extra=%s runs=%d wkt=%s" % [tx, int(ev.boundary), String(ev.extra), int(ev.bat_runs), String(ev.wicket.get("kind", "-"))]
+			if ev.wicket.is_empty() and ev.boundary == 0 and ev.extra == "" and ev.runs == 0 and ev.legal:
+				var norm := tx.replace(Commentary.sur(String(ev.bowler)), "B").replace(Commentary.sur(String(ev.batter)), "T")
+				dot_texts[norm] = true
 			# R-REP: the delivery is in the bowler's repertoire
 			var bp: Dictionary = m.s.teams[inn2.bowl].xi[ev.bowler_i]
 			if not Pl.repertoire(bp).has(String(ev.dtype)):
@@ -174,6 +209,8 @@ func _stream_properties() -> void:
 		"R-END-REASON-KNOWN": "Every finished innings has a recognised end reason (B s11)"}
 	for id in ids:
 		req(id, ids[id], int(v.get(id, 0)) == 0, "%d violations over %d innings" % [int(v.get(id, 0)), int(seen.innings)])
+	req("R-COMM-TRUTH", "Every ball's commentary matches the resolved event: fours, sixes, extras, each dismissal type, run counts, bowler named, and nothing claimed that did not happen (C s4.7)", int(v.get("R-COMM-TRUTH", 0)) == 0, "%d mismatches, e.g. %s" % [int(v.get("R-COMM-TRUTH", 0)), String(v.get("R-COMM-TRUTH-EXAMPLE", ""))])
+	req("R-COMM-VARIETY", "Commentary is varied: at least 10 different dot-ball sentences in the sample (C s4.7 'varied')", dot_texts.size() >= 10, "%d distinct" % dot_texts.size())
 	req("R-AI-LEGAL-ACTIONS", "The full AI never submits an action the engine refuses (C: AI fairness, B s11)", ai_refused == 0, "%d refusals" % ai_refused)
 	req("R-COVERAGE-EVENTS", "The sample exercised wides, no-balls, free hits, wickets, byes and leg-byes (so the checks above are not vacuous)",
 		seen.wide > 20 and seen.noball > 3 and seen.free_hit_balls > 3 and seen.wickets > 100 and seen.bye + seen.legbye > 5, str(seen))
@@ -476,6 +513,27 @@ func _static_rules() -> void:
 		if Difficulty.get_level(i).has("exec") and i < 4:
 			diffs.append(i)
 	req("R-DIFF-FOUR-LEVELS", "Four difficulty levels exist (Rookie, Pro, Veteran, Legend)", diffs.size() == 4)
+	var enum_leak: Array = []
+	for k in Pl.DELIVERY_LABEL:
+		var lab := String(Pl.DELIVERY_LABEL[k])
+		if lab.find("_") >= 0 or lab == String(k) or lab.to_lower() == String(k):
+			if lab.find("_") >= 0 or (String(k).find("_") >= 0 and lab == String(k)):
+				enum_leak.append(lab)
+		if not Pl.DELIVERY_TIP.has(k):
+			enum_leak.append("no tip for " + String(k))
+	for id in Field.IDS:
+		var fp: Dictionary = Field.PRESETS[id]
+		if String(fp.name).find("_") >= 0 or String(fp.desc).find("_") >= 0:
+			enum_leak.append(String(fp.name))
+	for k in Pl.KIND_LABEL:
+		if String(Pl.KIND_LABEL[k]).find("_") >= 0:
+			enum_leak.append(String(Pl.KIND_LABEL[k]))
+	req("R-UI-NO-ENUMS", "Player-facing delivery, preset and bowler-style labels never show internal names like arm_ball or topspinner, and every delivery has a tip (C s4.3)", enum_leak.is_empty(), str(enum_leak))
+	var ms = load("res://src/ui/screens/match_screen.gd")
+	var sp_ok: bool = ms.SPEEDS.size() == 3 and ms.SPEED_NAMES.size() == 3 and ms.SPEEDS[0] == 0.0 and ms.SPEED_NAMES[0] == "SKIP"
+	for i in [1, 2]:
+		sp_ok = sp_ok and ms.SPEED_NAMES[i] == "%dx" % int(ms.SPEEDS[i]) and ms.SPEEDS[i] == float(int(ms.SPEEDS[i]))
+	req("R-UI-SPEED-LABELS", "Animation speed labels equal the real speeds (1x is 1.0, 2x is 2.0) (C s4.5)", sp_ok, str(ms.SPEEDS) + str(ms.SPEED_NAMES))
 	var r20 := Rules.t20(20)
 	var r10 := Rules.t20(10)
 	var r5 := Rules.t20(5)

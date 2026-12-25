@@ -73,6 +73,7 @@ fi
 XD=$(mktemp -d)
 ui() { local n=$1; shift; XDG_DATA_HOME=$XD/$n timeout 400 xvfb-run -a -s "-screen 0 720x1280x24" godot --path . --rendering-driver opengl3 --resolution 720x1280 -- "$@" > "$R/logs/$n.log" 2>&1; }
 ui drive --drive=1 --matches=1 --scale=8;       verdict "UI bot: full match" "$R/logs/drive.log" "DRIVE OK" "SCRIPT ERROR|DRIVE FAIL|orphans=[1-9]"
+verdict "new player: taps to first decision (<= 14)" "$R/logs/drive.log" "DRIVE FIRST_DECISION taps=([1-9]|1[0-4]) " "DRIVE FIRST_DECISION taps=(1[5-9]|[2-9][0-9])"
 ui pacing --pacing=30;                          verdict "pacing (match duration at 1x/2x)" "$R/logs/pacing.log" "PACING OK" "PACING FAIL|SCRIPT ERROR"
 ui cup --drive=cup --scale=8;                   verdict "UI bot: Tactix Cup" "$R/logs/cup.log" "DRIVE OK" "SCRIPT ERROR|DRIVE FAIL"
 ui chaos --drive=chaos --scale=10;              verdict "UI chaos soak (3000 actions)" "$R/logs/chaos.log" "soft_locks=0 violations=0" "SCRIPT ERROR|soft_locks=[1-9]|violations=[1-9]"
@@ -86,6 +87,21 @@ for sz in $SIZES; do
   tests/shot.sh result "$R/shots/${sz}_result_analysis.png" $sz 1.0 '{}' result tab_analysis >> "$R/logs/shots.log" 2>&1
   tests/shotset.sh "$R/shots" $sz >> "$R/logs/shots.log" 2>&1
 done
+# more states for the audit: setup steps, toss, innings break, Cup in progress, career tabs, player card, many-extras over, first-run guide
+for sz in 540x960 720x1280; do
+  AUDIT="st_${sz}_setup2" tests/shot.sh setup "$R/shots/st_${sz}_setup2.png" $sz 1.2 '{"mode":"quick","step":1}' >> "$R/logs/shots.log" 2>&1
+  AUDIT="st_${sz}_setup3" tests/shot.sh setup "$R/shots/st_${sz}_setup3.png" $sz 1.2 '{"mode":"quick","step":2}' >> "$R/logs/shots.log" 2>&1
+  AUDIT="st_${sz}_toss" tests/shot.sh match "$R/shots/st_${sz}_toss.png" $sz 1.2 '{}' toss >> "$R/logs/shots.log" 2>&1
+  AUDIT="st_${sz}_break" tests/shot.sh match "$R/shots/st_${sz}_break.png" $sz 1.5 '{"role":"bat","balls":2}' match break >> "$R/logs/shots.log" 2>&1
+  AUDIT="st_${sz}_cup" tests/shot.sh tournament "$R/shots/st_${sz}_cup.png" $sz 1.2 '{}' cup >> "$R/logs/shots.log" 2>&1
+  AUDIT="st_${sz}_records" tests/shot.sh stats "$R/shots/st_${sz}_records.png" $sz 1.0 '{}' '' tab_records >> "$R/logs/shots.log" 2>&1
+  AUDIT="st_${sz}_achievements" tests/shot.sh stats "$R/shots/st_${sz}_achievements.png" $sz 1.0 '{}' '' tab_achievements >> "$R/logs/shots.log" 2>&1
+  AUDIT="st_${sz}_playercard" tests/shot.sh teams "$R/shots/st_${sz}_playercard.png" $sz 1.0 '{}' '' playercard >> "$R/logs/shots.log" 2>&1
+  AUDIT="st_${sz}_over14" tests/shot.sh match "$R/shots/st_${sz}_over14.png" $sz 1.5 '{"role":"bat","balls":7}' match overdemo14 >> "$R/logs/shots.log" 2>&1
+  AUDIT="st_${sz}_result_sc" tests/shot.sh result "$R/shots/st_${sz}_result_sc.png" $sz 1.0 '{}' result tab_scorecard >> "$R/logs/shots.log" 2>&1
+  AUDIT="st_${sz}_commentary" tests/shot.sh match "$R/shots/st_${sz}_commentary.png" $sz 1.5 '{"role":"bat","balls":40}' match commentary >> "$R/logs/shots.log" 2>&1
+done
+XDG_DATA_HOME=$(mktemp -d) AUDIT="st_fresh_menu_guide" tests/shot.sh menu "$R/shots/st_fresh_menu_guide.png" 720x1280 1.5 '{}' >> "$R/logs/shots.log" 2>&1
 for sz in 540x960 720x1280; do
   AUDIT="long_${sz}_bat" tests/shot.sh match "$R/shots/long_${sz}_bat.png" $sz 1.5 '{"role":"bat","balls":7,"long":true}' match >> "$R/logs/shots.log" 2>&1
   AUDIT="long_${sz}_overstart" tests/shot.sh match "$R/shots/long_${sz}_overstart.png" $sz 1.5 '{"role":"bowl","balls":0,"long":true}' match >> "$R/logs/shots.log" 2>&1
@@ -114,7 +130,7 @@ d=sys.argv[1]; bad=[]; files=sorted(glob.glob(d+"/*.png"))
 for f in files:
     im=Image.open(f).convert("RGB"); sd=sum(ImageStat.Stat(im).stddev)/3
     if sd<6: bad.append(os.path.basename(f)+" looks blank")
-exp=4*(7+2+5)+8
+exp=4*(7+2+5)+8+23
 if len(files)<exp: bad.append("only %d of %d screenshots produced"%(len(files),exp))
 # contact sheets per size for quick human review
 for sz in ["540x960","720x1280","720x1560","800x1066"]:

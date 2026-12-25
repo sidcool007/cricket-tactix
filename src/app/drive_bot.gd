@@ -35,9 +35,14 @@ func _label(b: Node) -> String:
 		return String(b.title)
 	return String(b.text)
 
+var first_decision_presses := -1
+
 func _press(b: BaseButton) -> void:
 	presses += 1
 	seen[_label(b)] = seen.get(_label(b), 0) + 1
+	if first_decision_presses < 0 and _label(b) in ["1", "2", "3", "4", "6", "BOWL"] and main.current_name == "match":
+		first_decision_presses = presses
+		print("DRIVE FIRST_DECISION taps=%d ms=%d" % [presses, Time.get_ticks_msec() - t0])
 	b.pressed.emit()
 
 func _process(_dt: float) -> void:

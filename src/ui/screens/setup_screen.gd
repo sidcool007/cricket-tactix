@@ -19,6 +19,7 @@ var venue_i := -1
 var chosen: Array = []
 var keeper_sq := -1
 var cap_pos := 0
+var body_root: Control
 var content: VBoxContainer
 var title_lbl: Label
 var step_btns: Array = []
@@ -48,6 +49,7 @@ func setup(a: Dictionary) -> void:
 		overs = 20
 		step = 2
 	var f2 := Frame.build(self, "Tactix Cup · Playing XI" if mode == "tournament" else "New Match", true, 4)
+	body_root = f2.body
 	content = f2.body
 	title_lbl = f2.title
 	if mode != "tournament":
@@ -128,8 +130,16 @@ func _reset_xi() -> void:
 var xi_for := -1
 
 func _render() -> void:
-	for c in content.get_children():
+	for c in body_root.get_children():
+		body_root.remove_child(c)       # leave the layout immediately; queue_free alone keeps the old step visible for a frame
 		c.queue_free()
+	if step == 2:
+		content = body_root                 # the squad step manages its own scrolling lists
+	else:
+		# MATCH and TEAMS can be taller than a phone: scroll them, and keep PREVIOUS/NEXT pinned below
+		var inner := UI.vbox([], 8)
+		body_root.add_child(UI.scroll(inner))
+		content = inner
 	for i in step_btns.size():
 		step_btns[i].selected = i == step
 	msg.text = ""
@@ -205,7 +215,7 @@ func _team_btn(i: int, selected: bool, cb: Callable, disabled: bool = false) -> 
 	b.add_theme_stylebox_override("pressed", s)
 	b.add_theme_stylebox_override("disabled", Tok.box(Tok.PANEL_DEEP, 10, Tok.PANEL_DEEP_EDGE, 1, 0, 6))
 	var tv := UI.vbox([_clip(UI.label(String(t.name).to_upper(), 20, Tok.TEXT if not disabled else Tok.TEXT_2, "display")),
-		_clip(UI.label("Rating %d  ·  %s" % [int(t.tier), t.bio.split(".")[0]], 13, Tok.TEXT_2, "body"))], -3)
+		_clip(UI.label("Rating %d" % int(t.tier), 20, Tok.GOLD_LIGHT if not disabled else Tok.TEXT_2, "bold"))], -3)
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var h := UI.hbox([Crest.make(t, 40), tv], 8)
 	h.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -253,6 +263,11 @@ func _step_teams() -> void:
 				_save_prefs()
 				_render(), dis))
 		v.add_child(grid)
+		# the concise profile of the selected team, in full (it used to be cut off inside each button)
+		var picked: Dictionary = Game.world[mine if side == 0 else opp]
+		var prof := UI.label("%s: %s" % [String(picked.name), String(picked.bio).split(".")[0]], 20, Tok.TEXT_2, "body")
+		prof.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(prof)
 		cols.add_child(v)
 	# venue
 	content.add_child(UI.label("VENUE & CONDITIONS", 16, Tok.GOLD, "bold"))

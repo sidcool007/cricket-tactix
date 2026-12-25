@@ -82,7 +82,7 @@ static func after(kind: String, main: Node) -> void:
 			scr.m.set_field(scr.m.cur().field)
 			scr._close_overlay()
 			scr._next()
-		"tab_scorecard", "tab_analysis":
+		"tab_scorecard", "tab_analysis", "tab_records", "tab_achievements", "tab_summary":
 			for bb in _buttons(scr):
 				if bb.text == kind.substr(4).to_upper():
 					bb.pressed.emit()
@@ -99,6 +99,21 @@ static func after(kind: String, main: Node) -> void:
 			scr._show_break()
 		"simover":
 			scr._toggle_auto()
+		"playercard":
+			for bb in _buttons(scr):
+				if bb.get_parent() != null and bb.get_parent().get_child_count() > 6 and bb.size.y > 70 and bb.size.x > 500:
+					bb.pressed.emit()
+					break
+		"overdemo14":
+			for c in scr.over_row.get_children():
+				c.queue_free()
+			var kinds := [["Wd", "wide"], ["1", "run"], ["Nb1", "noball"], ["4", "four"], ["Wd", "wide"], ["Wd", "wide"], ["0", "dot"], ["Nb", "noball"], ["6", "six"], ["W", "wicket"], ["Wd", "wide"], ["2", "run"], ["B", "bye"], ["0", "dot"]]
+			for d in kinds:
+				var bd = scr.BallDot.new()
+				bd.sym = d[0]
+				bd.kind = d[1]
+				scr.over_row.add_child(bd)
+			scr.over_title.text = "OVER 9  6/6"
 		"overdemo":
 			# every ball type in one strip: dot, run, four, six, wicket, wide, no-ball, bye, leg-bye
 			for c in scr.over_row.get_children():
