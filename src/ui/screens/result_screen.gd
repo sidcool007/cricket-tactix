@@ -316,4 +316,5 @@ func _tab_analysis() -> Control:
 		c2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		pair.add_child(c2)
 	out.add_child(pair)
+	out.add_child(AnalysisView.build(m, Callable(self, "_card")))
 	return out

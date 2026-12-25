@@ -23,6 +23,7 @@ func _init() -> void:
 	test_cosmetic_rewards()
 	test_xp_not_farmable()
 	test_sim_over()
+	test_analysis_consistency()
 	print("\n%d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -453,3 +454,34 @@ func test_sim_over() -> void:
 		ok(not m2.set_bowler(99), "engine refuses an out-of-range bowler index")
 		var first := AI.choose_bowler(m2)
 		ok(m2.set_bowler(first), "engine accepts a legal bowler")
+
+## The analysis tables must add up to the scorecard: it is derived from the same events, so any drift is a bug.
+func test_analysis_consistency() -> void:
+	for k in 6:
+		var m := SimLib.make_match(4100 + k, k % 8, (k + 3) % 8, 1, [5, 10, 20][k % 3])
+		SimLib.play_out(m, true)
+		for inn in m.s.inn:
+			if inn.synthetic or inn.log.is_empty():
+				continue
+			var rows := AnalysisView.phase_table(inn)
+			var runs := 0
+			var balls := 0
+			var wk := 0
+			for r in rows:
+				runs += r.runs
+				balls += r.balls
+				wk += r.wkts
+			ok(runs == int(inn.runs), "analysis runs by phase add up to the innings total (%d vs %d)" % [runs, inn.runs])
+			ok(balls == int(inn.balls), "analysis legal balls add up to the innings balls (%d vs %d)" % [balls, inn.balls])
+			ok(wk == int(inn.wkts), "analysis wickets by phase add up to wickets lost (%d vs %d)" % [wk, inn.wkts])
+			var mix := AnalysisView.bowling_mix(inn)
+			var mb := 0
+			var mr := 0
+			for d in mix:
+				mb += mix[d].balls
+			ok(mb == int(inn.balls), "bowling mix covers every legal ball (%d vs %d)" % [mb, inn.balls])
+			var kinds := AnalysisView.wicket_kinds(inn)
+			var kc := 0
+			for q in kinds:
+				kc += kinds[q]
+			ok(kc == int(inn.wkts), "dismissal kinds add up to wickets lost (%d vs %d)" % [kc, inn.wkts])

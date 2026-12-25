@@ -517,8 +517,10 @@ func _apply(r: Dictionary, c: Dictionary, intent: int, dv: Dictionary) -> Dictio
 		inn.field_stale = true
 		inn.overs.append([])
 	# log
+	# Compact per-ball record used by the post-match analysis (additive: logs from older saves simply lack these keys).
 	var entry := {"label": ev.label, "sym": ev.sym, "kind": ev.kind, "runs": ev.runs, "w": not ev.wicket.is_empty(), "bowler": ev.bowler,
-		"batter": ev.batter, "text": ""}
+		"batter": ev.batter, "text": "", "ov": over_idx, "dt": String(dv.type), "ln": String(dv.line), "tc": String(dv.tactic),
+		"it": intent, "wk": String(ev.wicket.get("kind", "")) if not ev.wicket.is_empty() else "", "lg": legal, "bt": ev.boundary}
 	if legal or r.extra != "":
 		var ol: Array = inn.overs[inn.overs.size() - (2 if ev.over_end else 1)]
 		ol.append({"sym": ev.sym, "kind": ev.kind, "runs": ev.runs, "legal": legal})
