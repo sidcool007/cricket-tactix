@@ -9,10 +9,13 @@ func _ready() -> void:
 	add_child(art)
 	var col := UI.vbox([], 4)
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	var logo := Logo.new()
-	logo.custom_minimum_size = Vector2(600, 210)
+	var logo := TextureRect.new()
+	logo.texture = load("res://assets/brand/logo.png")
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.custom_minimum_size = Vector2(600, 520)
 	col.add_child(logo)
-	col.add_child(UI.label("THE CRICKET STRATEGY SIMULATION", 22, Tok.GOLD_LIGHT, "bold", HORIZONTAL_ALIGNMENT_LEFT))
+	col.add_child(UI.label("THE CRICKET STRATEGY SIMULATION", 22, Tok.GOLD_LIGHT, "bold", HORIZONTAL_ALIGNMENT_CENTER))
 	var cc := CenterContainer.new()
 	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
 	cc.add_child(col)

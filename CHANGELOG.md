@@ -1,6 +1,10 @@
 # Changelog
 
+## 0.3.1
+- **Logo.** The owner-supplied shield logo is now the launcher icon (legacy, adaptive and themed monochrome built from it), the splash screen and the menu header (`tools/make_brand_from_logo.py`). Version 0.3.1, versionCode 5.
+
 ## 0.3.0 (implementation brief)
+- Test tooling: `tests/all.sh` (one-command suite) and `tests/mutation_check.sh` (deliberate bugs must be caught), both documented in `docs/TESTING.md`.
 - Menu logo spacing fixed (it touched the captain card).
 - **Fix: SIM OVER decided for the player.** At the end of a SIM OVER the screen auto-picked the next over's bowler and field before stopping. Control now returns before any next-over decision (`src/app/sim_over.gd`, `test_sim_over`). SIM OVER explains itself when started ("auto-plays the rest of this over with a standard captain, tap STOP to take over") and shows STOP while running.
 - **Fix: bowler selection is transactional.** The overlay no longer writes to the match on open or on each tap; START OVER commits the bowler and field together and the engine re-validates quota and last-over rules.
