@@ -507,7 +507,7 @@ func _hud() -> void:
 		bowl_sub.text = "%s · %d of %d ov" % [String(Pl.KIND_LABEL.get(String(bp.kind), "")), (wc.balls + 5) / 6, quota]
 	else:
 		bowl_lbl.text = "Next over…"
-		bowl_sub.text = "Bowler to be chosen"
+		bowl_sub.text = "You choose the bowler" if m.user_is_bowling() else "Opposition captain choosing"
 	_hud_over()
 	_update_last()
 	var can_field: bool = m.user_is_bowling() and m.s.phase == "play"
