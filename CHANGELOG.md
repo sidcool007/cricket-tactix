@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.2 (also contains 0.3.1)
+## 0.3.3 (also contains 0.3.2 and 0.3.1)
 - **Commentary.** Ball-by-ball commentary (newest first, grouped by over) in the in-match scorecard overlay and the result scorecard tab, built from the stored log and reconciled with the scorecard by test.
 - **Design system.** UI chrome colours moved into `Tok`; `test_ui_token_lint` fails on raw colour literals outside illustration files.
 - `docs/DESIGN_TRACEABILITY.md`: status of every ChatGPT design requirement.
