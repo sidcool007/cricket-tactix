@@ -134,7 +134,24 @@ func load_match() -> bool:
 func clear_match() -> void:
 	SaveStore.remove("match")
 
+func settle_unfinished_cup_match() -> bool:
+	## A Tactix Cup match that was started and never finished (left, or replaced by another match) counts as a forfeit.
+	## Without this, starting any other match overwrote the save and the fixture stayed pending: a free retry of a losing game.
+	var d := SaveStore.read("match")
+	if d.is_empty() or not d.has("m") or profile.tournament.is_empty():
+		return false
+	var ctx: Dictionary = d.get("ctx", {})
+	if ctx.get("mode", "") != "tournament" or d.m.get("phase", "") == "done":
+		return false
+	var old := CricketMatch.from_save(d.m)
+	if _already_recorded(old):
+		return false
+	_mark_recorded(old)
+	_record_tournament(old, ctx, true)
+	return true
+
 func start_match(m: CricketMatch, ctx: Dictionary) -> void:
+	settle_unfinished_cup_match()
 	cm = m
 	cm_ctx = ctx
 	save_match()
@@ -339,6 +356,8 @@ func tournament() -> Dictionary:
 
 func start_tournament_match(opts: Dictionary) -> void:
 	## opts carries the user's XI choices from the setup screen.
+	if settle_unfinished_cup_match():
+		notify("Your unfinished Cup match was counted as a forfeit.", "error")
 	var t: Dictionary = profile.tournament
 	var f := Tournament.user_fixture(t)
 	if f.is_empty():

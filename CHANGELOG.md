@@ -1,6 +1,8 @@
 # Changelog
 
 ## 0.3.1
+- **Fix: free retry in the Tactix Cup.** Starting any other match (or PLAY MATCH again) overwrote an unfinished Cup match's save while the fixture stayed pending, so a losing Cup game could be escaped and replayed. An unfinished Cup match is now settled as a forfeit (a loss) first, and the player is told. `tests/cup_integrity.gd` guards it.
+- **Match strip.** Wides and no-balls are diamonds (shape, not just tint), the strip shows legal balls bowled (4/6), old chips leave the layout immediately; toasts wrap and sit below the scoreboard; the SIM OVER notice says it stops at the over's end or a wicket.
 - **Logo.** The owner-supplied shield logo is now the launcher icon (legacy, adaptive and themed monochrome built from it), the splash screen and the menu header (`tools/make_brand_from_logo.py`). Version 0.3.1, versionCode 5.
 
 ## 0.3.0 (implementation brief)

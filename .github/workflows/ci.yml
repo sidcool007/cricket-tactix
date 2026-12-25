@@ -30,6 +30,11 @@ jobs:
         run: godot --headless --path . --script res://tests/fuzz_engine.gd
       - name: Calibration sanity (rates must stay inside the documented bands)
         run: godot --headless --path . --script res://tests/calibrate.gd -- 200 quick
+      - name: Cup integrity (an unfinished Cup match cannot be escaped for a free retry)
+        run: |
+          export XDG_DATA_HOME=$(mktemp -d)
+          godot --headless --path . --script res://tests/cup_integrity.gd | tee cup.log
+          grep -q 'CUP INTEGRITY OK' cup.log
       - name: Mutation check (deliberate bugs must be caught by the suite)
         run: tests/mutation_check.sh
 

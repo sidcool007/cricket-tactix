@@ -15,13 +15,14 @@ verdict() {
   else row "$name" FAIL "expected output not found (timeout or crash), see $log"; fi
 }
 BAD='SCRIPT ERROR|Parse Error|FAIL|violation: [^0]|Segmentation|crash'
-gd() { local n=$1; shift; timeout "${T:-900}" godot --headless --script "$@" > "$R/logs/$n.log" 2>&1; }
+gd() { local n=$1; shift; [ "$n" = cup ] && n=cup_integrity; timeout "${T:-900}" godot --headless --script "$@" > "$R/logs/$n.log" 2>&1; }
 
 godot --headless --import > "$R/logs/import.log" 2>&1
 verdict "import / compile" "$R/logs/import.log" "." "SCRIPT ERROR|Parse Error"
 
 gd unit tests/run_tests.gd;                     verdict "engine unit tests" "$R/logs/unit.log" "checks, 0 failures" "[1-9][0-9]* failures|SCRIPT ERROR"
 gd fuzz tests/fuzz_engine.gd -- 100;            verdict "engine fuzzer (100 matches)" "$R/logs/fuzz.log" "no violations" "FUZZ RESULT: [^n]|SCRIPT ERROR"
+XDG_DATA_HOME=$(mktemp -d) T=120 gd cup tests/cup_integrity.gd; verdict "Cup integrity (no free retries)" "$R/logs/cup_integrity.log" "CUP INTEGRITY OK" "CUP INTEGRITY FAIL|CUP FAIL|SCRIPT ERROR"
 gd smoke tests/smoke.gd;                        verdict "smoke (one full simulated match)" "$R/logs/smoke.log" "done in" "SCRIPT ERROR|FAIL"
 gd calib tests/calibrate.gd -- 150 quick
 # calibration bands: realistic T20 ranges, wide enough for N=150 noise
