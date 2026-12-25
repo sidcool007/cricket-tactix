@@ -23,8 +23,10 @@ func _ready() -> void:
 	holder.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(holder)
 	_toast_box = VBoxContainer.new()
-	_toast_box.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_toast_box.position.y = 14
+	_toast_box.set_anchors_preset(Control.PRESET_TOP_WIDE)   # full width, so long messages wrap instead of running off the screen
+	_toast_box.offset_left = 36
+	_toast_box.offset_right = -36
+	_toast_box.offset_top = 196                              # below the scoreboard, over the field
 	_toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_toast_box.z_index = 100
 	add_child(_toast_box)
@@ -138,8 +140,11 @@ func _toast(text: String, kind: String) -> void:
 	var p := PanelContainer.new()
 	var col := Tok.GOLD if kind == "gold" else (Tok.DANGER if kind == "error" else (Tok.SUCCESS if kind == "good" else Tok.TEXT_2))
 	p.add_theme_stylebox_override("panel", Tok.box(Tok.ELEVATED, 10, col, 2, 8, 12))
-	var l := UI.label(text, 22, Tok.TEXT, "bold")
+	var l := UI.label(text, 22, Tok.TEXT, "bold", HORIZONTAL_ALIGNMENT_CENTER)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = Vector2(480, 0)
 	p.add_child(l)
+	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_toast_box.add_child(p)
 	p.modulate.a = 0.0

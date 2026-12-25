@@ -75,6 +75,18 @@ static func after(kind: String, main: Node) -> void:
 				if bb.text == kind.substr(4).to_upper():
 					bb.pressed.emit()
 					break
+		"simover":
+			scr._toggle_auto()
+		"overdemo":
+			# every ball type in one strip: dot, run, four, six, wicket, wide, no-ball, bye, leg-bye
+			for c in scr.over_row.get_children():
+				c.queue_free()
+			for d in [["0", "dot"], ["2", "run"], ["4", "four"], ["6", "six"], ["W", "wicket"], ["Wd", "wide"], ["Nb1", "noball"], ["B", "bye"]]:
+				var bd = scr.BallDot.new()
+				bd.sym = d[0]
+				bd.kind = d[1]
+				scr.over_row.add_child(bd)
+			scr.over_title.text = "OVER 4  4/6"
 		"card":
 			scr._open_card()
 		"pause":

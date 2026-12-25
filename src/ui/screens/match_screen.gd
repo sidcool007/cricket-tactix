@@ -191,7 +191,7 @@ func _build_info() -> Control:
 	c3.add_child(cv)
 	var top := UI.hbox([], 8)
 	over_title = UI.label("OVER 1", 16, Tok.GOLD, "bold")
-	over_title.custom_minimum_size = Vector2(110, 0)
+	over_title.custom_minimum_size = Vector2(150, 0)
 	over_row = UI.hbox([], 4)
 	over_row.custom_minimum_size = Vector2(0, 44)
 	over_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -311,7 +311,7 @@ func _toggle_auto() -> void:
 	if busy or not SimOver.can_start(m):
 		return
 	auto_until = SimOver.target_over(m)
-	Game.notify("Auto-plays the rest of this over with a standard captain. Tap STOP to take over.")
+	Game.notify("SIM OVER plays the rest of this over with a standard captain and stops at the over's end or a wicket. Tap STOP to take over.")
 	btn_auto.text = "STOP"
 	btn_auto.selected = true
 	if not busy:
@@ -556,13 +556,18 @@ func _update_last() -> void:
 func _hud_over() -> void:
 	var inn := m.cur()
 	for c in over_row.get_children():
+		over_row.remove_child(c)    # out of the layout immediately: queue_free alone leaves the old chips visible until the frame ends
 		c.queue_free()
 	var ov: Array = inn.overs.back()
 	var title := "OVER %d" % (inn.overs.size())
 	if ov.is_empty() and inn.overs.size() >= 2:
 		ov = inn.overs[inn.overs.size() - 2]
 		title = "OVER %d (DONE)" % (inn.overs.size() - 1)
-	over_title.text = title
+	var legal_n := 0
+	for b in ov:
+		if bool(b.get("legal", true)):
+			legal_n += 1
+	over_title.text = "%s  %d/6" % [title, legal_n] if not title.ends_with("(DONE)") else title
 	for b in ov:
 		var d := BallDot.new()
 		d.sym = b.sym
@@ -621,8 +626,14 @@ class BallDot extends Control:
 				tc = Tok.TEXT_2
 			"run":
 				fill = Color("2A4B6B"); ring = Tok.BLUE
-		draw_circle(c, 21.0, ring)
-		draw_circle(c, 19.0, fill)
+		if kind == "wide" or kind == "noball":
+			# extras are diamonds: the shape (not just the amber tint) says "this ball does not count towards the six"
+			var outer := PackedVector2Array([c + Vector2(0, -22), c + Vector2(22, 0), c + Vector2(0, 22), c + Vector2(-22, 0)])
+			draw_colored_polygon(outer, Color("3A3118"))
+			draw_polyline(PackedVector2Array([outer[0], outer[1], outer[2], outer[3], outer[0]]), ring, 3.0, true)
+		else:
+			draw_circle(c, 21.0, ring)
+			draw_circle(c, 19.0, fill)
 		var s := "•" if sym == "0" else sym
 		var f := Tok.font("display")
 		var fs := 26 if s.length() <= 1 else (20 if s.length() == 2 else 16)
