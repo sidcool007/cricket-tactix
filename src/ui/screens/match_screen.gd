@@ -237,6 +237,7 @@ func _build_bottom() -> Control:
 		return b
 	mk.call("PAUSE", _open_pause).glyph = "pause"
 	btn_tactics = mk.call("FIELD", func(): _open_plan(false))
+	btn_tactics.visible = false          # shown only while the player is bowling in a live match (see _hud)
 	btn_tactics.glyph = "field"
 	mk.call("CARD", _open_card).glyph = "card"
 	h.add_child(UI.spacer(false, 10))        # utilities left, auto-play and speed right: SIM OVER is never beside the decision
@@ -507,7 +508,7 @@ func _hud() -> void:
 	_hud_over()
 	_update_last()
 	var can_field: bool = m.user_is_bowling() and m.s.phase == "play"
-	btn_tactics.visible = m.user_is_bowling()          # no dead-looking control while batting: the AI sets the field then
+	btn_tactics.visible = m.s.phase == "play" and m.user_is_bowling()          # no dead-looking control while batting: the AI sets the field then
 	btn_tactics.disabled = not can_field
 	btn_tactics.text = "FIELD"
 	coach_panel.visible = coach_panel.visible and m.user_is_batting()
@@ -895,6 +896,9 @@ func _show_toss() -> void:
 	var head := UI.hbox([UI.spacer(), Crest.make(t0, 70), UI.label("VS", 34, Tok.GOLD, "display"), Crest.make(t1, 70), UI.spacer()], 18)
 	v.add_child(head)
 	v.add_child(UI.label("%s  v  %s" % [t0.name, t1.name], 28, Tok.TEXT, "display", HORIZONTAL_ALIGNMENT_CENTER))
+	var cap0: Dictionary = t0.xi[int(t0.captain)]
+	var cap1: Dictionary = t1.xi[int(t1.captain)]
+	v.add_child(UI.label("Captains: %s  ·  %s" % [Pl.short_name(cap0), Pl.short_name(cap1)], 20, Tok.GOLD_LIGHT, "bold", HORIZONTAL_ALIGNMENT_CENTER))
 	var ven: Dictionary = m.s.venue
 	v.add_child(UI.label("%s, %s  ·  %s  ·  %s %d°C" % [ven.name, ven.city, ven.pitch_name, ven.weather, ven.temp], 19, Tok.TEXT_2, "bold", HORIZONTAL_ALIGNMENT_CENTER))
 	v.add_child(UI.divider())
@@ -1172,6 +1176,9 @@ func _open_plan(new_over: bool) -> void:
 	_modal(v, 696, 0.5, true)
 
 # ---- scorecard
+func _stat_card(child: Control, border: Color = Tok.DIVIDER) -> Control:
+	return UI.panel(child, Color(Tok.SURFACE, 0.94), 14, 10, border)
+
 func _open_card() -> void:
 	if m.s.cur < 0 or m.s.inn.is_empty():
 		return   # no innings yet (toss pending)
@@ -1181,12 +1188,15 @@ func _open_card() -> void:
 	var holder := UI.vbox([], 0)
 	var sc := UI.scroll(holder)
 	sc.custom_minimum_size = Vector2(0, 760)
-	var st := {"i": 0, "comm": false}      # which innings, and scorecard vs ball-by-ball commentary
+	var st := {"i": 0, "view": 0}      # which innings; view 0 scorecard, 1 ball-by-ball commentary, 2 match stats
 	var show := func(i: int) -> void:
 		st.i = i
 		for c in holder.get_children():
 			c.queue_free()
-		holder.add_child(CommentaryView.build(m, i) if st.comm else ScorecardView.build(m, i))
+		match int(st.view):
+			1: holder.add_child(CommentaryView.build(m, i))
+			2: holder.add_child(AnalysisView.build(m, Callable(self, "_stat_card"), i))
+			_: holder.add_child(ScorecardView.build(m, i))
 	var btns: Array = []
 	for i in m.s.inn.size():
 		if m.s.inn[i].synthetic:
@@ -1203,8 +1213,8 @@ func _open_card() -> void:
 	var mode := GButton.make("COMMENTARY", "secondary", 20)
 	mode.custom_minimum_size = Vector2(190, 46)
 	mode.pressed.connect(func():
-		st.comm = not st.comm
-		mode.text = "SCORECARD" if st.comm else "COMMENTARY"
+		st.view = (int(st.view) + 1) % 3
+		mode.text = ["COMMENTARY", "STATS", "SCORECARD"][int(st.view)]      # the label names what a tap shows next
 		show.call(st.i))
 	tabs.add_child(mode)
 	var close := GButton.make("CLOSE", "primary", 22)
@@ -1252,7 +1262,7 @@ func _open_pause() -> void:
 	res.custom_minimum_size = Vector2(0, 68)
 	res.pressed.connect(func(): _restore_phase_ui())
 	v.add_child(res)
-	var card := GButton.make("SCORECARD", "secondary", 24)
+	var card := GButton.make("SCORECARD AND STATS", "secondary", 24)
 	card.pressed.connect(_open_card)
 	v.add_child(card)
 	var opts := UI.hbox([], 10)

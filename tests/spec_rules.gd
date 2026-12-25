@@ -534,6 +534,9 @@ func _static_rules() -> void:
 	for i in [1, 2]:
 		sp_ok = sp_ok and ms.SPEED_NAMES[i] == "%dx" % int(ms.SPEEDS[i]) and ms.SPEEDS[i] == float(int(ms.SPEEDS[i]))
 	req("R-UI-SPEED-LABELS", "Animation speed labels equal the real speeds (1x is 1.0, 2x is 2.0) (C s4.5)", sp_ok, str(ms.SPEEDS) + str(ms.SPEED_NAMES))
+	req("R-UI-SQUAD-CONDITION", "Player condition is shown as qualitative form and fatigue labels with sensible thresholds (C s5 Teams: form and fatigue, stable vs temporary)",
+		SquadStateView.form_label(4.0) == "In form" and SquadStateView.form_label(-4.0) == "Out of form" and SquadStateView.form_label(0.0) == "Steady"
+		and SquadStateView.fatigue_label(6, 40.0) == "Fresh" and SquadStateView.fatigue_label(24, 40.0) == "Tired" and SquadStateView.fatigue_label(24, 95.0) == "Fresh")
 	var r20 := Rules.t20(20)
 	var r10 := Rules.t20(10)
 	var r5 := Rules.t20(5)
@@ -603,6 +606,15 @@ func _game_level() -> void:
 		int(G.profile.stats.get("matches", 0)) == played1 and int(G.profile.get("xp", 0)) == xp1 and played1 == 1, "matches=%d" % int(G.profile.stats.get("matches", 0)))
 	req("R-META-MODES", "Quick Match, Tactix Cup, 8 Challenges, Daily Challenge, career stats, achievements, history and resume all exist as engine/Game features (B s2)",
 		G.has_method("start_scenario") and G.has_method("start_tournament_match") and G.has_method("daily_scenario") and G.has_method("has_saved_match") and G.profile.has("stats") and G.profile.has("ach") and G.profile.has("recorded"))
+	# ---- a damaged save is reported and set aside, never silently dropped or half-loaded
+	G.discard_match()
+	var f := FileAccess.open("user://match.sav", FileAccess.WRITE)
+	f.store_string("this is not a save file")
+	f.close()
+	var had_resume: bool = G.has_saved_match()
+	var healed: bool = G.check_save_health()
+	req("R-PERSIST-CORRUPT-REPORTED", "A damaged save is reported to the player and set aside as .corrupt, not silently dropped (A s16 'save or restore failure', C s8)",
+		not had_resume and healed and not G.has_saved_match() and FileAccess.file_exists("user://match.sav.corrupt") and not G.check_save_health())
 	# ---- challenge stars: the criteria shown to the player are the criteria used, and every star is reachable
 	var truth := true
 	var tdetail := ""

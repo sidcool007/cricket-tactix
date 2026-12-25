@@ -65,3 +65,17 @@ Three documents were supplied: **(A)** `CRICKET_TACTIX_UI_UX_FINAL_SPEC.md` (vis
 2. Release keystore, privacy-policy contact address, store assets, and a licence check on the AI-generated logo.
 3. Animation, haptic and audio tuning from real play.
 4. Player-profile depth in Teams, and a corrupt-save message.
+
+
+## Update v0.3.4: executable verification (no phone needed)
+The tables above were my assessment. Since then the claims have been turned into tests that run with `tests/all.sh`:
+
+* **`tests/spec_rules.gd` (64 requirements, each with an ID).** Rules and gameplay: wides and no-balls, legal-ball counts, strike rotation, free hit (set, only run-out, carried over a wide, clears), bowler quota, no consecutive overs, bouncer limit (and its enforcement), repertoire, refused illegal actions, powerplay and open field limits, preview equals engine field, chase ends immediately, all-out, super over, result margins, save and restore after every ball, corrupt save reported, record once, five intents only and each can end as a dot or a wicket, difficulty cannot rig the resolver, AI receives no pending human choice, commentary tells the truth (fours, sixes, extras, each dismissal, run counts), commentary variety, no internal enum names shown, speed labels equal real speeds, text contrast, challenge star criteria equal the scoring and every scenario can reach 3 stars.
+* **Layout audit** on 87 screenshots (every screen at four sizes plus setup steps, toss, break, cup, career tabs, many-extras over, first-run guide, and a long-name stress).
+* **Experience and pacing guardrails**, **first decision in 7 taps**, **mutation check**, **fuzzer**, **chaos soak**.
+
+Defects these checks found and fixed in this round (none would have been found by the earlier bots, which pressed buttons directly): setup TEAMS step overflowed the screen and hid PREVIOUS/NEXT; team profile text cut off; Teams style line clipped; in-match scorecard stretched wider than the screen with long names (CLOSE off-screen); bowler picker clipped long names; first-run SKIP button too small; the engine silently repaired illegal deliveries instead of refusing them; challenge star rules made 3 stars impossible in two scenarios; animation speed "2x" really ran at 2.4x; red text contrast below 4.5:1; FIELD shown during the toss; corrupt saves silently disappeared.
+
+Features added to close gaps in the documents: ball-by-ball commentary view, match stats from the in-match card, "your squad today" form and fatigue, star criteria shown before a challenge, captains on the toss panel, mode and innings on the resume card, "START CHASE", How To Play in Settings, wrapping over strip, no overshoot animation.
+
+Still not verifiable without people or a device: whether it is fun, how the animation timing and haptics feel, real frame rate, one-handed reach.

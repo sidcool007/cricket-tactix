@@ -94,6 +94,23 @@ static func read(slot: String) -> Dictionary:
 static func exists(slot: String) -> bool:
 	return not read(slot).is_empty()
 
+static func has_files(slot: String) -> bool:
+	## True if any save file for the slot is on disk, readable or not. exists() answers "is there a usable save".
+	for suffix in ["", ".tmp", ".bak"]:
+		if FileAccess.file_exists(_path(slot) + suffix):
+			return true
+	return false
+
+static func quarantine(slot: String) -> void:
+	## Sets damaged save files aside as <slot>.sav.corrupt (kept for support; never silently deleted) and clears the live slot.
+	var main := _path(slot)
+	var dir := DirAccess.open("user://")
+	if dir == null:
+		return
+	if FileAccess.file_exists(main):
+		dir.copy(main, main + ".corrupt")
+	remove(slot)
+
 static func remove(slot: String) -> void:
 	for suffix in ["", ".tmp", ".bak"]:
 		if FileAccess.file_exists(_path(slot) + suffix):

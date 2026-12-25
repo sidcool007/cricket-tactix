@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.4
+- **Testing without a phone.** `tests/spec_rules.gd` (64 requirements with IDs), live-scene layout audit (clipping, covered or overlapping or undersized or off-screen controls, emulated touch routing) on 87 screenshots incl. long-name stress, pacing probe, experience guardrails, first-decision tap count. `docs/TESTING.md`, `docs/DESIGN_TRACEABILITY.md`.
+- **Fixes found by those checks:** setup TEAMS step overflow (PREVIOUS/NEXT unreachable); team profile cut off; long names widening the in-match scorecard (CLOSE off-screen), clipping the bowler picker and the Teams list; first-run SKIP too small; challenge stars made 3 stars unreachable in two scenarios (thresholds now scale to each scenario and are shown before play); speed "2x" was 2.4x; red text contrast; FIELD shown during the toss.
+- **Engine:** illegal deliveries, lines and plans are refused instead of silently repaired (AI helper paths are counted and must be zero).
+- **Features:** ball-by-ball commentary, match stats and "your squad today" (form, fatigue) in the in-match card, captains on the toss, mode and innings on the resume card, START CHASE, How To Play in Settings, wrapping over strip, damaged-save notice (file kept as .corrupt), no overshoot easing.
+
 ## 0.3.3 (also contains 0.3.2 and 0.3.1)
 - **Commentary.** Ball-by-ball commentary (newest first, grouped by over) in the in-match scorecard overlay and the result scorecard tab, built from the stored log and reconciled with the scorecard by test.
 - **Design system.** UI chrome colours moved into `Tok`; `test_ui_token_lint` fails on raw colour literals outside illustration files.

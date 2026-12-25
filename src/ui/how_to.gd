@@ -32,9 +32,10 @@ func _ready() -> void:
 	dots = UI.hbox([], 10)
 	dots.alignment = BoxContainer.ALIGNMENT_CENTER
 	var skip := GButton.make("SKIP", "ghost", 20)
+	skip.custom_minimum_size = Vector2(130, UI.TOUCH)
 	skip.pressed.connect(queue_free)
 	next_btn = GButton.make("NEXT", "primary", 26)
-	next_btn.custom_minimum_size = Vector2(200, 64)
+	next_btn.custom_minimum_size = Vector2(200, UI.TOUCH)
 	next_btn.pressed.connect(_next)
 	var v := UI.vbox([title, body, dots, UI.hbox([skip, UI.spacer(), next_btn], 10)], 22)
 	var card := UI.panel(v, Tok.SURFACE, 30, 18, Tok.GOLD_DARK)

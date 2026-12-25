@@ -76,7 +76,7 @@ static func _kind_label(k: String) -> String:
 	return k.replace("_", " ").capitalize()
 
 ## The full tab. `card_fn` wraps content in the result screen's card style.
-static func build(m: CricketMatch, card_fn: Callable) -> Control:
+static func build(m: CricketMatch, card_fn: Callable, only_inn: int = -1) -> Control:
 	var out := UI.vbox([], 10)
 	var user: int = m.s.user
 	var any_log := false
@@ -86,11 +86,12 @@ static func build(m: CricketMatch, card_fn: Callable) -> Control:
 	var note := UI.label("Worked out from this match's ball-by-ball record only. One match is a small sample: read it as a description, not a verdict.", 18, Tok.TEXT_2, "body")
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	out.add_child(note)
+	out.add_child(SquadStateView.build(m, card_fn))
 	if not any_log:
 		out.add_child(card_fn.call(UI.label("This match was saved before ball-level analysis existed, so no phase or delivery breakdown is available.", 20, Tok.TEXT, "body")))
 		return out
 	for n in m.s.inn:
-		if n.synthetic or n.log.is_empty():
+		if n.synthetic or n.log.is_empty() or (only_inn >= 0 and int(n.idx) != only_inn):
 			continue
 		var v := UI.vbox([], 4)
 		var team: String = String(m.team(n.bat).abbr)
@@ -123,7 +124,7 @@ static func build(m: CricketMatch, card_fn: Callable) -> Control:
 		out.add_child(card_fn.call(v))
 	# the user's own bowling mix, per innings they bowled
 	for n in m.s.inn:
-		if n.synthetic or n.bowl != user or n.log.is_empty():
+		if n.synthetic or n.bowl != user or n.log.is_empty() or (only_inn >= 0 and int(n.idx) != only_inn):
 			continue
 		var mix := bowling_mix(n)
 		if mix.is_empty():

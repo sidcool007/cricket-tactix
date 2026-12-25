@@ -18,6 +18,7 @@ func _ready() -> void:
 	col.add_child(logo)
 	col.add_child(_captain_card())
 	col.add_child(UI.spacer())
+	Game.check_save_health()
 	# hero action: continue a saved match, otherwise start one
 	if Game.has_saved_match():
 		var sm := Game.saved_match_summary()
