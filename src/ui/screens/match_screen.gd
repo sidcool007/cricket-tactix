@@ -213,15 +213,14 @@ func _build_info() -> Control:
 	bot.add_child(last_text)
 	cv.add_child(bot)
 	col.add_child(c3)
-	var c4 := _card("COACH")
-	coach_lbl = UI.label("", 17, Tok.TEXT, "body")
+	# Coach: a single quiet line (no card, no title) so the field keeps the room.
+	coach_lbl = UI.label("", 20, Tok.GOLD_LIGHT, "bold")
 	coach_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	coach_lbl.custom_minimum_size = Vector2(300, 0)
 	coach_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	coach_lbl.max_lines_visible = 2
-	c4[1].add_child(coach_lbl)
-	coach_panel = c4[0]
-	col.add_child(c4[0])
+	coach_panel = UI.margin(coach_lbl, 10, 2, 10, 2)
+	col.add_child(coach_panel)
 	return col
 
 func _build_bottom() -> Control:

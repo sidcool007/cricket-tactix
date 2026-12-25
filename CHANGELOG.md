@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 (implementation brief)
+- **Fix: SIM OVER decided for the player.** At the end of a SIM OVER the screen auto-picked the next over's bowler and field before stopping. Control now returns before any next-over decision (`src/app/sim_over.gd`, `test_sim_over`). SIM OVER explains itself when started ("auto-plays the rest of this over with a standard captain, tap STOP to take over") and shows STOP while running.
+- **Fix: bowler selection is transactional.** The overlay no longer writes to the match on open or on each tap; START OVER commits the bowler and field together and the engine re-validates quota and last-over rules.
+- **Match screen.** FIELD is hidden while batting (it was a dead-looking button); the utility row (PAUSE, CARD, SIM OVER, SKIP) is a quiet ghost style so the five intents and bowling controls are clearly the decisions; the coach is a single line instead of a card, giving the field more room. Disabled-option reasons now say why ("Quota complete (4 of 4 ov)", "Bouncer limit: 2 this over").
+- **Result analysis.** New phase table per innings (powerplay, middle, death: runs, balls, run rate, dot %, wickets), boundary share, dismissal kinds and, for your bowling, a delivery-mix table. Built only from the stored ball log (new compact keys on each log entry; older saves show a "saved before ball-level analysis" note). `test_analysis_consistency` proves the tables add up to the scorecard.
+- **Tooling.** The chaos bot audits touch-target height (0 under 82 px at 720 wide); baseline strategy sweeps, fuzz and calibration recorded in `docs/TESTING.md`.
+- Version 0.3.0, versionCode 4.
+
 ## 0.2.0 (unreleased)
 - **Fix: intent fidelity.** Intents 2 and 3 now score their own run count more often than any other run total (a 3 used to resolve as a single about three times as often as three). Outcome table and `CAL` retuned (offset 49, b4 0.84, w 0.55): 7.9 runs/over, 41% dots, 15% boundaries, 5.9 wickets/innings, 51% chase wins over 800 matches. `test_intent_fidelity` guards it.
 - **Audio rebuilt.** 28 sound effects and four adaptive music stems rendered by `tools/make_audio.py` into `assets/audio/*.ogg` (1.3 MB); nothing is synthesised at launch any more. Menu theme; in a match the bed always plays, the beat joins with pressure and the tension stem comes in for the last overs and tight chases. Music slider added. Sound ducks under big moments and pauses when the app is backgrounded.
