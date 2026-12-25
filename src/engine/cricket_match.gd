@@ -155,9 +155,9 @@ func available_bowlers() -> Array:
 			var left: int = maxb + (6 if relax == 2 else 0) - c.balls
 			var reason := ""
 			if left <= 0:
-				reason = "Quota complete"
+				reason = "Quota complete (%d of %d ov)" % [maxb / 6, maxb / 6]
 			elif i == inn.last_bowler and relax == 0:
-				reason = "Bowled last over"
+				reason = "Bowled the last over"
 			out.append({"i": i, "p": p, "left": left, "ok": reason == "", "reason": reason, "card": c})
 		var any := false
 		for b in out:
@@ -216,7 +216,7 @@ func deliveries(bowler_i: int) -> Array:
 		var why := ""
 		if d == "bouncer" and inn.over_bouncers >= inn.rules.bouncers_per_over:
 			ok = false
-			why = "Bouncer limit this over"
+			why = "Bouncer limit: %d this over" % int(inn.rules.bouncers_per_over)
 		out.append({"type": d, "label": Pl.DELIVERY_LABEL[d], "ok": ok, "reason": why})
 	return out
 

@@ -227,7 +227,7 @@ func _build_info() -> Control:
 func _build_bottom() -> Control:
 	var h := UI.hbox([], 6)
 	var mk := func(t: String, cb: Callable) -> GButton:
-		var b := GButton.make(t, "secondary", 16)
+		var b := GButton.make(t, "ghost", 18)      # utilities are quieter than the decision dock above them
 		b.custom_minimum_size = Vector2(0, UI.TOUCH)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.pressed.connect(cb)
@@ -284,26 +284,16 @@ func _next() -> void:
 	var inn := m.cur()
 	fv.refresh(m)
 	_hud()
+	if auto_until >= 0 and SimOver.decide(m, auto_until) == "stop":
+		_stop_auto()          # hand control back at the end of the over, before any decision for the next one
 	if m.user_is_bowling() and inn.bowler < 0:
-		if auto_until >= 0:
-			_auto_plan()
-		else:
-			_open_plan(true)
-			_clear_action()
-			return
-	if auto_until >= 0 and inn.balls / 6 >= auto_until:
-		_stop_auto()
+		_open_plan(true)
+		_clear_action()
+		return
 	if auto_until >= 0:
 		_auto_ball()
 		return
 	_build_action()
-
-func _auto_plan() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = int(m.s.ball_counter) * 17 + 3
-	m.set_bowler(AI.quick_bowler(m, rng))
-	m.set_field(AI.quick_field(m))
-	fv.refresh(m)
 
 func _auto_ball() -> void:
 	## "Sim Over": an average captain plays your decisions (the quick heuristics, not the coach oracle),
@@ -319,9 +309,10 @@ func _toggle_auto() -> void:
 	if auto_until >= 0:
 		_stop_auto()
 		return
-	if busy or m.s.phase != "play":
+	if busy or not SimOver.can_start(m):
 		return
-	auto_until = m.cur().balls / 6 + 1
+	auto_until = SimOver.target_over(m)
+	Game.notify("Auto-plays the rest of this over with a standard captain. Tap STOP to take over.")
 	btn_auto.text = "STOP"
 	btn_auto.selected = true
 	if not busy:
@@ -521,9 +512,9 @@ func _hud() -> void:
 	_hud_over()
 	_update_last()
 	var can_field: bool = m.user_is_bowling() and m.s.phase == "play"
+	btn_tactics.visible = m.user_is_bowling()          # no dead-looking control while batting: the AI sets the field then
 	btn_tactics.disabled = not can_field
-	btn_tactics.text = "FIELD" if m.user_is_bowling() else "AI FIELD"
-	btn_tactics.tooltip_text = "" if can_field else "The AI sets the field while you bat."
+	btn_tactics.text = "FIELD"
 	coach_panel.visible = coach_panel.visible and m.user_is_batting()
 
 func _update_last() -> void:
@@ -1042,7 +1033,7 @@ func _open_plan(new_over: bool) -> void:
 		_stop_auto()
 	var inn := m.cur()
 	var pick_bowler: bool = new_over and inn.bowler < 0
-	var st := {"field": String(inn.field)}
+	var st := {"field": String(inn.field), "bowler": -1}   # nothing is written to the match until the player confirms
 	var vp_h: float = get_viewport_rect().size.y
 	var v := UI.vbox([], 8)
 	var title := ("OVER %d  ·  SELECT BOWLER" % (inn.balls / 6 + 1)) if pick_bowler else "SET THE FIELD"
@@ -1081,7 +1072,7 @@ func _open_plan(new_over: bool) -> void:
 		for k in bbtns:
 			var ki: int = k
 			bbtns[k].pressed.connect(func():
-				m.set_bowler(ki)
+				st.bowler = ki
 				sel_b.call(ki)
 				fv.preview_field(m, st.field))
 		var fixed := 470.0            # title, field grid, description, buttons, gaps and panel padding
@@ -1094,11 +1085,11 @@ func _open_plan(new_over: bool) -> void:
 		v.add_child(sc)
 		var pre: int = coach_b if coach_b >= 0 else first_ok
 		if pre >= 0:
-			m.set_bowler(pre)
+			st.bowler = pre
 			sel_b.call(pre)
 		else:
 			v.add_child(UI.label("No bowler is available.", 20, Tok.DANGER))
-		st.field = Field.suggest_for(m.bowler_p(maxi(inn.bowler, 0)), inn.balls / 6, inn.rules) if inn.field_stale else String(inn.field)
+		st.field = Field.suggest_for(m.bowler_p(maxi(int(st.bowler), 0)), inn.balls / 6, inn.rules) if inn.field_stale else String(inn.field)
 	v.add_child(UI.label("FIELD", 16, Tok.TEXT_2, "bold"))
 	var grid := GridContainer.new()
 	grid.columns = 4
@@ -1114,7 +1105,7 @@ func _open_plan(new_over: bool) -> void:
 		if Field.was_adjusted(st.field, inn.balls / 6 < inn.rules.powerplay_overs, inn.rules):
 			t += " Powerplay limits fielders outside the circle to %d, so extras are brought in." % inn.rules.pp_outside
 		desc.text = t
-	var rec_f := Field.suggest_for(m.bowler_p(maxi(inn.bowler, 0)), inn.balls / 6, inn.rules) if inn.bowler >= 0 or pick_bowler else ""
+	var rec_f := Field.suggest_for(m.bowler_p(maxi(int(st.bowler) if pick_bowler else inn.bowler, 0)), inn.balls / 6, inn.rules) if inn.bowler >= 0 or pick_bowler else ""
 	for id in Field.IDS:
 		var nm2 := String(Field.PRESETS[id].name).to_upper()
 		var b := GButton.make(nm2 + ("\nCOACH" if id == rec_f and _hints_on() else ""), "tab", 16)
@@ -1148,8 +1139,14 @@ func _open_plan(new_over: bool) -> void:
 	ok.custom_minimum_size = Vector2(0, 76)
 	ok.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ok.pressed.connect(func():
-		if m.cur().bowler < 0:
-			Game.notify("Choose a bowler first.", "error")
+		if pick_bowler:
+			if int(st.bowler) < 0:
+				Game.notify("Choose a bowler first.", "error")
+				return
+			if not m.set_bowler(int(st.bowler)):      # the engine re-validates quota and last-over rules at commit time
+				Game.notify("That bowler can't bowl this over. Pick another.", "error")
+				return
+		elif m.cur().bowler < 0:
 			return
 		m.set_field(st.field)
 		Game.save_match()

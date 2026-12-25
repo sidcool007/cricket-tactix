@@ -22,6 +22,7 @@ func _init() -> void:
 	test_intent_fidelity()
 	test_cosmetic_rewards()
 	test_xp_not_farmable()
+	test_sim_over()
 	print("\n%d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -387,3 +388,68 @@ func test_xp_not_farmable() -> void:
 	ok(t5 * 4 <= t20 * 1.3, "a T5 win does not out-earn a T20 win per unit of play time (%d x4 vs %d)" % [t5, t20])
 	ok(Progress.match_xp(false, 0, 0, 0, 0, 0, 20) > 0, "even a heavy loss earns some XP")
 	ok(Progress.match_xp(true, 500, 10, 40, 40, 3, 20) < 1000, "one match can never grant a huge XP jump")
+
+## SIM OVER must stop at the end of the current over, never start the next one, and never pick a bowler/field for the player.
+func test_sim_over() -> void:
+	var overs_run := 0
+	var violations := 0
+	for k in 12:
+		var user := k % 2
+		var m := SimLib.make_match(9000 + k, k % 8, (k * 3 + 1) % 8 if (k * 3 + 1) % 8 != k % 8 else (k + 2) % 8, 1, 20, user)
+		m.toss(true)
+		if m.s.phase == "toss":
+			m.elect("bat" if k % 3 == 0 else "bowl")
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 700 + k
+		var guard := 0
+		while not m.is_over() and guard < 600:
+			guard += 1
+			if m.s.phase == "break":
+				m.continue_after_break()
+				continue
+			m.ai_prepare()
+			var inn := m.cur()
+			if m.s.user >= 0 and m.user_is_bowling() and inn.bowler < 0:
+				ok(not SimOver.can_start(m), "SIM OVER cannot start before the player has chosen this over's bowler")
+				m.set_bowler(AI.choose_bowler(m))
+				m.set_field(AI.quick_field(m))
+			if m.s.user < 0 or not SimOver.can_start(m):
+				# AI v AI or nothing to do: play one ball the normal way
+				var iv0 := AI.choose_intent(m)
+				m.play_ball(iv0, AI.choose_delivery(m, false, true))
+				continue
+			if rng.randf() < 0.5:
+				# play a manual ball instead so SIM OVER also starts mid-over
+				m.step_user_bat(AI.quick_intent(m, rng)) if m.user_is_batting() else m.step_user_bowl(AI.quick_delivery(m, rng))
+				continue
+			var until := SimOver.target_over(m)
+			var start_balls: int = inn.balls
+			var stopped_by_wicket := false
+			var inn_idx: int = m.s.cur
+			while SimOver.decide(m, until) == "ball":
+				if m.user_is_bowling() and m.cur().bowler < 0:
+					violations += 1
+					break
+				var ev: Dictionary = m.step_user_bat(AI.quick_intent(m, rng)) if m.user_is_batting() else m.step_user_bowl(AI.quick_delivery(m, rng))
+				if not ev.wicket.is_empty():
+					stopped_by_wicket = true
+					break
+			overs_run += 1
+			var after := m.cur()
+			if m.s.cur == inn_idx and m.s.phase == "play" and not stopped_by_wicket:
+				ok(after.balls / 6 <= until and after.balls <= until * 6, "SIM OVER never plays past the end of the over (balls %d, target over %d)" % [after.balls, until])
+				if after.balls == until * 6 and m.user_is_bowling():
+					ok(after.bowler < 0, "after SIM OVER the next over's bowler is still unchosen (no silent decision)")
+			ok(after.balls - start_balls <= 6 or m.s.cur != inn_idx, "SIM OVER plays at most one over of legal balls")
+	ok(overs_run > 20, "the SIM OVER test exercised many overs (%d)" % overs_run)
+	ok(violations == 0, "SIM OVER never played a ball without a bowler in place")
+	# a stale or illegal bowler pick is refused by the engine at commit time
+	var m2 := SimLib.make_match(321, 0, 1, 1, 20, 0)
+	m2.toss(true)
+	if m2.s.phase == "toss":
+		m2.elect("bowl")
+	m2.ai_prepare()
+	if m2.user_is_bowling():
+		ok(not m2.set_bowler(99), "engine refuses an out-of-range bowler index")
+		var first := AI.choose_bowler(m2)
+		ok(m2.set_bowler(first), "engine accepts a legal bowler")

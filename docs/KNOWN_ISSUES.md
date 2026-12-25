@@ -46,3 +46,7 @@ Working as modelled but wrong for players: intent 3 resolved to a single run alm
 - On the CI emulators (software GL) Godot logs shader-link errors about a 261 uniform-vector limit at engine start. Not seen to break anything functionally, but never checked on a real GPU; a very low-end phone with a similar limit is a possible risk.
 - The emulator autotest takes 104 s (Android 10) to 399 s (Android 15) because of software rendering. Real-phone frame rate is unmeasured.
 - Accessibility is partial: text floor, 48 dp-class targets and a Calm effects toggle exist; there is no screen-reader support and no colour-blind palette. The five intents are told apart by number and position as well as colour, but this has not been checked with a colour-blind player.
+
+## Fixed in the v0.3 brief, phase 1 (2026-12-25)
+- **SIM OVER bypassed a decision.** At the end of its over the match screen picked the next over's bowler and field for the player before stopping. Fixed: SIM OVER logic now lives in `src/app/sim_over.gd`, hands control back before any next-over decision and cannot start before the bowler is chosen. Regression: `test_sim_over` (12 matches, every over, both sides).
+- **Bowler selection mutated the match before confirming.** The bowler overlay wrote to the engine on open (auto pre-selection) and on every tap. Fixed: the choice is local until START OVER, where the engine re-validates quota and last-over rules; a refusal keeps the overlay open with an explanation.
