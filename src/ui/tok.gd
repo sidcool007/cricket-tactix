@@ -19,6 +19,30 @@ const DANGER := Color("DC5C5C")
 const DIVIDER := Color("34424D")
 const BLUE := Color("4C8DDB")
 
+# --- component colours (buttons, tiles, panels, ball chips). Keep every UI chrome colour here, not inline in screens.
+const INK := Color("10161C")             # dark text on gold / amber badges
+const ON_GOLD := Color("1A1405")         # text on primary buttons
+const ON_GREEN := Color("07210F")        # text on green chips
+const PANEL_DEEP := Color("151E26")
+const PANEL_DEEP_EDGE := Color("232E37")
+const PANEL_PRESSED := Color("1B2831")
+const PANEL_DISABLED := Color("1B2630")
+const PANEL_HOVER := Color("2B3D4B")
+const PANEL_SELECTED := Color("2D4252")
+const BTN_DISABLED := Color("3A4651")
+const BTN_DISABLED_EDGE := Color("2D3841")
+const BTN_DANGER := Color("8F3434")
+const BTN_DANGER_EDGE := Color("5E2020")
+const BTN_DANGER_PRESSED := Color("6E2626")
+const WARN_DARK := Color("3A3118")       # extras chip fill
+const BLUE_DARK := Color("2A4B6B")       # run chip fill
+const DANGER_LIGHT := Color("F28B8B")
+const INTENT_1 := Color("4C8DDB")
+const INTENT_2 := Color("37B7A5")
+const INTENT_3 := Color("E9B44C")
+const INTENT_4 := Color("F28B3C")
+const INTENT_6 := Color("E0524F")
+
 const S_DISPLAY := 56
 const S_TITLE := 36
 const S_HEAD := 26

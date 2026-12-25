@@ -3,8 +3,8 @@ extends Control
 ## event it gets back. Nothing in here can change an outcome.
 
 const INTENTS := [
-	[1, "ROTATE", Color("4C8DDB")], [2, "PUSH", Color("37B7A5")], [3, "FIND GAP", Color("E9B44C")],
-	[4, "BOUNDARY", Color("F28B3C")], [6, "GO BIG", Color("E0524F")]]
+	[1, "ROTATE", Tok.INTENT_1], [2, "PUSH", Tok.INTENT_2], [3, "FIND GAP", Tok.INTENT_3],
+	[4, "BOUNDARY", Tok.INTENT_4], [6, "GO BIG", Tok.INTENT_6]]
 const RISK := {1: 1, 2: 2, 3: 3, 4: 4, 6: 5}
 const INTENT_HINT := {1: "ROTATE: low risk, keep the strike moving.", 2: "PUSH: build pressure with quick runs.",
 	3: "FIND GAP: place it between fielders.", 4: "BOUNDARY: high reward, more risk.", 6: "GO BIG: maximum risk, maximum reward."}
@@ -101,7 +101,7 @@ func _build() -> void:
 	banner.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
 	banner.modulate.a = 0.0
 	fwrap.add_child(banner)
-	fh_badge = UI.label("FREE HIT", 24, Color("10161C"), "display", HORIZONTAL_ALIGNMENT_CENTER)
+	fh_badge = UI.label("FREE HIT", 24, Tok.INK, "display", HORIZONTAL_ALIGNMENT_CENTER)
 	fh_badge.add_theme_stylebox_override("normal", Tok.box(Tok.WARN, 6, Color(0, 0, 0, 0), 0, 0, 6))
 	fh_badge.position = Vector2(8, 8)
 	fh_badge.visible = false
@@ -137,7 +137,7 @@ func _build_top() -> Control:
 	h.add_child(top_over)
 	var h2 := UI.hbox([], 10)
 	v.add_child(h2)
-	pp_badge = UI.label("", 15, Color("10161C"), "bold", HORIZONTAL_ALIGNMENT_CENTER)
+	pp_badge = UI.label("", 15, Tok.INK, "bold", HORIZONTAL_ALIGNMENT_CENTER)
 	pp_badge.add_theme_stylebox_override("normal", Tok.box(Tok.SUCCESS, 6, Color(0, 0, 0, 0), 0, 0, 4))
 	h2.add_child(pp_badge)
 	top_l1 = UI.label("", 22, Tok.TEXT, "display")
@@ -615,21 +615,21 @@ class BallDot extends Control:
 		var ring := Tok.DIVIDER
 		match kind:
 			"four":
-				fill = Tok.GOLD; tc = Color("10161C"); ring = Tok.GOLD_LIGHT
+				fill = Tok.GOLD; tc = Tok.INK; ring = Tok.GOLD_LIGHT
 			"six":
-				fill = Tok.SUCCESS; tc = Color("07210F"); ring = Tok.GREEN_LIGHT
+				fill = Tok.SUCCESS; tc = Tok.ON_GREEN; ring = Tok.GREEN_LIGHT
 			"wicket":
-				fill = Tok.DANGER; tc = Color.WHITE; ring = Color("F28B8B")
+				fill = Tok.DANGER; tc = Color.WHITE; ring = Tok.DANGER_LIGHT
 			"wide", "noball":
 				fill = Color(Tok.WARN, 0.18); tc = Tok.WARN; ring = Tok.WARN
 			"bye":
 				tc = Tok.TEXT_2
 			"run":
-				fill = Color("2A4B6B"); ring = Tok.BLUE
+				fill = Tok.BLUE_DARK; ring = Tok.BLUE
 		if kind == "wide" or kind == "noball":
 			# extras are diamonds: the shape (not just the amber tint) says "this ball does not count towards the six"
 			var outer := PackedVector2Array([c + Vector2(0, -22), c + Vector2(22, 0), c + Vector2(0, 22), c + Vector2(-22, 0)])
-			draw_colored_polygon(outer, Color("3A3118"))
+			draw_colored_polygon(outer, Tok.WARN_DARK)
 			draw_polyline(PackedVector2Array([outer[0], outer[1], outer[2], outer[3], outer[0]]), ring, 3.0, true)
 		else:
 			draw_circle(c, 21.0, ring)

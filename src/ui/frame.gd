@@ -32,7 +32,7 @@ static func build(host: Control, title: String, back: bool = true, art_seed: int
 	return {"body": body, "head": head, "root": root, "title": t}
 
 static func chip(text: String, col: Color = Tok.GOLD) -> Label:
-	var l := UI.label(text, 15, Color("10161C"), "bold", HORIZONTAL_ALIGNMENT_CENTER)
+	var l := UI.label(text, 15, Tok.INK, "bold", HORIZONTAL_ALIGNMENT_CENTER)
 	l.add_theme_stylebox_override("normal", Tok.box(col, 5, Color(0, 0, 0, 0), 0, 0, 4))
 	return l
 

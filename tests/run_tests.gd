@@ -24,6 +24,7 @@ func _init() -> void:
 	test_xp_not_farmable()
 	test_sim_over()
 	test_analysis_consistency()
+	test_ui_token_lint()
 	print("\n%d checks, %d failures" % [checks, fails])
 	quit(1 if fails > 0 else 0)
 
@@ -485,3 +486,25 @@ func test_analysis_consistency() -> void:
 			for q in kinds:
 				kc += kinds[q]
 			ok(kc == int(inn.wkts), "dismissal kinds add up to wickets lost (%d vs %d)" % [kc, inn.wkts])
+
+## Design-system lint: UI chrome must take colours from Tok. Raw Color("...") literals are only allowed in illustration code
+## (field, hero art, logo mark, coin, backdrops, splash screens) where the colours are part of a drawing, not of the interface.
+func test_ui_token_lint() -> void:
+	var art := ["field_view.gd", "modes_screen.gd", "menu_screen.gd", "fox_mark.gd", "backdrop.gd", "studio_splash.gd", "splash_screen.gd", "coin.gd", "tok.gd"]
+	var bad: Array = []
+	var stack := ["res://src/ui"]
+	while not stack.is_empty():
+		var d: String = stack.pop_back()
+		for f in DirAccess.get_files_at(d):
+			if not f.ends_with(".gd") or art.has(f):
+				continue
+			var txt := FileAccess.get_file_as_string(d + "/" + f)
+			var n := 0
+			for ln in txt.split("\n"):
+				if ln.find("Color(\"") >= 0 and not ln.strip_edges().begins_with("#"):
+					n += 1
+			if n > 0:
+				bad.append("%s (%d)" % [f, n])
+		for sub in DirAccess.get_directories_at(d):
+			stack.append(d + "/" + sub)
+	ok(bad.is_empty(), "UI chrome uses tokens, no raw Color(\"..\") literals outside illustration files: %s" % str(bad))

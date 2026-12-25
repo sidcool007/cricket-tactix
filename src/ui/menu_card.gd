@@ -18,7 +18,7 @@ static func make(t: String, s: String, g: String) -> MenuCard:
 	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var n := Tok.box(Tok.SURFACE, 16, Tok.DIVIDER, 1, 0, 0)
 	var h := Tok.box(Tok.ELEVATED, 16, Tok.GOLD_DARK, 1, 0, 0)
-	var p := Tok.box(Color("1B2831"), 16, Tok.GOLD, 2, 0, 0)
+	var p := Tok.box(Tok.PANEL_PRESSED, 16, Tok.GOLD, 2, 0, 0)
 	c.add_theme_stylebox_override("normal", n)
 	c.add_theme_stylebox_override("hover", h)
 	c.add_theme_stylebox_override("pressed", p)

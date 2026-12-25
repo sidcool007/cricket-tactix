@@ -199,11 +199,11 @@ func _team_btn(i: int, selected: bool, cb: Callable, disabled: bool = false) -> 
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.disabled = disabled
 	var n := Tok.box(Tok.ELEVATED, 10, Tok.DIVIDER, 1, 3, 6)
-	var s := Tok.box(Color("2D4252"), 10, Tok.GOLD, 3, 6, 6)
+	var s := Tok.box(Tok.PANEL_SELECTED, 10, Tok.GOLD, 3, 6, 6)
 	b.add_theme_stylebox_override("normal", s if selected else n)
-	b.add_theme_stylebox_override("hover", s if selected else Tok.box(Color("2B3D4B"), 10, Tok.GOLD_DARK, 2, 3, 6))
+	b.add_theme_stylebox_override("hover", s if selected else Tok.box(Tok.PANEL_HOVER, 10, Tok.GOLD_DARK, 2, 3, 6))
 	b.add_theme_stylebox_override("pressed", s)
-	b.add_theme_stylebox_override("disabled", Tok.box(Color("151E26"), 10, Color("232E37"), 1, 0, 6))
+	b.add_theme_stylebox_override("disabled", Tok.box(Tok.PANEL_DEEP, 10, Tok.PANEL_DEEP_EDGE, 1, 0, 6))
 	var tv := UI.vbox([_clip(UI.label(String(t.name).to_upper(), 20, Tok.TEXT if not disabled else Tok.TEXT_2, "display")),
 		_clip(UI.label("Rating %d  ·  %s" % [int(t.tier), t.bio.split(".")[0]], 13, Tok.TEXT_2, "body"))], -3)
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -328,7 +328,7 @@ func _step_squad() -> void:
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
 		b.custom_minimum_size = Vector2(0, UI.TOUCH)
-		var sbn := Tok.box(Color("2D4252") if on else Tok.ELEVATED, 8, Tok.GOLD if on else Tok.DIVIDER, 2 if on else 1, 0, 4)
+		var sbn := Tok.box(Tok.PANEL_SELECTED if on else Tok.ELEVATED, 8, Tok.GOLD if on else Tok.DIVIDER, 2 if on else 1, 0, 4)
 		for st in ["normal", "hover", "pressed", "focus"]:
 			b.add_theme_stylebox_override(st, sbn)
 		var rc: Color = {"BAT": Tok.BLUE, "BOWL": Tok.DANGER, "AR": Tok.GREEN_LIGHT, "WK": Tok.WARN}[p.role]

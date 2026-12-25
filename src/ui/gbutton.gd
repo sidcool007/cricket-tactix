@@ -60,14 +60,14 @@ func restyle() -> void:
 			n.border_color = Tok.GOLD_DARK
 			h = n.duplicate(); h.bg_color = Tok.GOLD_LIGHT
 			p = n.duplicate(); p.bg_color = Tok.GOLD_DARK; p.border_width_bottom = 1
-			d = Tok.box(Color("3A4651"), 10, Color("2D3841"), 0, 0, 12)
-			fc = Color("1A1405")
+			d = Tok.box(Tok.BTN_DISABLED, 10, Tok.BTN_DISABLED_EDGE, 0, 0, 12)
+			fc = Tok.ON_GOLD
 		"danger":
-			n = Tok.box(Color("8F3434"), 10, Color("5E2020"), 0, 4, 12)
+			n = Tok.box(Tok.BTN_DANGER, 10, Tok.BTN_DANGER_EDGE, 0, 4, 12)
 			n.border_width_bottom = 3
 			h = n.duplicate(); h.bg_color = Tok.DANGER
-			p = n.duplicate(); p.bg_color = Color("6E2626")
-			d = Tok.box(Color("2D3841"), 10, Color(0, 0, 0, 0), 0, 0, 12)
+			p = n.duplicate(); p.bg_color = Tok.BTN_DANGER_PRESSED
+			d = Tok.box(Tok.BTN_DISABLED_EDGE, 10, Color(0, 0, 0, 0), 0, 0, 12)
 		"ghost":
 			n = Tok.box(Color(1, 1, 1, 0.0), 10, Color(0, 0, 0, 0), 0, 0, 10)
 			h = Tok.box(Color(1, 1, 1, 0.08), 10, Color(0, 0, 0, 0), 0, 0, 10)
@@ -80,15 +80,15 @@ func restyle() -> void:
 			d = n
 		_:
 			n = Tok.box(Tok.ELEVATED, 10, Tok.DIVIDER, 1, 4, 12)
-			h = Tok.box(Color("2B3D4B"), 10, Tok.GOLD_DARK, 1, 4, 12)
-			p = Tok.box(Color("1B2831"), 10, Tok.GOLD, 1, 0, 12)
-			d = Tok.box(Color("1B2630"), 10, Tok.DIVIDER, 1, 0, 12)
+			h = Tok.box(Tok.PANEL_HOVER, 10, Tok.GOLD_DARK, 1, 4, 12)
+			p = Tok.box(Tok.PANEL_PRESSED, 10, Tok.GOLD, 1, 0, 12)
+			d = Tok.box(Tok.PANEL_DISABLED, 10, Tok.DIVIDER, 1, 0, 12)
 	if selected:
 		if kind == "tab":
 			n = Tok.box(Tok.GOLD, 8, Tok.GOLD_DARK, 0, 0, 10)
-			fc = Color("1A1405")
+			fc = Tok.ON_GOLD
 		else:
-			n = Tok.box(Color("2B3D4B"), 10, Tok.GOLD, 3, 6, 12)
+			n = Tok.box(Tok.PANEL_HOVER, 10, Tok.GOLD, 3, 6, 12)
 		h = n
 		d = n
 	if glyph != "":
@@ -106,9 +106,9 @@ func restyle() -> void:
 
 func _draw() -> void:
 	var dis := disabled
-	var base: Color = Color("1A1405") if kind == "primary" else (Tok.GOLD if selected and kind != "tab" else Tok.TEXT)
+	var base: Color = Tok.ON_GOLD if kind == "primary" else (Tok.GOLD if selected and kind != "tab" else Tok.TEXT)
 	if kind == "tab" and selected:
-		base = Color("1A1405")
+		base = Tok.ON_GOLD
 	if glyph != "":
 		var gx := 26.0
 		Glyphs.draw(self, glyph, Vector2(gx, size.y * 0.5), minf(size.y * 0.42, 26.0), Color(base, 0.4 if dis else 0.95))

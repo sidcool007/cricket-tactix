@@ -59,7 +59,7 @@ func _fill() -> void:
 		var sb := Tok.box(Color(Tok.ELEVATED, 0.95), 8, Tok.DIVIDER, 1, 0, 4)
 		for s in ["normal", "pressed", "focus"]:
 			b.add_theme_stylebox_override(s, sb)
-		b.add_theme_stylebox_override("hover", Tok.box(Color("2B3D4B"), 8, Tok.GOLD_DARK, 2, 0, 4))
+		b.add_theme_stylebox_override("hover", Tok.box(Tok.PANEL_HOVER, 8, Tok.GOLD_DARK, 2, 0, 4))
 		var rc: Color = {"BAT": Tok.BLUE, "BOWL": Tok.DANGER, "AR": Tok.GREEN_LIGHT, "WK": Tok.WARN}[p.role]
 		var nm := UI.label(String(p.name), 21, Tok.TEXT, "bold")
 		nm.clip_text = true

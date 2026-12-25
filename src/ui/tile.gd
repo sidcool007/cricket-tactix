@@ -42,8 +42,8 @@ func restyle() -> void:
 	var tint := Tok.ELEVATED.lerp(accent, 0.16)
 	var n := Tok.box(tint, 12, Color(accent, 0.45), 1, 4, 8)
 	var h := Tok.box(tint.lightened(0.08), 12, accent, 2, 4, 8)
-	var p := Tok.box(Color("1B2831"), 12, accent, 2, 0, 8)
-	var d := Tok.box(Color("151E26"), 12, Color("232E37"), 1, 0, 8)
+	var p := Tok.box(Tok.PANEL_PRESSED, 12, accent, 2, 0, 8)
+	var d := Tok.box(Tok.PANEL_DEEP, 12, Tok.PANEL_DEEP_EDGE, 1, 0, 8)
 	if selected:
 		n = Tok.box(Tok.ELEVATED.lerp(accent, 0.32), 12, accent, 3, 10, 8)
 		h = n
@@ -84,7 +84,7 @@ func _draw() -> void:
 		var tf := Tok.font("bold")
 		var tw := tf.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.MIN_FONT).x
 		draw_rect(Rect2(size.x - tw - 14, 4, tw + 10, 26), Tok.SUCCESS, true)
-		draw_string(tf, Vector2(size.x - tw - 9, 24), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.MIN_FONT, Color("07210F"))
+		draw_string(tf, Vector2(size.x - tw - 9, 24), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.MIN_FONT, Tok.ON_GREEN)
 	if badge != "":
 		var bf := Tok.font("bold")
 		var bw := bf.get_string_size(badge, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.MIN_FONT).x
