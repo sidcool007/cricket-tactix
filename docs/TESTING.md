@@ -15,7 +15,7 @@ See the "Results log" at the bottom; update it whenever calibration or the engin
 
 ## Not yet covered (honest gaps)
 - No Android build, device, soak, thermal or battery testing. No profiling of release builds.
-- No automated touch-ergonomics or accessibility testing (colour-blind safety, font scaling). TalkBack is not available in Godot 4.4.
+- No automated touch-ergonomics or accessibility testing (colour-blind safety, font scaling). TalkBack and a colour-blind mode are out of scope for the current release (owner decision).
 - UI tests exercise one scripted path; edge flows (pause mid-animation, app backgrounding, low storage) are implemented but only partly exercised.
 - Statistical realism is checked against stated T20 target ranges, not against real match data.
 
@@ -82,7 +82,7 @@ Results after the fixes:
 | Chaos (random presses, double taps, back, resize) | `godot --headless -- --drive=chaos --matches=2500 --scale=8` | 2,501 actions, 0 soft-locks, 0 violations |
 | Screenshots | `tests/shot.sh` at 540x960, 720x1280, 720x1560, 800x1066 | match (batting, bowling, over start, field sheet, pause), result, setup, cup, challenges, stats, settings reviewed by eye; clipping and overlap fixed where seen |
 
-Not done: no device or emulator run, no frame-rate measurement, no TalkBack (not supported by Godot 4.4), no colour-blind simulation, no in-motion review of effects, no usability sessions. The 48 dp rule is enforced in code and checked in screenshots, not with a finger.
+Not done: no device or emulator run, no frame-rate measurement, no TalkBack (out of scope), no colour-blind simulation, no in-motion review of effects, no usability sessions. The 48 dp rule is enforced in code and checked in screenshots, not with a finger.
 
 
 ## v0.2.0 verification run

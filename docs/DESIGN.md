@@ -1,6 +1,6 @@
 # Cricket Tactix: Design Document (UI, UX, interaction)
 
-Status: describes what is implemented as of 2026-12-24 (v0.1.0 debug build). Anything marked **Gap** is a known shortfall, not a promise. Nothing here has been usability-tested with players or run on a physical device yet; see section 13.
+Status: describes what is implemented as of 2026-12-25 (v0.3.1 debug build). Anything marked **Gap** is a known shortfall, not a promise. Nothing here has been usability-tested with players or run on a physical device yet; see section 13.
 
 Authoritative sources: product rules in [SSOT.md](../SSOT.md), simulation in [MATCH_ENGINE.md](MATCH_ENGINE.md). This document never overrides them. The UI presents decisions and results; it cannot change an outcome.
 
@@ -173,7 +173,7 @@ Short, active, cricket-literate, never patronising. Labels are verbs or cricket 
 | 1 | Not run on a physical Android device or emulator | Install the debug APK, measure frame rate, touch comfort, safe-area margins, audio latency, thermal behaviour |
 | 2 | 48 dp rule is enforced in code (84 px floor) but has not been checked with a finger on a device | Measure thumb comfort and mis-taps on hardware |
 | 3 | No colour-blind mode (intents also carry numbers and words, wicket vs boundary chips differ by label too) | Add a patterned or high-contrast option if testing shows confusion |
-| 4 | No screen-reader (TalkBack) support. **Blocked by the engine version:** Godot 4.4 has no Android accessibility bridge (it arrives in 4.5); only tooltips exist | Revisit when moving to Godot 4.5 or later |
+| 4 | No screen-reader (TalkBack) support and no colour-blind mode. **Out of scope for this release by owner decision** (implementation brief); shape and text, not colour alone, carry meaning on the over strip and risk meters; only tooltips exist | Revisit as a separate accessibility project (Godot 4.7.1 may now offer an accessibility bridge: unverified) |
 | 5 | No left-handed or one-hand reach layout option | Evaluate after thumb-reach testing |
 | 6 | No landscape or tablet-specific layouts | Tablets use the scaled portrait layout |
 | 7 | Hit-stop, ribbon and confetti have not been reviewed in motion | Review on device; tune durations |

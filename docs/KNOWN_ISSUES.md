@@ -34,7 +34,7 @@ Working as modelled but wrong for players: intent 3 resolved to a single run alm
 - Godot has no Android accessibility server in this version: no screen-reader support.
 - Text floor is 16 canvas px (about 9 dp on a typical phone): legible but small in dense tables.
 - The release APK is not built or signed. Debug APKs are signed with a throwaway debug key kept outside the repo.
-- Export templates for Godot 4.4 are not 16 KB page-size aligned (Google Play requires that from Godot 4.5 onwards).
+- 16 KB page size: checked on the v0.3.1 APK (Godot 4.7.1 templates): the arm64-v8a libraries (`libgodot_android.so`, `libc++_shared.so`) have 0x4000-aligned LOAD segments. The armeabi-v7a library is 4 KB aligned, which the Play requirement does not cover (32-bit). Not checked: the zip-level alignment of a release-signed AAB/APK, because no release build exists yet.
 
 ## Added by the v0.2.3 audit
 - Text sizes were checked by reading code and screenshots on a desktop renderer, not on a phone. The new 20 px floor is a judgement from the canvas-to-dp ratio, not a measured legibility test.
