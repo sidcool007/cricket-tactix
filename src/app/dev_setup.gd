@@ -75,6 +75,16 @@ static func after(kind: String, main: Node) -> void:
 				if bb.text == kind.substr(4).to_upper():
 					bb.pressed.emit()
 					break
+		"break":
+			var mm: CricketMatch = scr.m
+			while mm.s.phase == "play":
+				mm.ai_prepare()
+				var ii := mm.cur()
+				if ii.bowler < 0:
+					mm.set_bowler(AI.quick_bowler(mm, RandomNumberGenerator.new()))
+					if ii.field_stale: mm.set_field(AI.quick_field(mm))
+				mm.step_quick()
+			scr._show_break()
 		"simover":
 			scr._toggle_auto()
 		"overdemo":
