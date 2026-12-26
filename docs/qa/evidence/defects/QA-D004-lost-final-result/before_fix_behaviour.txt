@@ -1,0 +1,2 @@
+DEMO match finished: phase=done result=CAPE KINGS WIN BY 10 WICKETS
+DEMO after restart: resume offered=false  career matches counted=0  save file still on disk=true

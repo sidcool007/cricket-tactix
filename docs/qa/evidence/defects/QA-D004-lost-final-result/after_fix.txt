@@ -1,0 +1,8 @@
+QA Q-REC-01 PASS A match that finished but was killed before its result was recorded is recovered exactly once at the next launch: counted in the career (matches, runs, wickets) and not offered as a resumable match
+QA Q-REC-02 PASS Recovering twice does nothing the second time (no double counting)
+QA Q-REC-03 PASS A stale finished-match file for a match that was already recorded is cleared without counting it again
+QA Q-REC-04 PASS A finished Cup match found after a kill is recorded once and the Cup advances one round (round 1, one result for the user)
+QA Q-REC-05 PASS A match killed at the toss, mid-over, at the innings break or in the second innings resumes with exactly the saved state and is offered for resume
+QA Q-REC-06 PASS Killing and resuming after every single ball gives the identical final match as playing straight through (real save file on disk each time)
+QA Q-REC-07 PASS If the newest save file is torn, the match resumes from the previous good checkpoint (one ball earlier) instead of being lost
+QA SUMMARY 7 checks, 0 failed

@@ -1,6 +1,12 @@
 extends Control
 
 func _ready() -> void:
+	var recovered: Dictionary = Game.recover_finished_match()
+	if not recovered.is_empty():
+		# the app was closed right as the last ball was bowled: record that match and show its result
+		Game.notify("Your last match had finished. Here is its result.", "info")
+		Game.go.call_deferred("result", recovered, false)
+		return
 	Sfx.music_menu()
 	var hero := MenuHero.new()
 	hero.set_anchors_preset(Control.PRESET_FULL_RECT)

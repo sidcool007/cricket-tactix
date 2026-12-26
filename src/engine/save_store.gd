@@ -14,6 +14,10 @@ static func _sha(body: PackedByteArray) -> String:
 	h.update(body)
 	return h.finish().hex_encode()
 
+static func digest(data: Dictionary) -> String:
+	## SHA-256 of a state, for tests and traces: equal digests mean byte-identical state.
+	return _sha(var_to_bytes(data))
+
 static func pack(data: Dictionary) -> PackedByteArray:
 	var body := var_to_bytes(data)
 	var wrapped := {"magic": MAGIC, "version": VERSION, "sha": _sha(body), "len": body.size(), "body": body}

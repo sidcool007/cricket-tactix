@@ -1,0 +1,66 @@
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+AUDIT d_menu DONE controls=9 errors=0 warns=0 scope=@Control@21
+saved /tmp/claude-0/s/596124224721/scratchpad/dd_menu.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+AUDIT d_modes DONE controls=4 errors=0 warns=0 scope=@Control@21
+saved /tmp/claude-0/s/596124224721/scratchpad/dd_modes.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+AUDIT d_setup DONE controls=12 errors=0 warns=0 scope=@Control@21
+saved /tmp/claude-0/s/596124224721/scratchpad/dd_setup.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+AUDIT d_tournament DONE controls=4 errors=0 warns=0 scope=@Control@21
+saved /tmp/claude-0/s/596124224721/scratchpad/dd_tournament.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+AUDIT d_challenges DONE controls=9 errors=0 warns=0 scope=@Control@21
+saved /tmp/claude-0/s/596124224721/scratchpad/dd_challenges.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+AUDIT d_teams DONE controls=24 errors=0 warns=0 scope=@Control@21
+saved /tmp/claude-0/s/596124224721/scratchpad/dd_teams.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+AUDIT d_stats DONE controls=10 errors=0 warns=0 scope=@Control@21
+saved /tmp/claude-0/s/596124224721/scratchpad/dd_stats.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+AUDIT d_settings DONE controls=11 errors=0 warns=0 scope=@Control@21
+saved /tmp/claude-0/s/596124224721/scratchpad/dd_settings.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+AUDIT d_credits DONE controls=1 errors=0 warns=0 scope=@Control@21
+saved /tmp/claude-0/s/596124224721/scratchpad/dd_credits.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+AUDIT d_setup1 DONE controls=29 errors=0 warns=0 scope=@Control@21
+saved /tmp/claude-0/s/596124224721/scratchpad/dd_s.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+AUDIT d_setup2 DONE controls=38 errors=0 warns=0 scope=@Control@21
+saved /tmp/claude-0/s/596124224721/scratchpad/dd_s.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+AUDIT d_bat DONE controls=9 errors=0 warns=0 scope=@Control@21
+saved /tmp/claude-0/s/596124224721/scratchpad/dd_bat.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+AUDIT d_bowl DONE controls=14 errors=0 warns=0 scope=@Control@136
+saved /tmp/claude-0/s/596124224721/scratchpad/dd_bowl.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+AUDIT d_ovr DONE controls=14 errors=0 warns=0 scope=@Control@105
+saved /tmp/claude-0/s/596124224721/scratchpad/dd_o.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+AUDIT d_pause DONE controls=7 errors=0 warns=0 scope=@Control@100
+saved /tmp/claude-0/s/596124224721/scratchpad/dd_p.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+AUDIT d_field DONE controls=9 errors=0 warns=0 scope=@Control@118
+saved /tmp/claude-0/s/596124224721/scratchpad/dd_f.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+AUDIT d_card DONE controls=3 errors=0 warns=0 scope=@Control@172
+saved /tmp/claude-0/s/596124224721/scratchpad/dd_c.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+AUDIT d_toss DONE controls=2 errors=0 warns=0 scope=@Control@97
+saved /tmp/claude-0/s/596124224721/scratchpad/dd_t.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+AUDIT d_break DONE controls=2 errors=0 warns=0 scope=@Control@106
+saved /tmp/claude-0/s/596124224721/scratchpad/dd_b.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+AUDIT d_result DONE controls=5 errors=0 warns=0 scope=@Control@21
+saved /tmp/claude-0/s/596124224721/scratchpad/dd_r.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+AUDIT d_cup DONE controls=4 errors=0 warns=0 scope=@Control@21
+saved /tmp/claude-0/s/596124224721/scratchpad/dd_cup.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+AUDIT d_guide DONE controls=2 errors=0 warns=0 scope=@Control@57
+saved /tmp/claude-0/s/596124224721/scratchpad/dd_g.png

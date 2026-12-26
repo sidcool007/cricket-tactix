@@ -1,0 +1,6 @@
+AUDIT probe ERROR covered MenuCard'' is under GButton'PLANTED DEAD BUTTON' at (191.0, 668.0)
+AUDIT probe ERROR covered MenuCard'' is under GButton'PLANTED DEAD BUTTON' at (529.0, 668.0)
+AUDIT probe ERROR dead-button GButton'PLANTED DEAD BUTTON' is visible and enabled but nothing outside the button itself is connected to it
+AUDIT probe ERROR overlap MenuCard'' and GButton'PLANTED DEAD BUTTON' overlap by 294x84 px
+AUDIT probe ERROR overlap MenuCard'' and GButton'PLANTED DEAD BUTTON' overlap by 194x84 px
+AUDIT probe DONE controls=10 errors=5 warns=0 scope=@Control@21

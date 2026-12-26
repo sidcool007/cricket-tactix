@@ -54,8 +54,13 @@ func _ready() -> void:
 	else:
 		show_screen("splash" if dev.has("drive") else "studio")
 		if dev.has("drive"):
-			Game.set_setting("anim", 0)
+			Game.set_setting("anim", int(dev.get("anim", "0")))
 			Engine.time_scale = float(dev.get("scale", "4"))
+			if String(dev.drive) == "resume":
+				var rb := ResumeBot.new()
+				rb.main = self
+				add_child(rb)
+				return
 			if String(dev.drive) == "chaos":
 				var chaos := ChaosBot.new()
 				chaos.main = self

@@ -19,14 +19,14 @@ func _initialize() -> void:
 	stub.set_script(load("res://tests/stub_main.gd"))
 	G.main = stub
 	var only: Array = OS.get_cmdline_user_args()
-	for sec in ["cup", "daily", "career", "challenges", "settings", "data", "profile"]:
+	for sec in ["cup", "daily", "career", "challenges", "settings", "data", "profile", "recovery"]:
 		if only.is_empty() or only.has(sec):
 			G.profile = G._default_profile()
 			G.discard_match()
 			call("_sec_" + sec)
 	# A check that never ran (the section stopped early) must not look like a pass: every ID written in this file for the sections
 	# that were requested has to have reported a result.
-	var prefixes := {"cup": ["Q-CUP-"], "daily": ["Q-DAILY-"], "career": ["Q-CAR-", "Q-ACH-"], "challenges": ["Q-CHAL-"], "settings": ["Q-SET-"], "data": ["Q-DATA-"], "profile": ["Q-PROF-"]}
+	var prefixes := {"cup": ["Q-CUP-"], "daily": ["Q-DAILY-"], "career": ["Q-CAR-", "Q-ACH-"], "challenges": ["Q-CHAL-"], "settings": ["Q-SET-"], "data": ["Q-DATA-"], "profile": ["Q-PROF-"], "recovery": ["Q-REC-"]}
 	var self_src := FileAccess.get_file_as_string("res://tests/qa_modules.gd")
 	var rx := RegEx.new()
 	rx.compile("req\\(\"(Q-[A-Z]+-[0-9]+)\"")
@@ -835,3 +835,153 @@ func _sec_profile() -> void:
 	# a save written by a newer format is not misread
 	var future := {"magic": SaveStore.MAGIC, "version": SaveStore.VERSION + 5, "sha": "x", "len": 1, "body": PackedByteArray([1])}
 	req("Q-PROF-05", "A save from a newer, unknown format version is refused rather than half-read", SaveStore.unpack(var_to_bytes(future)).is_empty())
+
+# ================================================================================================== INTERRUPTION AND RECOVERY
+func _sec_recovery() -> void:
+	# 1. killed after the final ball was checkpointed but before the result screen recorded it
+	var m := _new_quick(8100, 3, 1, 5)
+	_play_out(m)
+	var e := _expect(m)
+	G.save_match()                              # the checkpoint the match screen writes after every resolved ball, including the last
+	G.cm = null
+	G.cm_ctx = {}                               # the process is gone; only the file on disk remains
+	var resume_offered: bool = G.has_saved_match()
+	var rec: Dictionary = G.recover_finished_match()
+	var st: Dictionary = G.profile.stats
+	req("Q-REC-01", "A match that finished but was killed before its result was recorded is recovered exactly once at the next launch: counted in the career (matches, runs, wickets) and not offered as a resumable match",
+		not resume_offered and not rec.is_empty() and st.matches == 1 and st.runs == e.runs and st.wickets == e.wk and (st.wins == 1) == e.won and not G.has_saved_match(), "stats=%s expected=%s" % [str(st), str(e)])
+	var again: Dictionary = G.recover_finished_match()
+	req("Q-REC-02", "Recovering twice does nothing the second time (no double counting)", again.is_empty() and G.profile.stats.matches == 1 and G.profile.history.size() == 1)
+	# 2. killed after recording but before the save file was cleared: the stale file must not count the match again
+	G.cm = m
+	G.cm_ctx = {"mode": "quick"}
+	G.save_match()
+	G.cm = null
+	var stale: Dictionary = G.recover_finished_match()
+	req("Q-REC-03", "A stale finished-match file for a match that was already recorded is cleared without counting it again", stale.is_empty() and G.profile.stats.matches == 1 and not SaveStore.has_files("match"))
+	# 3. the same for a Tactix Cup fixture: the fixture is recorded once and the Cup moves on exactly once
+	G.profile = G._default_profile()
+	G.profile.tournament = Tournament.create(4, 1, 21)
+	G.start_tournament_match({})
+	_play_out(G.cm)
+	G.save_match()
+	G.cm = null
+	G.cm_ctx = {}
+	var r3: Dictionary = G.recover_finished_match()
+	var tt: Dictionary = G.profile.tournament
+	var user_results := 0
+	for k in tt.results:
+		var rr: Dictionary = tt.results[k]
+		if rr.a == 4 or rr.b == 4:
+			user_results += 1
+	req("Q-REC-04", "A finished Cup match found after a kill is recorded once and the Cup advances one round (round 1, one result for the user)", not r3.is_empty() and tt.round == 1 and user_results == 1, "round=%d user_results=%d" % [tt.round, user_results])
+	# 4. killed at every other phase: the resumed state is byte-identical to the state that was saved
+	var phases_ok := true
+	var pdetail := ""
+	for stage in ["toss", "mid_over", "break", "innings2"]:
+		G.profile = G._default_profile()
+		var mm: CricketMatch = G.new_match_for(0, 1, {"seed": 8200 + stage.length(), "diff": 1, "overs": 5})
+		G.cm = mm
+		G.cm_ctx = {"mode": "quick"}
+		if stage != "toss":
+			mm.toss(true)
+			if mm.s.phase == "toss":
+				mm.elect("bat")
+			var target_balls := 3 if stage == "mid_over" else 400
+			var n := 0
+			while mm.s.phase != "done" and n < target_balls:
+				n += 1
+				if mm.s.phase == "break":
+					if stage == "break":
+						break
+					mm.continue_after_break()
+					if stage == "innings2":
+						for i in 7:
+							mm.step_quick()
+						break
+				else:
+					mm.step_quick()
+		G.save_match()
+		var saved := var_to_bytes(mm.s)
+		var phase: String = mm.s.phase
+		G.cm = null
+		var offered: bool = G.has_saved_match()
+		var loaded: bool = G.load_match()
+		if not (offered and loaded and var_to_bytes(G.cm.s) == saved and G.cm.s.phase == phase):
+			phases_ok = false
+			pdetail += " %s(phase=%s offered=%s loaded=%s identical=%s);" % [stage, phase, str(offered), str(loaded), str(loaded and var_to_bytes(G.cm.s) == saved)]
+	req("Q-REC-05", "A match killed at the toss, mid-over, at the innings break or in the second innings resumes with exactly the saved state and is offered for resume", phases_ok, pdetail)
+	# 5. continuing a resumed match gives the same result as never stopping (checked on the real engine, with a real save file in between)
+	var shared_venue: Dictionary = G.new_match_for(2, 5, {"seed": 1, "diff": 1, "overs": 5}).s.venue.duplicate(true)     # new_match_for picks a random venue unless given one
+	var a: CricketMatch = G.new_match_for(2, 5, {"seed": 8300, "diff": 1, "overs": 5, "venue": shared_venue.duplicate(true)})
+	var b: CricketMatch = G.new_match_for(2, 5, {"seed": 8300, "diff": 1, "overs": 5, "venue": shared_venue.duplicate(true)})
+	var guard := 0
+	for mm2 in [a, b]:
+		mm2.toss(true)
+		if mm2.s.phase == "toss":
+			mm2.elect("bat")
+	while not a.is_over() and guard < 2000:
+		guard += 1
+		if a.s.phase == "break":
+			a.continue_after_break()
+		else:
+			a.step_quick()
+		if b.s.phase == "break":
+			b.continue_after_break()
+		elif not b.is_over():
+			b.step_quick()
+		G.cm = b
+		G.cm_ctx = {"mode": "quick"}
+		G.save_match()
+		G.cm = null
+		G.load_match()
+		b = G.cm
+	req("Q-REC-06", "Killing and resuming after every single ball gives the identical final match as playing straight through (real save file on disk each time)", a.is_over() and b.is_over() and var_to_bytes(a.s) == var_to_bytes(b.s))
+	# 6. a corrupted save with a good backup resumes from the backup
+	var c := _new_quick(8400, 5, 1, 5)
+	c.toss(true)
+	if c.s.phase == "toss":
+		c.elect("bat")
+	for i in 5:
+		c.step_quick()
+	G.cm = c
+	G.cm_ctx = {"mode": "quick"}
+	G.save_match()
+	var snap1 := var_to_bytes(c.s)
+	c.step_quick()
+	G.save_match()           # main = ball 6, backup = ball 5
+	var f := FileAccess.open("user://match.sav", FileAccess.WRITE)
+	f.store_string("torn write")
+	f.close()
+	var ok_bak: bool = G.has_saved_match() and G.load_match()
+	var loaded_digest := var_to_bytes(G.cm.s)
+	req("Q-REC-07", "If the newest save file is torn, the match resumes from the previous good checkpoint (one ball earlier) instead of being lost", ok_bak and loaded_digest == snap1, "resumed ok=%s identical_to_previous=%s" % [str(ok_bak), str(loaded_digest == snap1)])
+
+	# 7. the AI's preparation of the next over (bowler, field) is a pure function of the saved state: a resumed copy prepares exactly what
+	#    uninterrupted play would have, for the FULL AI (the journey test resumes through the real UI, which uses ai_prepare)
+	var det_ok := true
+	var ddetail := ""
+	var checked := 0
+	var venue: Dictionary = G.new_match_for(1, 4, {"seed": 1, "diff": 1, "overs": 5}).s.venue.duplicate(true)
+	for k in 6:
+		var mm: CricketMatch = G.new_match_for(1, 4, {"seed": 8500 + k, "diff": [0, 1, 2, 3][k % 4], "overs": 10, "venue": venue.duplicate(true)})
+		mm.toss(true)
+		if mm.s.phase == "toss":
+			mm.elect("bat" if k % 2 == 0 else "bowl")
+		var guard2 := 0
+		while not mm.is_over() and guard2 < 400:
+			guard2 += 1
+			if mm.s.phase == "break":
+				mm.continue_after_break()
+				continue
+			var inn := mm.cur()
+			if inn.bowler < 0 and inn.balls % 6 == 0 and inn.balls > 0 and not mm.user_is_bowling():     # an over boundary where the AI must choose
+				var copy := CricketMatch.from_save(SaveStore.unpack(SaveStore.pack({"m": mm.s})).m)
+				mm.ai_prepare()
+				copy.ai_prepare()
+				checked += 1
+				if var_to_bytes(mm.s) != var_to_bytes(copy.s):
+					det_ok = false
+					ddetail += " seed %d ball %d;" % [8500 + k, inn.balls]
+			mm.step_quick()
+	req("Q-REC-08", "The AI's next-over preparation (bowler and field) is identical on the original and on a copy restored from a save, at %d over boundaries across all four difficulty levels" % checked, det_ok and checked >= 20, ddetail + " checked=%d" % checked)

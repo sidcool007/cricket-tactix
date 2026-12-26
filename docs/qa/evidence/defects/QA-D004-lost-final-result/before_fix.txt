@@ -1,0 +1,9 @@
+SCRIPT ERROR: Invalid call. Nonexistent function 'recover_finished_match' in base 'Node (game.gd)'.
+QA Q-REC-01 FAIL check did not run: its section stopped early (see SCRIPT ERROR above)
+QA Q-REC-02 FAIL check did not run: its section stopped early (see SCRIPT ERROR above)
+QA Q-REC-03 FAIL check did not run: its section stopped early (see SCRIPT ERROR above)
+QA Q-REC-04 FAIL check did not run: its section stopped early (see SCRIPT ERROR above)
+QA Q-REC-05 FAIL check did not run: its section stopped early (see SCRIPT ERROR above)
+QA Q-REC-06 FAIL check did not run: its section stopped early (see SCRIPT ERROR above)
+QA Q-REC-07 FAIL check did not run: its section stopped early (see SCRIPT ERROR above)
+QA SUMMARY 7 checks, 7 failed

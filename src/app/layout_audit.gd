@@ -40,8 +40,8 @@ static func run(main: Control, tag: String) -> int:
 			errors.append("target-size %s is %dx%d px (minimum %d)" % [_name(t), int(full.size.x), int(full.size.y), int(MIN_TARGET)])
 		if not _inside_scroll(t) and (full.position.x < vp.position.x - 2.0 or full.end.x > vp.end.x + 2.0 or full.position.y < vp.position.y - 2.0 or full.end.y > vp.end.y + 2.0):
 			errors.append("off-screen %s rect=%s viewport=%s" % [_name(t), str(full), str(vp)])
-		if not t.disabled and t.get_signal_connection_list("pressed").is_empty() and t.get_signal_connection_list("toggled").is_empty():
-			errors.append("dead-button %s is visible and enabled but nothing is connected to it" % _name(t))
+		if not t.disabled and _outside_handlers(t) == 0:
+			errors.append("dead-button %s is visible and enabled but nothing outside the button itself is connected to it" % _name(t))
 		if not t.disabled:
 			var p := r.get_center()
 			var top := _topmost_at(scope, p)
@@ -197,3 +197,13 @@ static func _widest_line(font: Font, text: String, fs: int) -> float:
 	for ln in text.split("\n"):
 		w = maxf(w, font.get_string_size(ln, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
 	return w
+
+static func _outside_handlers(b: BaseButton) -> int:
+	## Handlers on pressed/toggled that were added by a screen. GButton, Tile and MenuCard each connect ONE built-in pressed handler
+	## (click sound / press feedback); that does nothing for the player, so it is subtracted. The planted-button self-test
+	## (dev hook "deadprobe") fails if this baseline ever stops being right.
+	var gname := ""
+	if b.get_script() != null:
+		gname = String(b.get_script().get_global_name())
+	var builtin := 1 if gname in ["GButton", "Tile", "MenuCard"] else 0
+	return maxi(b.get_signal_connection_list("pressed").size() - builtin, 0) + b.get_signal_connection_list("toggled").size()

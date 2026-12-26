@@ -4,7 +4,7 @@
 # usage: tests/qa_mutation.sh [log-file]       (about 10 minutes)
 cd "$(dirname "$0")/.." || exit 2
 LOG=${1:-build/qa_mutation.log}; mkdir -p "$(dirname "$LOG")"; : > "$LOG"
-FILES="src/app/game.gd src/app/streak.gd src/engine/content.gd src/engine/tournament.gd"
+FILES="src/app/game.gd src/app/streak.gd src/engine/content.gd src/engine/tournament.gd src/engine/ai.gd src/engine/save_store.gd"
 git diff --quiet -- $FILES || { echo "refusing: uncommitted changes in $FILES"; exit 2; }
 trap 'git checkout -- $FILES' EXIT
 FAILS=0
@@ -43,4 +43,16 @@ mut M13-wins-count         src/app/game.gd "st.wins += 1 if won else 0" "st.wins
 mut M14-history-cap        src/app/game.gd "if profile.history.size() > 40:" "if profile.history.size() > 400:" career Q-CAR-07
 mut M15-star-no-downgrade  src/app/game.gd "	if stars > cur:
 		profile.stars[id] = stars" "	profile.stars[id] = stars" career Q-ACH-04
+mut M16-recover-does-nothing src/app/game.gd "	cm = m
+	cm_ctx = d.get(\"ctx\", {})
+	return complete_match()" "	return {}" recovery Q-REC-01
+mut M17-recover-twice        src/app/game.gd "	if _already_recorded(m):
+		clear_match()           # killed after recording but before the file was cleared: nothing to count
+		return {}" "	if false:
+		return {}" recovery Q-REC-03
+mut M18-ai-prep-random       src/engine/ai.gd "salt * 131) & 0x7fffffffffff
+	return r" "salt * 131) & 0x7fffffffffff
+	r.randomize()
+	return r" recovery Q-REC-08
+mut M19-torn-save-no-backup  src/engine/save_store.gd 'for p in [main + ".tmp", main, main + ".bak"]:' 'for p in [main + ".tmp", main]:' recovery Q-REC-07
 echo; [ $FAILS -eq 0 ] && echo "ALL QA MUTATIONS CAUGHT" || echo "$FAILS NOT CAUGHT"; exit $((FAILS>0))

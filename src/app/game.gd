@@ -149,7 +149,11 @@ func save_match() -> bool:
 		notify("Could not save progress. Free up some storage.", "error")
 	elif wrote:
 		_save_warned = false
+		if _trace_saves:
+			print("SAVED_MATCH phase=%s ball=%d sha=%s" % [cm.s.phase, int(cm.s.ball_counter), SaveStore.digest(cm.s)])
 	return wrote
+
+var _trace_saves: bool = OS.get_environment("CT_TRACE_SAVES") != ""   ## developer trace for the kill-and-resume journey test (tests/journey_kill.sh)
 
 func load_match() -> bool:
 	var d := SaveStore.read("match")
@@ -158,6 +162,21 @@ func load_match() -> bool:
 	cm = CricketMatch.from_save(d.m)
 	cm_ctx = d.get("ctx", {})
 	return true
+
+func recover_finished_match() -> Dictionary:
+	## The final ball is checkpointed like every other ball, but the result is only recorded when the match screen reaches the result
+	## screen, a second or two later. If the app is killed in between, the save holds a finished match that has_saved_match() rightly
+	## does not offer to resume. Record it now (once) so the result is never lost; returns the result summary, or {} if there is nothing to do.
+	var d := SaveStore.read("match")
+	if d.is_empty() or not d.has("m") or d.m.get("phase", "") != "done":
+		return {}
+	var m := CricketMatch.from_save(d.m)
+	if _already_recorded(m):
+		clear_match()           # killed after recording but before the file was cleared: nothing to count
+		return {}
+	cm = m
+	cm_ctx = d.get("ctx", {})
+	return complete_match()
 
 func clear_match() -> void:
 	SaveStore.remove("match")

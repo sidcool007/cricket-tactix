@@ -1,0 +1,9 @@
+tests/journey_kill.sh: line 11: 27122 Killed                  XDG_DATA_HOME=$d CT_TRACE_SAVES=1 xvfb-run -a -s "-screen 0 720x1280x24" godot --path . --rendering-driver opengl3 --resolution 720x1280 -- --drive=1 --matches=1 --scale=3 --anim=1 > "$log1" 2>&1
+JOURNEY kill-after-12-checkpoints PASS killed after checkpoint ball=12 (phase=play); disk ball=12 is that checkpoint; restored ball=12; differences from disk: 4 (next-over AI preparation only)
+tests/journey_kill.sh: line 11: 27400 Killed                  XDG_DATA_HOME=$d CT_TRACE_SAVES=1 xvfb-run -a -s "-screen 0 720x1280x24" godot --path . --rendering-driver opengl3 --resolution 720x1280 -- --drive=1 --matches=1 --scale=3 --anim=1 > "$log1" 2>&1
+JOURNEY kill-mid-innings-2 PASS killed after checkpoint ball=40 (phase=play); disk ball=40 is that checkpoint; restored ball=40; differences from disk: 0 (next-over AI preparation only)
+tests/journey_kill.sh: line 11: 27882 Killed                  XDG_DATA_HOME=$d CT_TRACE_SAVES=1 xvfb-run -a -s "-screen 0 720x1280x24" godot --path . --rendering-driver opengl3 --resolution 720x1280 -- --drive=1 --matches=1 --scale=3 --anim=1 > "$log1" 2>&1
+JOURNEY kill-at-innings-break PASS killed after checkpoint ball=127 (phase=break); disk ball=127 is that checkpoint; restored ball=127; differences from disk: 0 (next-over AI preparation only)
+tests/journey_kill.sh: line 11: 29069 Killed                  XDG_DATA_HOME=$d CT_TRACE_SAVES=1 xvfb-run -a -s "-screen 0 720x1280x24" godot --path . --rendering-driver opengl3 --resolution 720x1280 -- --drive=1 --matches=1 --scale=3 --anim=1 > "$log1" 2>&1
+JOURNEY kill-during-animation PASS killed after checkpoint ball=20 (phase=play); disk ball=20 is that checkpoint; restored ball=20; differences from disk: 0 (next-over AI preparation only)
+JOURNEY SUMMARY all kill/resume cases passed

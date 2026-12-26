@@ -126,6 +126,12 @@ static func after(kind: String, main: Node) -> void:
 			scr.over_title.text = "OVER 4  4/6"
 		"card":
 			scr._open_card()
+		"deadprobe":
+			# audit self-test: plants a visible, enabled button that nothing is connected to; the layout audit must report it
+			var db := GButton.make("PLANTED DEAD BUTTON", "primary", 24)
+			db.position = Vector2(60, 600)
+			db.size = Vector2(500, 84)
+			(main.screen if main.get("screen") != null else scr).add_child(db)
 		"cardstats":
 			scr._open_card()
 			for _i in 2:
