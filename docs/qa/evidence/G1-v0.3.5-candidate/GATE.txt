@@ -1,0 +1,6 @@
+QA gate G1-v0.3.5-candidate  2026-12-26T03:38:43Z  commit 3164b31
+all-full                           PASS  (1336s)
+journeys                           PASS  (376s)
+journey-kill                       PASS  (182s)
+qa-mutation                        FAIL  (194s)
+engine-mutation                    PASS  (10s)

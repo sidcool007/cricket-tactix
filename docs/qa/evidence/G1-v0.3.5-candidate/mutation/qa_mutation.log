@@ -1,0 +1,35 @@
+MUTATION M01-nrr-divided-by-6: caught by Q-CUP-03
+MUTATION M02-forfeit-adds-balls: caught by Q-CUP-08
+MUTATION M03-table-tiebreak: caught by Q-CUP-05
+MUTATION M04-semi-pairing: caught by Q-CUP-09
+MUTATION M05-daily-clock-back: caught by Q-DAILY-06
+MUTATION M06-streak-same-day: caught by Q-DAILY-03
+MUTATION M07-utc-day: caught by Q-DAILY-01
+MUTATION M08-xi-duplicates: caught by Q-DATA-04
+MUTATION M09-challenge-best: caught by Q-CAR-06
+MUTATION M10-best-bowling: MISSED (Q-CAR-02 stayed green)
+QA Q-ACH-04 PASS A replay that earns fewer stars never lowers the stars already earned; the total adds the best per challenge
+QA Q-ACH-05 PASS An achievement is unlocked once and its first unlock time is never overwritten
+QA SUMMARY 14 checks, 0 failed
+MUTATION M11-reset-keeps-stats: caught by Q-CAR-09
+MUTATION M12-profile-damage: caught by Q-PROF-02
+MUTATION M13-wins-count: caught by Q-CAR-01
+MUTATION M14-history-cap: caught by Q-CAR-07
+MUTATION M15-star-no-downgrade: caught by Q-ACH-04
+MUTATION M16-recover-does-nothing: caught by Q-REC-01
+MUTATION M17-recover-twice: caught by Q-REC-03
+MUTATION M18-ai-prep-random: caught by Q-REC-08
+MUTATION M19-torn-save-no-backup: caught by Q-REC-07
+MUTATION M20-network-call: MISSED (Q-ARCH-01 stayed green)
+MUTATION M21-ui-in-engine: MISSED (Q-ARCH-02 stayed green)
+MUTATION M22-local-path: MISSED (Q-ARCH-06 stayed green)
+MUTATION M23-token-committed: MISSED (Q-ARCH-07 stayed green)
+MUTATION M24-keeper-lost: caught by Q-SETUP-05
+MUTATION M25-start-unvalidated: caught by Q-SETUP-04
+MUTATION M26-xi-not-reset: caught by Q-SETUP-03
+MUTATION M27-maiden-counted-always: caught by Q-ACC-04
+MUTATION M28-partnership-balls: caught by Q-ACC-06
+MUTATION M29-commentary-no-wicket: SKIPPED (pattern not found: update this script)
+MUTATION M30-commentary-runout-runs: caught by Q-COMM-01
+MUTATION M31-overlay-writes-early: caught by Q-OVL-01
+MUTATION M32-save-exit-no-write: caught by Q-OVL-03

@@ -1,0 +1,23 @@
+Cricket Tactix test report (full) 2026-12-26T03:26:01Z
+import / compile                   PASS  cannot connect to daemon at tcp:5037: Address family not supported by protocol
+engine unit tests                  PASS  13630 checks, 0 failures
+engine fuzzer (100 matches)        PASS  FUZZ RESULT: no violations
+Cup integrity (no free retries)    PASS  CUP INTEGRITY OK
+executable rules and design spec   PASS  SPEC SUMMARY 65 requirements, 0 failed
+module QA checks (cup, daily, career, challenges, settings, data, profile) PASS  QA SUMMARY 98 checks, 0 failed
+smoke (one full simulated match)   PASS  done in 5148ms { "type": "win", "winner": 0, "by": "runs", "margin": 70, "text": "INDUS TI
+calibration bands (150 matches)    PASS  CALIB OK runs/over 8.07, dot% 41.3, boundary% 15.9, wkts/inn 5.98, chase win% 54.0
+experience guardrails (tension, boredom) PASS  EXPERIENCE SUMMARY 0 guardrails failed
+batting exploit sweep              PASS  STRAT OK smart 37 vs best fixed 13
+bowling exploit sweep              PASS  BOWL OK best fixed 30 vs hint 70
+UI bot: full match                 PASS  DRIVE OK presses=283 matches=1 seen={ "NEXT": 2, "START MATCH": 1, "HEADS": 1, "BAT FIRST"
+new player: taps to first decision (<= 14) PASS  DRIVE FIRST_DECISION taps=6 ms=1271
+pacing (match duration at 1x/2x)   PASS  PACING OK guardrails: T20 at 5 s thinking 20-45 min (got 28.1), T5 under 10 min (got 7.0),
+UI bot: Tactix Cup                 PASS  DRIVE OK presses=253 matches=1 seen={ "START THE CUP": 1, "PLAY MATCH": 2, "HEADS": 1, "PL
+UI chaos soak (3000 actions)       PASS  CHAOS actions=3001 screens={ "menu": 315, "stats": 100, "teams": 199, "tournament": 200, "
+touch targets >= 82 px             PASS  CHAOS small touch targets (<82 px tall at 720 wide): 0
+layout audit (touch, clip, overlap, size) PASS  AUDIT OK 89 screens audited, 0 layout errors (5 graceful ellipsis warnings under the long-
+screenshot matrix (4 sizes)        PASS  SHOTS OK 89 screenshots, none blank, contact sheets in build/test-report/sheet_*.png
+script errors while rendering      PASS  none
+
+ALL PASS

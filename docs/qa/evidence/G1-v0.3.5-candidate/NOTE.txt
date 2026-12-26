@@ -1,0 +1,7 @@
+Gate run G1 at commit 3164b31. Result: 4 of 5 stages PASS. The QA mutation stage FAILED honestly: 6 of 32 mutations were not caught.
+  M10 (best bowling): the check had no tie cases (weak test). Added Q-CAR-10 with a table of tie cases.
+  M20-M23 (planted network call, UI in engine, local path, token): the planted line was inserted before "extends" and did not compile, so the
+      suite produced no result. The architecture checks themselves are fine (all four are caught once the line is planted correctly).
+      The harness now reports such a mutation as BROKEN instead of "stayed green".
+  M29: pattern out of date after commentary was shortened. Pattern updated.
+All 6 were re-run after the fixes and caught (see ../G2-*/mutation). G2 is the complete re-run on the final code.
