@@ -361,6 +361,11 @@ func _sec_career() -> void:
 	var hist_ok: bool = G.profile.history.size() == 8
 	for i in mini(G.profile.history.size(), 8):
 		hist_ok = hist_ok and String(G.profile.history[i].text) == hist_texts[i]
+	var bf := [[3, 20, 2, 10, true], [2, 10, 3, 20, false], [3, 18, 3, 20, true], [3, 22, 3, 20, false], [3, 20, 3, 20, false], [0, 0, -1, 0, true], [1, 9, 0, 0, true], [0, 9, 1, 30, false]]
+	var bf_ok := true
+	for c in bf:
+		bf_ok = bf_ok and G.better_figures(c[0], c[1], c[2], c[3]) == c[4]
+	req("Q-CAR-10", "Best bowling comparison: more wickets wins, the same wickets are decided by fewer runs, equal figures do not replace, the first spell replaces nothing", bf_ok)
 	req("Q-CAR-03", "Match history has one entry per match, newest first, each with the real result text", hist_ok)
 	# duplicates, interruptions and restarts
 	var snap_stats := var_to_bytes(G.profile.stats)

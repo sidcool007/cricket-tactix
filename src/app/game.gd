@@ -211,6 +211,10 @@ func discard_match() -> void:
 	cm_ctx = {}
 
 # ------------------------------------------------------------------------------ results & career
+static func better_figures(w: int, r: int, best_w: int, best_r: int) -> bool:
+	## Bowling figures w/r beat the best so far: more wickets, or the same wickets for fewer runs.
+	return w > best_w or (w == best_w and r < best_r)
+
 func finish_match() -> Dictionary:
 	## Records a completed match into the profile. Returns summary data for the result screen.
 	var m := cm
@@ -263,7 +267,7 @@ func finish_match() -> Dictionary:
 				if String(st.get("best_fig", "")).contains("/"):
 					cur_w = int(String(st.best_fig).split("/")[0])
 					cur_r = int(String(st.best_fig).split("/")[1])
-				if wcard.wkts > cur_w or (wcard.wkts == cur_w and wcard.runs < cur_r):
+				if better_figures(int(wcard.wkts), int(wcard.runs), cur_w, cur_r):
 					st["best_fig"] = "%d/%d" % [wcard.wkts, wcard.runs]
 					st["best_fig_name"] = m.s.teams[user].xi[i].name
 		st.matches += 1

@@ -20,7 +20,8 @@ open(p,"w").write(s.replace(old,new,1))
 PY
   if [ $? -ne 0 ]; then echo "MUTATION $id: SKIPPED (pattern not found: update this script)" | tee -a "$LOG"; FAILS=$((FAILS+1)); git checkout -- "$file"; return; fi
   out=$(XDG_DATA_HOME=$(mktemp -d) timeout 400 godot --headless --script tests/qa_modules.gd -- $sec 2>&1)
-  if echo "$out" | grep -qE "^QA $chk FAIL"; then echo "MUTATION $id: caught by $chk" | tee -a "$LOG"; else echo "MUTATION $id: MISSED ($chk stayed green)" | tee -a "$LOG"; echo "$out" | grep -E "^QA" | tail -n 3 >> "$LOG"; FAILS=$((FAILS+1)); fi
+  if ! echo "$out" | grep -qE "^QA $chk (PASS|FAIL)"; then echo "MUTATION $id: BROKEN (the suite produced no result for $chk: the planted change does not compile or the section stopped; fix the mutation)" | tee -a "$LOG"; echo "$out" | grep -E "SCRIPT ERROR|Parse" | head -n 2 >> "$LOG"; FAILS=$((FAILS+1))
+  elif echo "$out" | grep -qE "^QA $chk FAIL"; then echo "MUTATION $id: caught by $chk" | tee -a "$LOG"; else echo "MUTATION $id: MISSED ($chk stayed green)" | tee -a "$LOG"; echo "$out" | grep -E "^QA" | tail -n 3 >> "$LOG"; FAILS=$((FAILS+1)); fi
   git checkout -- "$file"
 }
 mut M01-nrr-divided-by-6   src/engine/tournament.gd "x.nrr = (f - a2) if x.bf > 0 and x.ba > 0 else 0.0" "x.nrr = (f - a2) / 6.0 if x.bf > 0 else 0.0" cup Q-CUP-03
@@ -32,7 +33,7 @@ mut M06-streak-same-day    src/app/streak.gd "return streak if done_day >= day e
 mut M07-utc-day            src/app/game.gd "return int(floor(unix_seconds / 86400.0))" "return int(floor(unix_seconds / 86400.0)) + 1" daily Q-DAILY-01
 mut M08-xi-duplicates      src/engine/content.gd 'if seen.has(i):' 'if false:' data Q-DATA-04
 mut M09-challenge-best     src/app/game.gd 'if m.s.scenario == "" and bc.runs > st.best:' 'if bc.runs > st.best:' career Q-CAR-06
-mut M10-best-bowling       src/app/game.gd "wcard.wkts > cur_w or (wcard.wkts == cur_w and wcard.runs < cur_r)" "wcard.wkts > cur_w or (wcard.wkts == cur_w and wcard.runs > cur_r)" career Q-CAR-02
+mut M10-best-bowling       src/app/game.gd "return w > best_w or (w == best_w and r < best_r)" "return w > best_w or (w == best_w and r > best_r)" career Q-CAR-10
 mut M11-reset-keeps-stats  src/app/game.gd "	profile = _default_profile()
 	profile.settings = keep" "	profile.settings = keep" career Q-CAR-09
 mut M12-profile-damage     src/app/game.gd "	elif SaveStore.has_files(\"profile\"):
@@ -55,13 +56,13 @@ mut M18-ai-prep-random       src/engine/ai.gd "salt * 131) & 0x7fffffffffff
 	r.randomize()
 	return r" recovery Q-REC-08
 mut M19-torn-save-no-backup  src/engine/save_store.gd 'for p in [main + ".tmp", main, main + ".bak"]:' 'for p in [main + ".tmp", main]:' recovery Q-REC-07
-mut M20-network-call         src/engine/content.gd "class_name Content" "class_name Content
+mut M20-network-call         src/engine/content.gd "extends RefCounted" "extends RefCounted
 var _planted = HTTPRequest.new()" arch Q-ARCH-01
-mut M21-ui-in-engine         src/engine/content.gd "class_name Content" "class_name Content
+mut M21-ui-in-engine         src/engine/content.gd "extends RefCounted" "extends RefCounted
 var _planted = Tok.GOLD" arch Q-ARCH-02
-mut M22-local-path           src/engine/content.gd "class_name Content" "class_name Content
+mut M22-local-path           src/engine/content.gd "extends RefCounted" "extends RefCounted
 const _PLANTED = \"/home/user/secret\"" arch Q-ARCH-06
-mut M23-token-committed      src/engine/content.gd "class_name Content" "class_name Content
+mut M23-token-committed      src/engine/content.gd "extends RefCounted" "extends RefCounted
 const _PLANTED = \"api_key = 'abcdefghijklmnop1234'\"" arch Q-ARCH-07
 mut M24-keeper-lost          src/ui/screens/setup_screen.gd '"keeper_user": chosen.find(keeper_sq)' '"keeper_user": 0' setup Q-SETUP-05
 mut M25-start-unvalidated    src/ui/screens/setup_screen.gd '	if err != "":
@@ -75,7 +76,7 @@ mut M26-xi-not-reset         src/ui/screens/setup_screen.gd "	xi_for = mine
 mut M27-maiden-counted-always src/engine/cricket_match.gd "			wcard.maidens += 1" "			wcard.maidens += 2" acc Q-ACC-04
 mut M28-partnership-balls     src/engine/cricket_match.gd "		inn.part.balls += 1" "		inn.part.balls += 2" acc Q-ACC-06
 mut M29-commentary-no-wicket  src/engine/commentary.gd '		if ev.extra == "noball":
-			out = "NO BALL! %s oversteps, yet there is a wicket. %s Free hit next." % [b, out]' '		if false:
+			out = "NO BALL! %s Free hit next." % out' '		if false:
 			pass' comm Q-COMM-01
 mut M30-commentary-runout-runs src/engine/commentary.gd '		if w.kind == "run_out" and int(ev.bat_runs) > 0:' '		if false:' comm Q-COMM-01
 mut M31-overlay-writes-early  src/ui/screens/match_screen.gd "				st.bowler = ki
