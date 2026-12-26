@@ -10,6 +10,7 @@ trap 'git checkout -- $FILES' EXIT
 FAILS=0
 mut() { # id  file  python-replace-old  python-replace-new  section  check-that-must-fail
   local id=$1 file=$2 old=$3 new=$4 sec=$5 chk=$6
+  [ -n "$ONLY" ] && [[ ",$ONLY," != *",${id%%-*},"* ]] && return     # ONLY=M04,M06 runs just those mutations
   python3 - "$file" "$old" "$new" <<'PY'
 import sys
 p,old,new=sys.argv[1:4]
@@ -27,7 +28,7 @@ mut M02-forfeit-adds-balls src/app/game.gd '"ra_balls": 0, "rb_runs": 0, "rb_bal
 mut M03-table-tiebreak     src/engine/tournament.gd "(p.nrr == q.nrr and p.team < q.team)" "(p.nrr == q.nrr and p.team > q.team)" cup Q-CUP-05
 mut M04-semi-pairing       src/engine/tournament.gd 't.playoffs = [[top[0], top[3], "S1"], [top[1], top[2], "S2"]]' 't.playoffs = [[top[0], top[1], "S1"], [top[2], top[3], "S2"]]' cup Q-CUP-09
 mut M05-daily-clock-back   src/app/game.gd "return int(profile.daily.done_day) >= today()" "return int(profile.daily.done_day) == today()" daily Q-DAILY-06
-mut M06-streak-same-day    src/app/streak.gd "return streak if done_day >= day else" "return streak if done_day > day else" daily Q-DAILY-05
+mut M06-streak-same-day    src/app/streak.gd "return streak if done_day >= day else" "return streak if done_day > day else" daily Q-DAILY-03
 mut M07-utc-day            src/app/game.gd "return int(floor(unix_seconds / 86400.0))" "return int(floor(unix_seconds / 86400.0)) + 1" daily Q-DAILY-01
 mut M08-xi-duplicates      src/engine/content.gd 'if seen.has(i):' 'if false:' data Q-DATA-04
 mut M09-challenge-best     src/app/game.gd 'if m.s.scenario == "" and bc.runs > st.best:' 'if bc.runs > st.best:' career Q-CAR-06

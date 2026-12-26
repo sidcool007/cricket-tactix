@@ -40,6 +40,8 @@ static func run(main: Control, tag: String) -> int:
 			errors.append("target-size %s is %dx%d px (minimum %d)" % [_name(t), int(full.size.x), int(full.size.y), int(MIN_TARGET)])
 		if not _inside_scroll(t) and (full.position.x < vp.position.x - 2.0 or full.end.x > vp.end.x + 2.0 or full.position.y < vp.position.y - 2.0 or full.end.y > vp.end.y + 2.0):
 			errors.append("off-screen %s rect=%s viewport=%s" % [_name(t), str(full), str(vp)])
+		if not t.disabled and t.get_signal_connection_list("pressed").is_empty() and t.get_signal_connection_list("toggled").is_empty():
+			errors.append("dead-button %s is visible and enabled but nothing is connected to it" % _name(t))
 		if not t.disabled:
 			var p := r.get_center()
 			var top := _topmost_at(scope, p)

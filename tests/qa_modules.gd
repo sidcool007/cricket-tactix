@@ -24,6 +24,21 @@ func _initialize() -> void:
 			G.profile = G._default_profile()
 			G.discard_match()
 			call("_sec_" + sec)
+	# A check that never ran (the section stopped early) must not look like a pass: every ID written in this file for the sections
+	# that were requested has to have reported a result.
+	var prefixes := {"cup": ["Q-CUP-"], "daily": ["Q-DAILY-"], "career": ["Q-CAR-", "Q-ACH-"], "challenges": ["Q-CHAL-"], "settings": ["Q-SET-"], "data": ["Q-DATA-"], "profile": ["Q-PROF-"]}
+	var self_src := FileAccess.get_file_as_string("res://tests/qa_modules.gd")
+	var rx := RegEx.new()
+	rx.compile("req\\(\"(Q-[A-Z]+-[0-9]+)\"")
+	var reported := {}
+	for r in results:
+		reported[r[0]] = true
+	for mt in rx.search_all(self_src):
+		var id := mt.get_string(1)
+		for sec in prefixes:
+			if (only.is_empty() or only.has(sec)) and prefixes[sec].any(func(pf): return id.begins_with(pf)) and not reported.has(id):
+				results.append([id, false, "check did not run: its section stopped early (see SCRIPT ERROR above)", ""])
+				reported[id] = true
 	var fails := 0
 	for r in results:
 		if not r[1]:
@@ -173,10 +188,10 @@ func _sec_cup() -> void:
 		var tab2 := Tournament.table(tt2)
 		var top4: Array = [tab2[0].team, tab2[1].team, tab2[2].team, tab2[3].team]
 		var semis_ok: bool = tt2.results.has(Tournament.key(top4[0], top4[3], "S1")) and tt2.results.has(Tournament.key(top4[1], top4[2], "S2"))
-		var s1w: int = tt2.results[Tournament.key(top4[0], top4[3], "S1")].winner
-		var s2w: int = tt2.results[Tournament.key(top4[1], top4[2], "S2")].winner
+		var s1w: int = int(tt2.results.get(Tournament.key(top4[0], top4[3], "S1"), {}).get("winner", -1))
+		var s2w: int = int(tt2.results.get(Tournament.key(top4[1], top4[2], "S2"), {}).get("winner", -1))
 		var fkey := Tournament.key(s1w, s2w, "F")
-		var final_ok: bool = tt2.results.has(fkey) and tt2.results[fkey].winner == tt2.champion
+		var final_ok: bool = tt2.results.has(fkey) and int(tt2.results[fkey].get("winner", -2)) == int(tt2.champion)
 		if league != 28 or not semis_ok or not final_ok or s1w not in [top4[0], top4[3]] or s2w not in [top4[1], top4[2]]:
 			lifecycle_ok = false
 			detail += " seed%d league=%d semis=%s final=%s;" % [seed_i, league, str(semis_ok), str(final_ok)]

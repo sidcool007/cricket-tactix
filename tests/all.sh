@@ -24,7 +24,7 @@ gd unit tests/run_tests.gd;                     verdict "engine unit tests" "$R/
 gd fuzz tests/fuzz_engine.gd -- 100;            verdict "engine fuzzer (100 matches)" "$R/logs/fuzz.log" "no violations" "FUZZ RESULT: [^n]|SCRIPT ERROR"
 XDG_DATA_HOME=$(mktemp -d) T=120 gd cup tests/cup_integrity.gd; verdict "Cup integrity (no free retries)" "$R/logs/cup_integrity.log" "CUP INTEGRITY OK" "CUP INTEGRITY FAIL|CUP FAIL|SCRIPT ERROR"
 XDG_DATA_HOME=$(mktemp -d) T=600 gd spec tests/spec_rules.gd
-verdict "executable rules and design spec" "$R/logs/spec.log" "SPEC SUMMARY [0-9]+ requirements, 0 failed" "SPEC [A-Z0-9-]+ FAIL|SCRIPT ERROR|SPEC SUMMARY [0-9]+ requirements, [1-9]"
+verdict "executable rules and design spec" "$R/logs/spec.log" "SPEC SUMMARY (6[5-9]|[7-9][0-9]|[0-9]{3,}) requirements, 0 failed" "SPEC [A-Z0-9-]+ FAIL|SCRIPT ERROR|SPEC SUMMARY [0-9]+ requirements, [1-9]"
 python3 - "$R/logs/spec.log" > "$R/spec_report.md" <<'PY'
 import re,sys
 rows=[l.split(" ",3) for l in open(sys.argv[1]) if l.startswith("SPEC R-")]
@@ -34,6 +34,8 @@ for r in rows:
     print("| %s | %s | %s |"%(r[1],r[2],(r[3] if len(r)>3 else "").strip()))
 print("\n%d requirements" % len(rows))
 PY
+XDG_DATA_HOME=$(mktemp -d) T=900 gd qa tests/qa_modules.gd
+verdict "module QA checks (cup, daily, career, challenges, settings, data, profile)" "$R/logs/qa.log" "QA SUMMARY ([5-9][0-9]|[0-9]{3,}) checks, 0 failed" "QA [A-Z0-9-]+ FAIL|SCRIPT ERROR|QA SUMMARY [0-9]+ checks, [1-9]"
 gd smoke tests/smoke.gd;                        verdict "smoke (one full simulated match)" "$R/logs/smoke.log" "done in" "SCRIPT ERROR|FAIL"
 gd calib tests/calibrate.gd -- 150 quick
 # calibration bands: realistic T20 ranges, wide enough for N=150 noise
