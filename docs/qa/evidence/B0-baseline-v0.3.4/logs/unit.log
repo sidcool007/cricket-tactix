@@ -1,0 +1,100 @@
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+
+Scorecard invariants
+Determinism and save/restore
+Repertoire and bowling rules
+Free hit and extras
+Fielding restrictions
+Ties and super overs
+Daily streak and predictability rule
+Save recovery
+ERROR: Condition "count < 0 || count > len" is true. Returning: ERR_INVALID_DATA
+   at: decode_variant (core/io/marshalls.cpp:926)
+   GDScript backtrace (most recent call first):
+       [0] unpack (res://src/engine/save_store.gd:26)
+       [1] _read_file (res://src/engine/save_store.gd:56)
+       [2] read (res://src/engine/save_store.gd:89)
+       [3] test_save_recovery (res://tests/run_tests.gd:269)
+       [4] _init (res://tests/run_tests.gd:20)
+ERROR: Error when trying to decode Variant.
+   at: decode_variant (core/io/marshalls.cpp:860)
+   GDScript backtrace (most recent call first):
+       [0] unpack (res://src/engine/save_store.gd:26)
+       [1] _read_file (res://src/engine/save_store.gd:56)
+       [2] read (res://src/engine/save_store.gd:89)
+       [3] test_save_recovery (res://tests/run_tests.gd:269)
+       [4] _init (res://tests/run_tests.gd:20)
+ERROR: Condition "strlen < 0 || strlen + pad > len" is true. Returning: ERR_FILE_EOF
+   at: _decode_string (core/io/marshalls.cpp:108)
+   GDScript backtrace (most recent call first):
+       [0] unpack (res://src/engine/save_store.gd:26)
+       [1] _read_file (res://src/engine/save_store.gd:56)
+       [2] read (res://src/engine/save_store.gd:89)
+       [3] test_save_recovery (res://tests/run_tests.gd:283)
+       [4] _init (res://tests/run_tests.gd:20)
+ERROR: Error when trying to decode Variant.
+   at: decode_variant (core/io/marshalls.cpp:851)
+   GDScript backtrace (most recent call first):
+       [0] unpack (res://src/engine/save_store.gd:26)
+       [1] _read_file (res://src/engine/save_store.gd:56)
+       [2] read (res://src/engine/save_store.gd:89)
+       [3] test_save_recovery (res://tests/run_tests.gd:283)
+       [4] _init (res://tests/run_tests.gd:20)
+  checkpoint write: 3.45 ms each (state 70828 bytes)
+Input hardening
+WARNING: play_ball refused: phase=toss
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:325)
+         [1] test_input_hardening (res://tests/run_tests.gd:324)
+         [2] _init (res://tests/run_tests.gd:21)
+WARNING: play_ball refused: intent=4 bowler=-1
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:329)
+         [1] test_input_hardening (res://tests/run_tests.gd:329)
+         [2] _init (res://tests/run_tests.gd:21)
+WARNING: play_ball refused: intent=0 bowler=9
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:329)
+         [1] test_input_hardening (res://tests/run_tests.gd:335)
+         [2] _init (res://tests/run_tests.gd:21)
+WARNING: play_ball refused: intent=5 bowler=9
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:329)
+         [1] test_input_hardening (res://tests/run_tests.gd:335)
+         [2] _init (res://tests/run_tests.gd:21)
+WARNING: play_ball refused: intent=7 bowler=9
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:329)
+         [1] test_input_hardening (res://tests/run_tests.gd:335)
+         [2] _init (res://tests/run_tests.gd:21)
+WARNING: play_ball refused: intent=-1 bowler=9
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:329)
+         [1] test_input_hardening (res://tests/run_tests.gd:335)
+         [2] _init (res://tests/run_tests.gd:21)
+WARNING: play_ball refused: intent=99 bowler=9
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:329)
+         [1] test_input_hardening (res://tests/run_tests.gd:335)
+         [2] _init (res://tests/run_tests.gd:21)
+WARNING: play_ball refused: delivery  is not legal for this bowler now
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:342)
+         [1] test_input_hardening (res://tests/run_tests.gd:338)
+         [2] _init (res://tests/run_tests.gd:21)
+WARNING: play_ball refused: delivery banana is not legal for this bowler now
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:342)
+         [1] test_input_hardening (res://tests/run_tests.gd:339)
+         [2] _init (res://tests/run_tests.gd:21)
+
+13630 checks, 0 failures

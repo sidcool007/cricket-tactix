@@ -49,11 +49,3 @@ func _load() -> void:
 	await get_tree().create_timer(maxf(0.05, 1.0 - (Time.get_ticks_msec() - t0) / 1000.0)).timeout
 	Game.go("menu", {}, false)
 
-class Logo extends Control:
-	func _draw() -> void:
-		var f := Tok.font("display")
-		draw_string(f, Vector2(0, 100), "CRICKET", HORIZONTAL_ALIGNMENT_LEFT, -1, 112, Tok.TEXT)
-		draw_colored_polygon(PackedVector2Array([Vector2(0, 112), Vector2(500, 112), Vector2(466, 206), Vector2(0, 206)]), Tok.GOLD)
-		draw_string(f, Vector2(16, 194), "TACTIX", HORIZONTAL_ALIGNMENT_LEFT, -1, 112, Color("10161C"))
-		draw_circle(Vector2(560, 150), 16, Color("D6372C"))
-		draw_arc(Vector2(560, 150), 9, 0.4, 2.6, 10, Color(1, 1, 1, 0.85), 2.0, true)

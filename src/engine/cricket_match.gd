@@ -71,8 +71,6 @@ func bowler_p(i: int, inn: Dictionary = {}) -> Dictionary:
 	var n: Dictionary = cur() if inn.is_empty() else inn
 	return s.teams[n.bowl].xi[i]
 
-func over_of(inn: Dictionary) -> int:
-	return inn.balls / 6
 
 func in_powerplay(inn: Dictionary = {}) -> bool:
 	var n: Dictionary = cur() if inn.is_empty() else inn
@@ -746,8 +744,6 @@ func step_ai(fast: bool = false) -> Dictionary:
 	var dv := _legalise(AI.choose_delivery(self))
 	return play_ball(intent, dv)
 
-func save_dict() -> Dictionary:
-	return s
 
 func step_quick() -> Dictionary:
 	## Heuristic AI-vs-AI step (no look-ahead) for background fixtures.

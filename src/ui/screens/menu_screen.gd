@@ -113,8 +113,6 @@ class XpBar extends Control:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.10))
 		draw_rect(Rect2(Vector2.ZERO, Vector2(size.x * clampf(frac, 0.0, 1.0), size.y)), Tok.GOLD)
 
-func _stat(v: String, k: String) -> Control:
-	return UI.vbox([UI.label(v, 34, Tok.TEXT, "display"), UI.label(k, 14, Tok.TEXT_2, "bold")], -2)
 
 func _continue() -> void:
 	if Game.load_match():
@@ -122,15 +120,6 @@ func _continue() -> void:
 		Game.go("match", {"resume": true}, false)
 	else:
 		Game.notify("The saved match could not be restored.", "error")
-
-class SplashLogo extends Control:
-	func _draw() -> void:
-		var f := Tok.font("display")
-		# gold slab behind the second word, cut on the diagonal like a broadcast lower-third
-		draw_colored_polygon(PackedVector2Array([Vector2(0, 96), Vector2(430, 96), Vector2(402, 172), Vector2(0, 172)]), Tok.GOLD)
-		draw_string(f, Vector2(0, 84), "CRICKET", HORIZONTAL_ALIGNMENT_LEFT, -1, 92, Tok.TEXT)
-		draw_string(f, Vector2(14, 160), "TACTIX", HORIZONTAL_ALIGNMENT_LEFT, -1, 92, Color("10161C"))
-		draw_string(Tok.font("bold"), Vector2(440, 150), "T20", HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Tok.GOLD)
 
 ## Flat top-down illustration: an angled pitch with creases and stumps running across the screen, a red ball on a dotted arc.
 class MenuHero extends Control:

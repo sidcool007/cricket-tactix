@@ -611,5 +611,3 @@ func _nearest(p: Vector2) -> int:
 			best = i
 	return best
 
-func shot_point(angle: float, r: float) -> Vector2:
-	return fpos(angle, r)

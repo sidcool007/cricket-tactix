@@ -126,8 +126,6 @@ static func box(bg: Color, radius: int = R, border: Color = Color(0, 0, 0, 0), b
 	s.anti_aliasing = true
 	return s
 
-static func team_color(c: String) -> Color:
-	return Color(c)
 
 static func readable_on(c: Color) -> Color:
 	return Color("10161C") if c.get_luminance() > 0.45 else Color("FFFFFF")

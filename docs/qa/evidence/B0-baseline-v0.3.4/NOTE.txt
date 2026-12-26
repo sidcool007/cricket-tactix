@@ -1,0 +1,2 @@
+The test report in this folder was produced by `tests/all.sh full` at 2026-12-25T18:48Z on commit ae5c495 plus no uncommitted source changes.
+It was archived at commit 019c19c. Between the two commits only ci/emulator_smoke.sh, an APP_EXIT log print in src/app/main.gd and docs changed.

@@ -43,11 +43,6 @@ const VENUES := [
 	{"name": "Lakeside Cricket Club", "city": "Still Waters", "pitch": "slow", "size": 1.08, "night": false},
 ]
 
-static func team_def(id: String) -> Dictionary:
-	for t in TEAMS:
-		if t.id == id:
-			return t
-	return TEAMS[0]
 
 static func world() -> Array:
 	var out: Array = []

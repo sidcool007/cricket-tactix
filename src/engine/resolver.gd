@@ -57,8 +57,6 @@ const SECTOR_BASE := {
 	6: [.30, .27, .11, .02, .01, .02, .05, .22],
 }
 
-static func intent_label(i: int) -> String:
-	return {1: "Rotate Strike", 2: "Push for Two", 3: "Find the Gap", 4: "Find the Boundary", 6: "Attack the Boundary"}[i]
 
 # ---------------------------------------------------------------------------------------------
 static func bat_eff(c: Dictionary) -> float:

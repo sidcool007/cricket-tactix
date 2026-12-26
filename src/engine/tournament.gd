@@ -132,8 +132,6 @@ static func user_fixture(t: Dictionary) -> Array:
 				return [f[0], f[1]]
 	return []
 
-static func current_tag(t: Dictionary) -> String:
-	return "L" if t.stage == "league" else ("S" if t.stage == "semi" else "F")
 
 static func advance(t: Dictionary, teams: Array) -> void:
 	## Called after the user's fixture (or when eliminated) to move the competition forward.
