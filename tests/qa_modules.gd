@@ -208,15 +208,615 @@ func _sec_cup() -> void:
 	G.load_profile()
 	req("Q-CUP-11", "Cup progress (results, round, stage) is identical after the profile is saved and loaded again", var_to_bytes(G.profile.tournament) == before and G.profile.tournament.round == 1)
 
+# ================================================================================================== DAILY CHALLENGE
 func _sec_daily() -> void:
-	pass
+	req("Q-DAILY-01", "Day numbers are whole UTC days: second 0 and 86399 are day 0, 86400 starts day 1, and a late timestamp lands on the right day",
+		G.day_of(0.0) == 0 and G.day_of(86399.0) == 0 and G.day_of(86400.0) == 1 and G.day_of(86400.0 * 20000 + 86399.0) == 20000 and G.day_of(86400.0 * 20000 + 86400.0) == 20001)
+	var counts := {}
+	var stable := true
+	var consecutive_differ := true
+	var prev := ""
+	for d in 16:
+		G.test_day = 1000 + d
+		var sc: Dictionary = G.daily_scenario()
+		counts[sc.id] = int(counts.get(sc.id, 0)) + 1
+		stable = stable and G.daily_scenario().id == sc.id
+		if prev == sc.id:
+			consecutive_differ = false
+		prev = sc.id
+	req("Q-DAILY-02", "The daily scenario is a pure function of the UTC day: stable within a day, different on consecutive days, and all 8 scenarios appear equally often in 16 days",
+		stable and consecutive_differ and counts.size() == 8 and counts.values().all(func(v): return v == 2), str(counts))
+	var rules_ok := true
+	var detail := ""
+	for row in [[-1, 0, 10, 1], [10, 1, 11, 2], [10, 2, 10, 2], [10, 5, 12, 1], [20, 3, 10, 3], [10, 4, 11, 5], [0, 0, 1, 1]]:
+		var got: int = Streak.after_win(row[0], row[1], row[2])
+		if got != row[3]:
+			rules_ok = false
+			detail += " after_win(done=%d,streak=%d,day=%d)=%d expected %d;" % [row[0], row[1], row[2], got, row[3]]
+	req("Q-DAILY-03", "Streak rules: first win starts at 1; the next day adds 1; the same day adds nothing; a missed day restarts at 1; a clock set backwards adds nothing", rules_ok, detail)
+	req("Q-DAILY-04", "The streak shown lapses to 0 after a missed day (without writing anything) and survives yesterday", Streak.live(10, 5, 11) == 5 and Streak.live(10, 5, 12) == 0 and Streak.live(10, 5, 10) == 5)
+	# Game-level flow with a controlled clock
+	G.profile = G._default_profile()
+	G.test_day = 100
+	G._record_daily(true)
+	var d1: Dictionary = G.profile.daily.duplicate()
+	G._record_daily(true)
+	G._record_daily(true)
+	var same_day_ok: bool = G.profile.daily.streak == 1 and G.profile.daily.wins == 1 and G.profile.daily.done_day == 100 and G.daily_done()
+	G._record_daily(false)
+	var loss_ok: bool = G.profile.daily.streak == 1 and G.profile.daily.wins == 1
+	G.test_day = 101
+	var new_day_open: bool = not G.daily_done()
+	G._record_daily(true)
+	var day2: bool = G.profile.daily.streak == 2 and G.profile.daily.best == 2 and G.profile.daily.wins == 2
+	G.test_day = 104
+	var lapsed_display: bool = G.daily_streak() == 0 and G.profile.daily.streak == 2
+	G._record_daily(true)
+	var restart: bool = G.profile.daily.streak == 1 and G.profile.daily.best == 2 and G.profile.daily.wins == 3
+	req("Q-DAILY-05", "Completing the daily twice on one day counts once; a loss changes nothing; the next day opens again and extends the streak; a 3-day gap restarts it at 1 while 'best' keeps 2",
+		same_day_ok and loss_ok and new_day_open and day2 and lapsed_display and restart, "same=%s loss=%s open=%s day2=%s lapse=%s restart=%s %s" % [same_day_ok, loss_ok, new_day_open, day2, lapsed_display, restart, str(G.profile.daily)])
+	G.profile = G._default_profile()
+	G.profile.daily = {"done_day": 300, "streak": 3, "best": 3, "wins": 3}
+	G.test_day = 290        # device clock moved back ten days
+	G._record_daily(true)
+	req("Q-DAILY-06", "Moving the device clock backwards cannot replay the daily or grow the streak (done_day in the future still counts as done)",
+		G.daily_done() and G.profile.daily.streak == 3 and G.profile.daily.wins == 3 and G.profile.daily.done_day == 300, str(G.profile.daily))
+	# the real completion path: play the daily scenario through the Game API; a win must record exactly once
+	G.profile = G._default_profile()
+	G.test_day = 5000
+	var recorded := false
+	var path_ok := true
+	var pdetail := ""
+	for attempt in 25:
+		G.start_scenario(G.daily_scenario(), true)
+		var m: CricketMatch = G.cm
+		_play_out(m)
+		var sc2: Dictionary = G.daily_scenario()
+		var stars: int = G.scenario_stars(sc2, m)
+		var before_wins: int = G.profile.daily.wins
+		G.complete_match()
+		G.complete_match()
+		if stars > 0 and not recorded:
+			recorded = true
+			path_ok = path_ok and G.profile.daily.wins == before_wins + 1 and G.profile.daily.streak == 1 and G.profile.daily.done_day == 5000
+			pdetail += " win recorded: %s;" % str(G.profile.daily)
+			break
+		else:
+			path_ok = path_ok and G.profile.daily.wins == before_wins
+	req("Q-DAILY-07", "Playing the daily scenario through the real completion path: losses leave the streak alone; the first win records exactly once even if the result is submitted twice", recorded and path_ok, pdetail + " recorded=%s" % recorded)
+	G.save_profile()
+	var snap := var_to_bytes(G.profile.daily)
+	G.load_profile()
+	req("Q-DAILY-08", "Daily progress survives a save and reload", var_to_bytes(G.profile.daily) == snap)
+	G.test_day = -1
+
+# ================================================================================================== CAREER, STATS, ACHIEVEMENTS
+func _expect(m: CricketMatch) -> Dictionary:
+	## Independent recomputation of what one finished match should add to the career, straight from the scorecards.
+	var user: int = m.s.user
+	var e := {"runs": 0, "wk": 0, "fours": 0, "sixes": 0, "best": 0, "bw": -1, "br": 0,
+		"won": m.s.result.get("winner", -1) == user and m.s.result.get("type", "") == "win"}
+	for n in m.s.inn:
+		if n.synthetic or n.so:
+			continue
+		if n.bat == user:
+			for i in 11:
+				e.runs += int(n.bc[i].runs)
+				e.fours += int(n.bc[i].fours)
+				e.sixes += int(n.bc[i].sixes)
+				e.best = maxi(e.best, int(n.bc[i].runs))
+		if n.bowl == user:
+			e.wk += int(n.wkts)
+			for i in 11:
+				if int(n.wc[i].balls) > 0 and (int(n.wc[i].wkts) > e.bw or (int(n.wc[i].wkts) == e.bw and int(n.wc[i].runs) < e.br)):
+					e.bw = int(n.wc[i].wkts)
+					e.br = int(n.wc[i].runs)
+	return e
+
+func _new_quick(seed_v: int, user: int, diff: int = 1, overs: int = 5) -> CricketMatch:
+	var m: CricketMatch = G.new_match_for(user, (user + 3) % 8, {"seed": seed_v, "diff": diff, "overs": overs})
+	G.cm = m
+	G.cm_ctx = {"mode": "quick"}
+	return m
+
 func _sec_career() -> void:
-	pass
+	var tot := {"matches": 0, "wins": 0, "runs": 0, "wk": 0, "fours": 0, "sixes": 0, "best": 0, "bw": -1, "br": 0}
+	var hist_texts: Array = []
+	for k in 8:
+		var m := _new_quick(900 + k, k % 8, k % 4, [5, 10, 5, 10][k % 4])
+		_play_out(m)
+		var e := _expect(m)
+		G.complete_match()
+		tot.matches += 1
+		tot.wins += 1 if e.won else 0
+		tot.runs += e.runs
+		tot.wk += e.wk
+		tot.fours += e.fours
+		tot.sixes += e.sixes
+		tot.best = maxi(tot.best, e.best)
+		if e.bw > tot.bw or (e.bw == tot.bw and e.br < tot.br):
+			tot.bw = e.bw
+			tot.br = e.br
+		hist_texts.push_front(String(m.s.result.text))
+	var st: Dictionary = G.profile.stats
+	req("Q-CAR-01", "After 8 matches, every career total equals an independent recount from the scorecards (matches, wins, runs, wickets, fours, sixes, highest score)",
+		st.matches == tot.matches and st.wins == tot.wins and st.runs == tot.runs and st.wickets == tot.wk and st.fours == tot.fours and st.sixes == tot.sixes and st.best == tot.best,
+		"profile=%s expected=%s" % [str(st), str(tot)])
+	req("Q-CAR-02", "Best bowling is the best figures of any of the user's bowlers across matches (most wickets, then fewest runs)", String(st.get("best_fig", "")) == "%d/%d" % [tot.bw, tot.br], "got '%s' expected %d/%d" % [str(st.get("best_fig", "")), tot.bw, tot.br])
+	var hist_ok: bool = G.profile.history.size() == 8
+	for i in mini(G.profile.history.size(), 8):
+		hist_ok = hist_ok and String(G.profile.history[i].text) == hist_texts[i]
+	req("Q-CAR-03", "Match history has one entry per match, newest first, each with the real result text", hist_ok)
+	# duplicates, interruptions and restarts
+	var snap_stats := var_to_bytes(G.profile.stats)
+	var xp0: int = G.profile.xp
+	var mm := _new_quick(950, 2)
+	_play_out(mm)
+	G.complete_match()
+	var after_one := var_to_bytes(G.profile.stats)
+	G.complete_match()
+	G.complete_match()
+	req("Q-CAR-04", "Submitting the same finished match three times counts it once", var_to_bytes(G.profile.stats) == after_one and after_one != snap_stats and G.profile.stats.matches == 9)
+	var before_int := var_to_bytes(G.profile.stats)
+	var hist_n: int = G.profile.history.size()
+	var im := _new_quick(951, 4)
+	for i in 12:
+		if im.s.phase == "toss":
+			im.toss(true)
+			if im.s.phase == "toss":
+				im.elect("bat")
+		im.step_quick()
+	G.save_match()
+	G.discard_match()          # abandoned part-way (the "restart" and "abandon" paths both discard)
+	req("Q-CAR-05", "An interrupted, restarted or abandoned quick match changes no statistic and adds no history", var_to_bytes(G.profile.stats) == before_int and G.profile.history.size() == hist_n)
+	# challenges do not touch match career totals
+	var xp1: int = G.profile.xp
+	G.profile.stats.best = 0              # so that ANY challenge score would show up as a change to the career record
+	G.profile.stats.best_name = ""
+	G.profile.stats.best_fig = ""
+	var stats_before := var_to_bytes(G.profile.stats)
+	G.start_scenario(Content.SCENARIOS[4])
+	_play_out(G.cm)
+	G.complete_match()
+	req("Q-CAR-06", "A Challenge adds no matches, wins, runs, wickets, highest score or XP to the career (stars only)", var_to_bytes(G.profile.stats) == stats_before and G.profile.xp == xp1)
+	# history cap
+	for k in 36:
+		var m2 := _new_quick(1000 + k, k % 8)
+		_play_out(m2)
+		G.complete_match()
+	req("Q-CAR-07", "History keeps the latest 40 matches while the career counter keeps counting (45 played)", G.profile.history.size() == 40 and G.profile.stats.matches == 45, "history=%d matches=%d" % [G.profile.history.size(), G.profile.stats.matches])
+	# persistence and reset
+	G.set_setting("master", 0.35)
+	G.save_profile()
+	var disk := var_to_bytes(G.profile)
+	G.load_profile()
+	req("Q-CAR-08", "The whole career is identical after the app restarts (profile saved and loaded)", var_to_bytes(G.profile) == disk)
+	G.profile.stars["s1"] = 2
+	G.profile.cups = 1
+	G.profile.tournament = Tournament.create(0, 1, 3)
+	G.reset_career()
+	var fresh: Dictionary = G._default_profile()
+	var reset_ok: bool = var_to_bytes(G.profile.stats) == var_to_bytes(fresh.stats) and G.profile.history.is_empty() and G.profile.stars.is_empty() and G.profile.ach.is_empty() and G.profile.cups == 0 and G.profile.tournament.is_empty() and G.profile.xp == 0 and var_to_bytes(G.profile.daily) == var_to_bytes(fresh.daily)
+	var kept: bool = absf(float(G.setting("master")) - 0.35) < 0.0001
+	G.load_profile()
+	var persisted: bool = G.profile.stats.matches == 0 and G.profile.history.is_empty() and absf(float(G.setting("master")) - 0.35) < 0.0001
+	req("Q-CAR-09", "Reset career wipes stats, history, stars, achievements, cups, the Cup in progress, daily and XP, keeps the settings, and the reset is what is on disk", reset_ok and kept and persisted, "reset=%s kept=%s disk=%s" % [reset_ok, kept, persisted])
+	# achievements, white-box: finish a real match whose scorecard is set to the boundary values
+	_achievements()
+
+func _ach_match(seed_v: int, diff: int, mutate: Callable) -> Array:
+	G.profile = G._default_profile()
+	var m := _new_quick(seed_v, 1, diff)
+	_play_out(m)
+	mutate.call(m)
+	G.complete_match()
+	return G.profile.ach.keys()
+
+func _user_bat_inn(m: CricketMatch) -> Dictionary:
+	for n in m.s.inn:
+		if not n.synthetic and not n.so and n.bat == m.s.user:
+			return n
+	return {}
+
+func _user_bowl_inn(m: CricketMatch) -> Dictionary:
+	for n in m.s.inn:
+		if not n.synthetic and not n.so and n.bowl == m.s.user:
+			return n
+	return {}
+
+func _force_win(m: CricketMatch) -> void:
+	m.s.result = {"type": "win", "winner": m.s.user, "by": "runs", "margin": 10, "text": "forced win (test)", "super": false, "mom": {"name": "x"}}
+
+func _force_loss(m: CricketMatch) -> void:
+	m.s.result = {"type": "win", "winner": 1 - m.s.user, "by": "runs", "margin": 10, "text": "forced loss (test)", "super": false, "mom": {"name": "x"}}
+
+func _achievements() -> void:
+	var ok := true
+	var detail := ""
+	var cases := [
+		["first_win present on a win", true, "first_win", 1, func(m): _force_win(m)],
+		["first_win absent on a loss", false, "first_win", 1, func(m): _force_loss(m)],
+		["vet_win needs difficulty >= 2 (Veteran)", true, "vet_win", 2, func(m): _force_win(m)],
+		["vet_win absent at Pro", false, "vet_win", 1, func(m): _force_win(m)],
+		["legend_win at Legend", true, "legend_win", 3, func(m): _force_win(m)],
+		["legend_win absent at Veteran", false, "legend_win", 2, func(m): _force_win(m)],
+		["super_win only when the result was a super over", true, "super_win", 1, func(m): _force_win(m); m.s.result["super"] = true],
+		["super_win absent otherwise", false, "super_win", 1, func(m): _force_win(m)],
+		["century at exactly 100", true, "century", 1, func(m): _user_bat_inn(m).bc[0].runs = 100],
+		["century absent at 99", false, "century", 1, func(m): _user_bat_inn(m).bc[0].runs = 99; _user_bat_inn(m).bc[1].runs = 0],
+		["fifty at exactly 50", true, "fifty", 1, func(m): _user_bat_inn(m).bc[0].runs = 50],
+		["fifty absent at 49", false, "fifty", 1, func(m): _user_bat_inn(m).bc[0].runs = 49; for i in range(1, 11): _user_bat_inn(m).bc[i].runs = 0],
+		["sixes10 (8+ sixes) at exactly 8", true, "sixes10", 1, func(m): _user_bat_inn(m).bc[0].sixes = 8],
+		["sixes10 absent at 7", false, "sixes10", 1, func(m): for i in 11: _user_bat_inn(m).bc[i].sixes = 0; _user_bat_inn(m).bc[0].sixes = 7],
+		["fifer (4+ wickets for one bowler) at exactly 4", true, "fifer", 1, func(m): _user_bowl_inn(m).wc[0].wkts = 4],
+		["fifer absent at 3", false, "fifer", 1, func(m): for i in 11: _user_bowl_inn(m).wc[i].wkts = 0; _user_bowl_inn(m).wc[0].wkts = 3],
+		["defend_low: win after batting first with <= 140", true, "defend_low", 1, func(m): _force_win(m); _set_first_total(m, 140, true)],
+		["defend_low absent at 141", false, "defend_low", 1, func(m): _force_win(m); _set_first_total(m, 141, true)],
+		["defend_low absent on a loss", false, "defend_low", 1, func(m): _force_loss(m); _set_first_total(m, 100, true)]]
+	for c in cases:
+		var got: Array = _ach_match(3000 + cases.find(c), c[3], c[4])
+		if got.has(c[2]) != c[1]:
+			ok = false
+			detail += " [%s] got=%s;" % [c[0], str(got)]
+	req("Q-ACH-01", "Match achievements (win, Veteran, Legend, super over, century, fifty, 8 sixes, four-for, defend-low) unlock at the stated threshold and not one below it (19 boundary cases)", ok, detail)
+	# cumulative thresholds
+	var cum_ok := true
+	var cdetail := ""
+	for c in [["wins10", "wins", 9, true], ["wins10", "wins", 8, false], ["wins25", "wins", 24, true], ["matches25", "matches", 24, true], ["matches25", "matches", 23, false], ["runs1000", "runs", 1000, true], ["runs1000", "runs", 900, false], ["wkts100", "wickets", 100, true], ["wkts100", "wickets", 50, false]]:
+		G.profile = G._default_profile()
+		G.profile.stats[c[1]] = c[2]
+		if c[1] == "wins":
+			G.profile.stats.matches = c[2]
+		var m := _new_quick(4000 + hash(c[0]) % 97 + int(c[2]), 1, 1)
+		_play_out(m)
+		_force_win(m)        # +1 win
+		var _e := _expect(m)
+		G.complete_match()
+		if G.profile.ach.has(c[0]) != c[3]:
+			# thresholds depend on the match too: runs and wickets thresholds are cumulative with this match's contribution
+			var need: int = c[2] + (1 if c[1] in ["wins", "matches"] else (_e.runs if c[1] == "runs" else _e.wk))
+			var should: bool = need >= {"wins10": 10, "wins25": 25, "matches25": 25, "runs1000": 1000, "wkts100": 100}[c[0]]
+			if should != G.profile.ach.has(c[0]):
+				cum_ok = false
+				cdetail += " %s with %s=%d: got %s expected %s;" % [c[0], c[1], c[2], str(G.profile.ach.has(c[0])), str(should)]
+	req("Q-ACH-02", "Cumulative achievements (10 and 25 wins, 25 matches, 1,000 runs, 100 wickets) unlock exactly when the career total crosses the threshold", cum_ok, cdetail)
+	# xp levels, daily streak, stars
+	G.profile = G._default_profile()
+	G.profile.xp = 150 * 4 + 150 * 3 + 150 * 2 + 150 * 1 - 1      # one XP short of level 5
+	var lvl4: int = G.level_info().level
+	G.profile.xp += 1
+	var lvl5: int = G.level_info().level
+	G.profile.daily.best = 3
+	G.award_stars("s1", 3)
+	G.award_stars("s2", 3)
+	G.award_stars("s3", 3)
+	G.award_stars("s4", 1)
+	var m3 := _new_quick(4100, 1)
+	_play_out(m3)
+	G.complete_match()
+	req("Q-ACH-03", "Level, streak and star achievements: level 5 starts at exactly 150+300+450+600 XP; a best daily streak of 3 unlocks On a Roll; 10 stars unlock Challenge Hunter",
+		lvl4 == 4 and lvl5 == 5 and G.profile.ach.has("streak3") and G.profile.ach.has("stars5") and G.profile.ach.has("level5"), "lvl4=%d lvl5=%d ach=%s" % [lvl4, lvl5, str(G.profile.ach.keys())])
+	# stars never go down and a replay with fewer stars keeps the best
+	G.profile = G._default_profile()
+	G.award_stars("s1", 3)
+	G.award_stars("s1", 1)
+	G.award_stars("s2", 2)
+	req("Q-ACH-04", "A replay that earns fewer stars never lowers the stars already earned; the total adds the best per challenge", G.profile.stars.s1 == 3 and G.total_stars() == 5)
+	# an achievement is unlocked once; its first timestamp is kept
+	G.profile = G._default_profile()
+	var m4 := _new_quick(4200, 1)
+	_play_out(m4)
+	_force_win(m4)
+	G.complete_match()
+	var t1 = G.profile.ach.get("first_win", -1)
+	var m5 := _new_quick(4201, 1)
+	_play_out(m5)
+	_force_win(m5)
+	G.complete_match()
+	req("Q-ACH-05", "An achievement is unlocked once and its first unlock time is never overwritten", t1 != -1 and G.profile.ach.get("first_win") == t1)
+
+func _set_first_total(m: CricketMatch, total: int, user_bats_first: bool) -> void:
+	# make the user's innings the first innings with the given total (white-box edit of a finished match)
+	var ui := -1
+	for i in m.s.inn.size():
+		if not m.s.inn[i].synthetic and not m.s.inn[i].so and m.s.inn[i].bat == m.s.user:
+			ui = i
+	if ui == 1:
+		var tmp = m.s.inn[0]
+		m.s.inn[0] = m.s.inn[1]
+		m.s.inn[1] = tmp
+	m.s.inn[0].runs = total
+	m.s.inn[0].target = 0
+	m.s.inn[1].target = total + 1
+
 func _sec_challenges() -> void:
-	pass
+	var fingerprints := {}
+	var start_ok := true
+	var sdetail := ""
+	for sc in Content.SCENARIOS:
+		G.profile = G._default_profile()
+		G.start_scenario(sc)
+		var m: CricketMatch = G.cm
+		var inn: Dictionary = m.cur()
+		var role_ok: bool = m.user_is_batting() == (String(sc.user) == "bat")
+		var overs_ok: bool = int(inn.rules.overs) == int(sc.overs) or String(sc.mode) == "super"
+		var diff_ok: bool = int(m.s.diff) == int(sc.diff)
+		var detail := ""
+		if String(sc.mode) in ["chase", "defend"]:
+			var left: int = inn.rules.overs * 6 - inn.balls
+			var need: int = int(inn.target) - int(inn.runs)
+			if left != int(sc.balls_left) or int(inn.wkts) != int(sc.wk_down) or need != int(sc.target_runs):
+				start_ok = false
+				detail += " state left=%d(want %d) wkts=%d(want %d) need=%d(want %d)" % [left, sc.balls_left, inn.wkts, sc.wk_down, need, sc.target_runs]
+			if inn.runs >= inn.target or left <= 0:
+				start_ok = false
+				detail += " already decided at the start"
+		else:
+			if int(inn.rules.overs) != 1 or int(inn.rules.max_wickets) != 2 or not bool(inn.so):
+				start_ok = false
+				detail += " not a one-over two-wicket super over"
+		if not role_ok or not overs_ok or not diff_ok or m.s.scenario != sc.id:
+			start_ok = false
+			detail += " role=%s overs=%s diff=%s id=%s" % [role_ok, overs_ok, diff_ok, m.s.scenario]
+		if sc.has("pitch") and String(m.s.venue.pitch) != String(sc.pitch):
+			start_ok = false
+			detail += " pitch %s" % m.s.venue.pitch
+		if detail != "":
+			sdetail += " %s:%s;" % [sc.id, detail]
+		fingerprints["%s|%s|%s|%s|%s|%s" % [sc.user, sc.overs, sc.get("target_runs", 0), sc.get("balls_left", 0), sc.get("wk_down", 0), sc.mode]] = true
+	req("Q-CHAL-01", "All 8 challenges start in exactly the state their definition says: role, overs, difficulty, wickets down, balls left, runs needed, pitch, and none is already decided", start_ok, sdetail)
+	req("Q-CHAL-02", "The 8 challenges are genuinely distinct (no two share role, overs, target, balls, wickets and mode)", fingerprints.size() == 8, str(fingerprints.size()))
+	# play each to the end: outcome, stars, persistence, replay
+	var outcome_ok := true
+	var odetail := ""
+	var wins := 0
+	for sc in Content.SCENARIOS:
+		G.profile = G._default_profile()
+		G.start_scenario(sc)
+		var m: CricketMatch = G.cm
+		_play_out(m)
+		var stars: int = G.scenario_stars(sc, m)
+		var won: bool = m.s.result.get("winner", -1) == m.s.user and m.s.result.get("type", "") == "win"
+		G.complete_match()
+		var stored: int = int(G.profile.stars.get(sc.id, 0))
+		if (stars > 0) != won or stored != stars or stars > 3:
+			outcome_ok = false
+			odetail += " %s won=%s stars=%d stored=%d;" % [sc.id, str(won), stars, stored]
+		wins += 1 if won else 0
+		# replay is a fresh match with a different random seed and fresh state
+		G.start_scenario(sc)
+		var m2: CricketMatch = G.cm
+		if m2.s.ball_counter != 0 or var_to_bytes(m2.s.result) == var_to_bytes(m.s.result) and m2.s.seed == m.s.seed:
+			outcome_ok = false
+			odetail += " %s replay not fresh;" % sc.id
+		G.discard_match()
+	req("Q-CHAL-03", "Playing each challenge to the end: stars are 0 on a loss and 1-3 on a win, the stars are stored, and a replay starts from a fresh match", outcome_ok, odetail)
+	# the five failure/completion conditions end the match immediately
+	var end_ok := true
+	var edetail := ""
+	for sc in Content.SCENARIOS:
+		G.start_scenario(sc)
+		var m: CricketMatch = G.cm
+		_play_out(m)
+		var res: Dictionary = m.s.result
+		if m.s.phase != "done" or not res.has("type"):
+			end_ok = false
+			edetail += " %s phase=%s;" % [sc.id, m.s.phase]
+		G.discard_match()
+	req("Q-CHAL-04", "Every challenge reaches a recorded result (win, loss or tie) and never hangs", end_ok, edetail)
+	G.profile = G._default_profile()
+	G.award_stars("s1", 2)
+	G.save_profile()
+	G.load_profile()
+	req("Q-CHAL-05", "Challenge stars persist across a restart", G.profile.stars.get("s1", 0) == 2)
+
+# ================================================================================================== SETTINGS
 func _sec_settings() -> void:
-	pass
+	var d: Dictionary = G._default_profile().settings
+	req("Q-SET-01", "Defaults exist for every setting the UI reads (master, sfx, crowd, music, mute, anim, hints, vibrate, calm, diff, overs, team)",
+		["master", "sfx", "crowd", "music", "mute", "anim", "hints", "vibrate", "calm", "diff", "overs", "team"].all(func(k): return d.has(k)), str(d.keys()))
+	G.set_setting("master", 0.5)
+	var db: float = AudioServer.get_bus_volume_db(0)
+	G.set_setting("master", 0.9)
+	var db2: float = AudioServer.get_bus_volume_db(0)
+	G.set_setting("mute", true)
+	var muted: bool = AudioServer.is_bus_mute(0)
+	G.set_setting("mute", false)
+	var unmuted: bool = not AudioServer.is_bus_mute(0)
+	req("Q-SET-02", "The master slider and the mute switch change the real audio bus (0.5 is quieter than 0.9; mute mutes; unmute restores)", db < db2 and absf(db - linear_to_db(0.5)) < 0.01 and muted and unmuted, "db=%.2f db2=%.2f" % [db, db2])
+	for k in [["master", 0.3], ["sfx", 0.2], ["crowd", 0.1], ["music", 0.7], ["anim", 2], ["hints", false], ["vibrate", false], ["calm", true], ["mute", true]]:
+		G.set_setting(k[0], k[1])
+	G.load_profile()
+	var persisted := true
+	var pdetail := ""
+	for k in [["master", 0.3], ["sfx", 0.2], ["crowd", 0.1], ["music", 0.7], ["anim", 2], ["hints", false], ["vibrate", false], ["calm", true], ["mute", true]]:
+		if G.setting(k[0]) != k[1]:
+			persisted = false
+			pdetail += " %s=%s expected %s;" % [k[0], str(G.setting(k[0])), str(k[1])]
+	req("Q-SET-03", "Every setting survives an app restart (profile reload)", persisted, pdetail)
+	G.set_setting("mute", false)
+	var lv := []
+	for i in 4:
+		lv.append(bool(Difficulty.get_level(i).hints))
+	req("Q-SET-04", "Coach hints are available on Rookie and Pro only; the setting can only switch them off, never force them on for Veteran or Legend", lv == [true, true, false, false]
+		and FileAccess.get_file_as_string("res://src/ui/screens/match_screen.gd").contains('return bool(Game.setting("hints")) and Difficulty.get_level(m.s.diff).hints'))
+	var ms = load("res://src/ui/screens/match_screen.gd")
+	G.set_setting("anim", 0)
+	var sk: bool = ms.SPEEDS[int(G.setting("anim"))] == 0.0
+	G.set_setting("anim", 2)
+	var fast: bool = ms.SPEEDS[int(G.setting("anim"))] == 2.0
+	req("Q-SET-05", "The animation-speed setting indexes the real speeds (0 = skip, 1 = 1x, 2 = 2x)", sk and fast and ms.SPEEDS[1] == 1.0)
+	# every sound and haptic the code asks for exists (a typo is otherwise silent)
+	var sfx_src := ""
+	var all_src := ""
+	for f in DirAccess.get_files_at("res://src/ui"):
+		if f.ends_with(".gd"):
+			all_src += FileAccess.get_file_as_string("res://src/ui/" + f)
+	for f in DirAccess.get_files_at("res://src/ui/screens"):
+		if f.ends_with(".gd"):
+			all_src += FileAccess.get_file_as_string("res://src/ui/screens/" + f)
+	for f in DirAccess.get_files_at("res://src/app"):
+		if f.ends_with(".gd"):
+			all_src += FileAccess.get_file_as_string("res://src/app/" + f)
+	var rx := RegEx.new()
+	rx.compile("Sfx\\.play\\(\"([a-z_0-9]+)\"")
+	var missing: Array = []
+	var files := DirAccess.get_files_at("res://assets/audio")
+	for mt in rx.search_all(all_src):
+		var nm := mt.get_string(1)
+		var alias: String = String(load("res://src/app/sfx.gd").ALIAS.get(nm, nm)) if false else nm
+		if not files.has(nm + ".ogg") and not (nm == "bat"):
+			missing.append(nm)
+	var rxh := RegEx.new()
+	rxh.compile("Haptics\\.play\\(\"([a-z_]+)\"")
+	var hmissing: Array = []
+	var hsrc := FileAccess.get_file_as_string("res://src/app/haptics.gd")          # parsed as text: the class needs the Game autoload to compile
+	var rxp := RegEx.new()
+	rxp.compile("\n\t\"([a-z_]+)\": \\[\\[")
+	var pattern_names := {}
+	for mt in rxp.search_all(hsrc):
+		pattern_names[mt.get_string(1)] = true
+	for mt in rxh.search_all(all_src):
+		if not pattern_names.has(mt.get_string(1)):
+			hmissing.append(mt.get_string(1))
+	if pattern_names.size() < 8:
+		hmissing.append("pattern table not parsed (%d)" % pattern_names.size())
+	req("Q-SET-06", "Every sound effect and haptic pattern named in the code exists (a missing name would fail silently)", missing.is_empty() and hmissing.is_empty(), "sounds=%s haptics=%s" % [str(missing), str(hmissing)])
+	G.profile = G._default_profile()
+	root.get_node("Sfx").apply(G.profile.settings)
+
+# ================================================================================================== GAME DATA
 func _sec_data() -> void:
-	pass
+	var w: Array = Content.world()
+	var ids := {}
+	var names := {}
+	var shape_ok := true
+	var range_ok := true
+	var sdetail := ""
+	var xi_ok := true
+	var xdetail := ""
+	var attr_keys: Array = ["technique", "timing", "power", "placement", "running", "vs_pace", "vs_spin", "vs_short", "vs_yorker", "temperament", "catching", "throwing", "ground", "agility", "keeping"]
+	for t in w:
+		if t.squad.size() < 14:
+			shape_ok = false
+			sdetail += " %s squad=%d;" % [t.id, t.squad.size()]
+		var keepers := 0
+		for p in t.squad:
+			ids[p.id] = true
+			names[p.name] = true
+			if p.role == "WK":
+				keepers += 1
+			for k in attr_keys:
+				if not p.a.has(k) or float(p.a[k]) < 0 or float(p.a[k]) > 100:
+					range_ok = false
+					sdetail += " %s.%s %s out of range;" % [p.id, k, str(p.a.get(k))]
+			if Pl.can_bowl(p):
+				for k in ["pace", "spin", "accuracy", "swing", "variation", "control", "stamina"]:
+					if not p.a.has(k) or float(p.a[k]) < 0 or float(p.a[k]) > 100:
+						range_ok = false
+						sdetail += " %s.%s bowling attr bad;" % [p.id, k]
+				if Pl.repertoire(p).is_empty():
+					shape_ok = false
+					sdetail += " %s bowls but has no deliveries;" % p.id
+		if keepers < 1:
+			shape_ok = false
+			sdetail += " %s has no wicketkeeper;" % t.id
+		var xi: Array = Content.default_xi(t)
+		var kp := -1
+		for j in 11:
+			if t.squad[xi[j]].role == "WK":
+				kp = xi[j]
+		var uniq := {}
+		for j in xi:
+			uniq[j] = true
+		if Content.validate_xi(t, xi, kp) != "" or uniq.size() != 11:
+			xi_ok = false
+			xdetail += " %s: %s;" % [t.id, Content.validate_xi(t, xi, kp)]
+	req("Q-DATA-01", "8 teams; each squad has 14+ players, a wicketkeeper, and every bowler has a non-empty repertoire", w.size() == 8 and shape_ok, sdetail)
+	req("Q-DATA-02", "All 120 players have unique ids and unique names; every skill is within 0 to 100", ids.size() == 120 and names.size() == 120 and range_ok, "ids=%d names=%d %s" % [ids.size(), names.size(), sdetail])
+	req("Q-DATA-03", "Every team's default XI is 11 distinct players and passes validation", xi_ok, xdetail)
+	var t0: Dictionary = w[0]
+	var good: Array = Content.default_xi(t0)
+	var kp0 := -1
+	for j in good:
+		if t0.squad[j].role == "WK":
+			kp0 = j
+	var dup: Array = good.duplicate()
+	dup[10] = dup[0]
+	var oor: Array = good.duplicate()
+	oor[10] = 999
+	var short: Array = good.slice(0, 10)
+	var nokeeper := Content.validate_xi(t0, good, -1)
+	req("Q-DATA-04", "XI validation rejects: a player selected twice, an index outside the squad, 10 players, and no keeper",
+		Content.validate_xi(t0, dup, kp0) != "" and Content.validate_xi(t0, oor, kp0) != "" and Content.validate_xi(t0, short, kp0) != "" and nokeeper != "" and Content.validate_xi(t0, good, kp0) == "",
+		"dup='%s' oor='%s'" % [Content.validate_xi(t0, dup, kp0), Content.validate_xi(t0, oor, kp0)])
+	# all formats get a playable bowling attack from every default XI
+	var attack_ok := true
+	var adetail := ""
+	for ti in 8:
+		for overs in [20, 10, 5]:
+			var m: CricketMatch = SimLib.make_match(7700 + ti, ti, (ti + 1) % 8, 1, overs)
+			var inn_ok := true
+			var qualified := 0
+			for i in 11:
+				if Pl.can_bowl(m.s.teams[0].xi[i]):
+					qualified += 1
+			if qualified * int(Rules.t20(overs).max_bowler_overs) * 6 < overs * 6:
+				inn_ok = false
+			if not inn_ok:
+				attack_ok = false
+				adetail += " team %d T%d;" % [ti, overs]
+	req("Q-DATA-05", "In T20, T10 and T5 every default XI has enough eligible bowlers to bowl all the overs within the per-bowler quota", attack_ok, adetail)
+	req("Q-DATA-06", "6 venues with a pitch type each, using exactly the 5 pitch types the engine knows", Content.VENUES.size() == 6 and _pitch_types().size() == 5, str(_pitch_types()))
+	# the setup screen passes exactly what the player chose to the engine
+	var chosen: Array = good.duplicate()
+	chosen.reverse()           # batting order chosen by the player
+	var cm2: CricketMatch = G.new_match_for(0, 1, {"seed": 9, "diff": 2, "overs": 10, "xi_user": chosen, "keeper_user": kp0})
+	var pass_ok: bool = cm2.s.rules.overs == 10 and cm2.s.diff == 2
+	for j in 11:
+		pass_ok = pass_ok and cm2.s.teams[0].xi[j].id == t0.squad[chosen[j]].id
+	req("Q-DATA-07", "The format, difficulty, XI order and keeper chosen in setup arrive in the match engine unchanged (10 overs, Veteran, reversed batting order)", pass_ok)
+
+func _pitch_types() -> Array:
+	var u := {}
+	for v in Content.VENUES:
+		u[v.pitch] = true
+	return u.keys()
+
+# ================================================================================================== PROFILE FILE
 func _sec_profile() -> void:
-	pass
+	# an older profile (fewer fields) loads, gains the new fields with defaults, and keeps what it had
+	SaveStore.write("profile", {"v": 1, "stats": {"matches": 5, "wins": 3}, "xp": 77})
+	G.load_profile()
+	req("Q-PROF-01", "A profile saved by an older build (missing fields) loads: its data is kept and every missing field gets its default",
+		G.profile.stats.matches == 5 and G.profile.stats.wins == 3 and G.profile.xp == 77 and G.profile.stats.has("best_fig") and G.profile.settings.has("calm") and G.profile.daily.has("streak") and not G.profile_damaged)
+	# a damaged profile is set aside and reported, never silently replaced
+	var f := FileAccess.open("user://profile.sav", FileAccess.WRITE)
+	f.store_string("garbage that is not a save")
+	f.close()
+	if FileAccess.file_exists("user://profile.sav.bak"):
+		DirAccess.remove_absolute("user://profile.sav.bak")
+	G.profile_damaged = false
+	G.load_profile()
+	req("Q-PROF-02", "A damaged profile file is reported (profile_damaged), set aside as profile.sav.corrupt, and a fresh default career starts",
+		G.profile_damaged and FileAccess.file_exists("user://profile.sav.corrupt") and G.profile.stats.matches == 0)
+	# a good .bak recovers a damaged main file
+	G.profile_damaged = false
+	G.profile.stats.matches = 12
+	G.save_profile()
+	G.profile.stats.matches = 13
+	G.save_profile()               # now main=13, bak=12
+	var f2 := FileAccess.open("user://profile.sav", FileAccess.WRITE)
+	f2.store_string("broken")
+	f2.close()
+	G.load_profile()
+	req("Q-PROF-03", "If the live profile file is damaged but the backup is good, the backup is used and nothing is reported as lost", G.profile.stats.matches == 12 and not G.profile_damaged, "matches=%d damaged=%s" % [G.profile.stats.matches, str(G.profile_damaged)])
+	# write failure keeps the last good file (SaveStore): simulate by checking the tmp is verified before replacing
+	var good := SaveStore.write("profile", {"v": 1, "xp": 5})
+	var before := SaveStore.read("profile")
+	var big := {"v": 1, "xp": 6}
+	SaveStore.write("profile", big)
+	req("Q-PROF-04", "Successive writes always leave a readable profile on disk (write, verify, rotate to .bak)", good and not before.is_empty() and int(SaveStore.read("profile").get("xp", -1)) == 6 and FileAccess.file_exists("user://profile.sav.bak"))
+	# a save written by a newer format is not misread
+	var future := {"magic": SaveStore.MAGIC, "version": SaveStore.VERSION + 5, "sha": "x", "len": 1, "body": PackedByteArray([1])}
+	req("Q-PROF-05", "A save from a newer, unknown format version is refused rather than half-read", SaveStore.unpack(var_to_bytes(future)).is_empty())

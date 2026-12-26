@@ -102,6 +102,7 @@ func _records() -> Control:
 	var col := UI.vbox([], 10)
 	var rows := [
 		["HIGHEST SCORE", "%d" % st.best, String(st.best_name)],
+		["BEST BOWLING", String(st.get("best_fig", "")) if String(st.get("best_fig", "")) != "" else "-", String(st.get("best_fig_name", ""))],
 		["LONGEST DAILY STREAK", "%d days" % int(d.get("best", 0)), "Current: %d" % Game.daily_streak()],
 		["DAILY CHALLENGES WON", "%d" % int(d.get("wins", 0)), ""],
 		["TACTIX CUPS WON", "%d" % int(Game.profile.get("cups", 0)), ""],

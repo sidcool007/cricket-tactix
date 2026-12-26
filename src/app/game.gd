@@ -16,7 +16,7 @@ const ACHIEVEMENTS := {
 	"century": ["Century!", "Score 100 in an innings."],
 	"fifty": ["Half-century", "Score 50 in an innings."],
 	"sixes10": ["Six Machine", "Hit 8+ sixes in a match."],
-	"fifer": ["Fifer", "Take 4+ wickets with one bowler."],
+	"fifer": ["Four-for", "Take 4+ wickets with one bowler."],
 	"vet_win": ["Veteran Slayer", "Beat the Veteran AI."],
 	"legend_win": ["Legend Slayer", "Beat the Legend AI."],
 	"defend_low": ["Defender", "Defend a total of 140 or fewer."],
@@ -70,6 +70,14 @@ func _merge(dst: Dictionary, src: Dictionary) -> void:
 			_merge(dst[k], src[k])
 		else:
 			dst[k] = src[k]
+
+func reset_career() -> void:
+	## Erases stats, stars, achievements, history, the cup, daily progress and XP. Settings are kept. Any saved match goes too.
+	var keep: Dictionary = profile.settings
+	profile = _default_profile()
+	profile.settings = keep
+	discard_match()
+	save_profile()
 
 func save_profile() -> void:
 	SaveStore.write("profile", profile)
@@ -208,7 +216,7 @@ func finish_match() -> Dictionary:
 				sixes += bc.sixes
 				if bc.runs > best_runs:
 					best_runs = bc.runs
-					if bc.runs > st.best:
+					if m.s.scenario == "" and bc.runs > st.best:       # career records come from full matches only, like every other career figure
 						st.best = bc.runs
 						st.best_name = m.s.teams[user].xi[i].name
 		else:
@@ -223,6 +231,22 @@ func finish_match() -> Dictionary:
 		if not n.synthetic and n.bat == user and n.target == 0:
 			first_user_total = n.runs
 	if m.s.scenario == "":
+		# best bowling: most wickets, then fewest runs, by one of the user's bowlers in this match
+		for n in m.s.inn:
+			if n.synthetic or n.so or n.bowl != user:
+				continue
+			for i in 11:
+				var wcard: Dictionary = n.wc[i]
+				if wcard.balls <= 0:
+					continue
+				var cur_w := -1
+				var cur_r := 0
+				if String(st.get("best_fig", "")).contains("/"):
+					cur_w = int(String(st.best_fig).split("/")[0])
+					cur_r = int(String(st.best_fig).split("/")[1])
+				if wcard.wkts > cur_w or (wcard.wkts == cur_w and wcard.runs < cur_r):
+					st["best_fig"] = "%d/%d" % [wcard.wkts, wcard.runs]
+					st["best_fig_name"] = m.s.teams[user].xi[i].name
 		st.matches += 1
 		st.wins += 1 if won else 0
 		st.runs += runs
@@ -356,14 +380,20 @@ func total_stars() -> int:
 # ------------------------------------------------------------------------------ launching matches
 ## Daily challenge: one scenario per calendar day (UTC), chosen deterministically from the day number.
 ## Offline, so a device-clock change can skip ahead; that only affects this optional streak, never match fairness.
+var test_day := -1     ## tests only: when >= 0, "today" is this UTC day number instead of the system clock
+
+static func day_of(unix_seconds: float) -> int:
+	return int(floor(unix_seconds / 86400.0))      # whole UTC days since 1970-01-01; the device time zone plays no part
+
 func today() -> int:
-	return int(Time.get_unix_time_from_system() / 86400.0)
+	return test_day if test_day >= 0 else day_of(Time.get_unix_time_from_system())
 
 func daily_scenario() -> Dictionary:
 	return Content.SCENARIOS[(today() * 7 + 3) % Content.SCENARIOS.size()]
 
 func daily_done() -> bool:
-	return int(profile.daily.done_day) == today()
+	# >= and not ==: if the device clock is moved backwards, a day in the "future" still counts as done, so the streak cannot be farmed
+	return int(profile.daily.done_day) >= today()
 
 ## Streak shown to the player; it lapses if yesterday was missed.
 func daily_streak() -> int:

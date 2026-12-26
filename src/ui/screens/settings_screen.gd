@@ -152,11 +152,7 @@ func _confirm_reset() -> void:
 	var yes := GButton.make("ERASE", "danger", 22)
 	yes.custom_minimum_size = Vector2(220, UI.TOUCH)
 	yes.pressed.connect(func():
-		var keep: Dictionary = Game.profile.settings
-		Game.profile = Game._default_profile()
-		Game.profile.settings = keep
-		Game.discard_match()
-		Game.save_profile()
+		Game.reset_career()
 		Game.notify("Career data erased.", "info")
 		layer.queue_free())
 	hb.add_child(no)

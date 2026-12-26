@@ -165,6 +165,13 @@ static func validate_xi(team: Dictionary, xi: Array, keeper_idx: int) -> String:
 	## Returns "" if valid, else an actionable message.
 	if xi.size() != 11:
 		return "Select exactly 11 players (%d/11)." % xi.size()
+	var seen := {}
+	for i in xi:
+		if int(i) < 0 or int(i) >= team.squad.size():
+			return "A selected player is not in the squad."
+		if seen.has(i):
+			return "A player is selected twice."
+		seen[i] = true
 	var bowlers := 0
 	var wk := false
 	for i in xi:

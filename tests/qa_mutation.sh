@@ -1,0 +1,45 @@
+#!/bin/bash
+# Proves the QA checks in tests/qa_modules.gd can FAIL: re-introduces each defect that was fixed in the audit, one at a time, runs only the
+# relevant section, and requires the named check to go red. Restores every file with git checkout, even on Ctrl-C.
+# usage: tests/qa_mutation.sh [log-file]       (about 10 minutes)
+cd "$(dirname "$0")/.." || exit 2
+LOG=${1:-build/qa_mutation.log}; mkdir -p "$(dirname "$LOG")"; : > "$LOG"
+FILES="src/app/game.gd src/app/streak.gd src/engine/content.gd src/engine/tournament.gd"
+git diff --quiet -- $FILES || { echo "refusing: uncommitted changes in $FILES"; exit 2; }
+trap 'git checkout -- $FILES' EXIT
+FAILS=0
+mut() { # id  file  python-replace-old  python-replace-new  section  check-that-must-fail
+  local id=$1 file=$2 old=$3 new=$4 sec=$5 chk=$6
+  python3 - "$file" "$old" "$new" <<'PY'
+import sys
+p,old,new=sys.argv[1:4]
+s=open(p).read()
+if old not in s: print("PATTERN NOT FOUND"); sys.exit(3)
+open(p,"w").write(s.replace(old,new,1))
+PY
+  if [ $? -ne 0 ]; then echo "MUTATION $id: SKIPPED (pattern not found: update this script)" | tee -a "$LOG"; FAILS=$((FAILS+1)); git checkout -- "$file"; return; fi
+  out=$(XDG_DATA_HOME=$(mktemp -d) timeout 400 godot --headless --script tests/qa_modules.gd -- $sec 2>&1)
+  if echo "$out" | grep -qE "^QA $chk FAIL"; then echo "MUTATION $id: caught by $chk" | tee -a "$LOG"; else echo "MUTATION $id: MISSED ($chk stayed green)" | tee -a "$LOG"; echo "$out" | grep -E "^QA" | tail -n 3 >> "$LOG"; FAILS=$((FAILS+1)); fi
+  git checkout -- "$file"
+}
+mut M01-nrr-divided-by-6   src/engine/tournament.gd "x.nrr = (f - a2) if x.bf > 0 and x.ba > 0 else 0.0" "x.nrr = (f - a2) / 6.0 if x.bf > 0 else 0.0" cup Q-CUP-03
+mut M02-forfeit-adds-balls src/app/game.gd '"ra_balls": 0, "rb_runs": 0, "rb_balls": 0' '"ra_balls": 120, "rb_runs": 0, "rb_balls": 120' cup Q-CUP-08
+mut M03-table-tiebreak     src/engine/tournament.gd "(p.nrr == q.nrr and p.team < q.team)" "(p.nrr == q.nrr and p.team > q.team)" cup Q-CUP-05
+mut M04-semi-pairing       src/engine/tournament.gd 't.playoffs = [[top[0], top[3], "S1"], [top[1], top[2], "S2"]]' 't.playoffs = [[top[0], top[1], "S1"], [top[2], top[3], "S2"]]' cup Q-CUP-09
+mut M05-daily-clock-back   src/app/game.gd "return int(profile.daily.done_day) >= today()" "return int(profile.daily.done_day) == today()" daily Q-DAILY-06
+mut M06-streak-same-day    src/app/streak.gd "return streak if done_day >= day else" "return streak if done_day > day else" daily Q-DAILY-05
+mut M07-utc-day            src/app/game.gd "return int(floor(unix_seconds / 86400.0))" "return int(floor(unix_seconds / 86400.0)) + 1" daily Q-DAILY-01
+mut M08-xi-duplicates      src/engine/content.gd 'if seen.has(i):' 'if false:' data Q-DATA-04
+mut M09-challenge-best     src/app/game.gd 'if m.s.scenario == "" and bc.runs > st.best:' 'if bc.runs > st.best:' career Q-CAR-06
+mut M10-best-bowling       src/app/game.gd "wcard.wkts > cur_w or (wcard.wkts == cur_w and wcard.runs < cur_r)" "wcard.wkts > cur_w or (wcard.wkts == cur_w and wcard.runs > cur_r)" career Q-CAR-02
+mut M11-reset-keeps-stats  src/app/game.gd "	profile = _default_profile()
+	profile.settings = keep" "	profile.settings = keep" career Q-CAR-09
+mut M12-profile-damage     src/app/game.gd "	elif SaveStore.has_files(\"profile\"):
+		SaveStore.quarantine(\"profile\")
+		profile_damaged = true" "	elif false:
+		pass" profile Q-PROF-02
+mut M13-wins-count         src/app/game.gd "st.wins += 1 if won else 0" "st.wins += 1" career Q-CAR-01
+mut M14-history-cap        src/app/game.gd "if profile.history.size() > 40:" "if profile.history.size() > 400:" career Q-CAR-07
+mut M15-star-no-downgrade  src/app/game.gd "	if stars > cur:
+		profile.stars[id] = stars" "	profile.stars[id] = stars" career Q-ACH-04
+echo; [ $FAILS -eq 0 ] && echo "ALL QA MUTATIONS CAUGHT" || echo "$FAILS NOT CAUGHT"; exit $((FAILS>0))
