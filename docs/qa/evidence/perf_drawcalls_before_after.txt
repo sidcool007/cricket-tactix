@@ -12,3 +12,8 @@ DRAWCALLS after.menu 147
 DRAWCALLS FAIL 3 screen(s) over 600, worst before.field=2993
 == budget check applied to the after measurements
 DRAWCALLS OK 4 screens measured, worst after.field = 179 per frame (budget 600)
+
+# Second measurement (same Cup run of 3 matches through the UI bot, --scale=8, frames with more than 1000 draw calls on the match screen):
+#   scenery baked once per field size change (commit 08c9213): about 50 such frames (the field alternates between two sizes about 40 times per match when the bowler picker opens and closes, and every change re-baked)
+#   scenery baked once per distinct size and kept, up to four (this commit): 8 such frames (one per distinct size per match screen), everything else about 150
+# So there is no per-frame cost left, and the occasional hitch at the picker is gone after its first appearance.

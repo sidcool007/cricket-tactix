@@ -1,0 +1,60 @@
+== Android emulator (Android 15, Pixel 6 (current))
+PERF 12-26 04:28:33.039  3832  3852 I godot   : AUTOTEST phase1 PASS presses=229 ms=108749
+PERF GL shader link errors in the autotest launch: 4
+PERF cold start 1: TotalTime=1028 ms
+PERF cold start 2: TotalTime=1040 ms
+PERF cold start 3: TotalTime=1086 ms
+PERF memory before monkey: PSS=184211 KB
+---- monkey storm (3000 random touch/motion events, seed 4242) ----
+PERF memory after monkey: PSS=184997 KB
+PERF   Native Heap    89532    89524        0       41    90548   124572    97806    21954
+PERF   Dalvik Heap     5615     1044     4544       17     7276     4916     2458     2458
+PERF         TOTAL   189133   112108    65952      105   294764   129488   100264    24412
+PERF          Native Heap:    89524                          90548
+PERF             Graphics:        0                              0
+PERF            TOTAL PSS:   189133            TOTAL RSS:   294764       TOTAL SWAP PSS:      105
+== Android emulator (Android 14, Pixel 6 (modern))
+PERF 12-26 04:28:48.801  5267  5293 I godot   : AUTOTEST phase1 PASS presses=280 ms=117327
+PERF GL shader link errors in the autotest launch: 4
+PERF cold start 1: TotalTime=724 ms
+PERF cold start 2: TotalTime=613 ms
+PERF cold start 3: TotalTime=677 ms
+PERF memory before monkey: PSS=176140 KB
+---- monkey storm (3000 random touch/motion events, seed 4242) ----
+PERF memory after monkey: PSS=216109 KB
+PERF   Native Heap   131594   131580        0       23   132988   175236   134527    35953
+PERF   Dalvik Heap     5997     1056     4872       21     7152     5405     2703     2702
+PERF         TOTAL   220268   151440    64088       84   315772   180641   137230    38655
+PERF          Native Heap:   131580                         132988
+PERF             Graphics:        0                              0
+PERF            TOTAL PSS:   220268            TOTAL RSS:   315772       TOTAL SWAP PSS:       84
+== Android emulator (Android 10, Nexus 5 (low-end, 1.5 GB RAM, cutout overlay))
+PERF 12-26 04:27:36.757  3533  3560 I godot   : AUTOTEST phase1 PASS presses=280 ms=78332
+PERF GL shader link errors in the autotest launch: 4
+PERF cold start 1: TotalTime=750 ms
+PERF cold start 2: TotalTime=753 ms
+PERF cold start 3: TotalTime=765 ms
+PERF memory before monkey: PSS=168911 KB
+---- monkey storm (3000 random touch/motion events, seed 4242) ----
+PERF memory after monkey: PSS=187546 KB
+PERF   Native Heap   100880   100768        0        4   106888   101447     5440
+PERF   Dalvik Heap     2147     2080        0        0     2997     1461     1536
+PERF         TOTAL   185019   114560    64140       22   109885   102908     6976
+PERF          Native Heap:   100768
+PERF             Graphics:        0
+PERF                TOTAL:   185019       TOTAL SWAP PSS:       22
+== Android emulator (Android 16, Pixel 6 (latest))
+PERF 12-26 04:29:11.125  4098  4138 I godot   : AUTOTEST phase1 PASS presses=255 ms=128143
+PERF GL shader link errors in the autotest launch: 4
+PERF cold start 1: TotalTime=769 ms
+PERF cold start 2: TotalTime=858 ms
+PERF cold start 3: TotalTime=884 ms
+PERF memory before monkey: PSS=185019 KB
+---- monkey storm (3000 random touch/motion events, seed 4242) ----
+PERF memory after monkey: PSS=208759 KB
+PERF   Native Heap   113511   113504        0       30   114552   174440   118042    51069
+PERF   Dalvik Heap     5899     1180     4692       19     7548     4747     2438     2309
+PERF         TOTAL   214157   137044    65108      102   326648   179187   120480    53378
+PERF          Native Heap:   113504                         114552
+PERF             Graphics:        0                              0
+PERF            TOTAL PSS:   214157            TOTAL RSS:   326648       TOTAL SWAP PSS:      102

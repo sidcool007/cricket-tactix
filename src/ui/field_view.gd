@@ -24,8 +24,7 @@ var dim := 0.0
 var anim: Dictionary = {}
 var anim_t := 0.0
 var _tween: Tween
-var _static: Control
-var _bake: SubViewport         # the stands, boards and turf never change, so they are drawn ONCE into this texture
+var _bakes: Dictionary = {}    # size bucket -> SubViewport holding the scenery drawn ONCE for that size (it never changes otherwise)
 var _baked: TextureRect
 var flash := 0.0               # six/boundary glow
 var shake := 0.0
@@ -33,26 +32,20 @@ var highlight := -1
 
 class StaticLayer extends Control:
 	var fv: FieldView
+	var snap_size := Vector2.ZERO      # the geometry this copy of the scenery was made for
+	var snap_c := Vector2.ZERO
+	var snap_r := 100.0
+	var snap_ph := 17.0
 	func _draw() -> void:
-		fv.draw_static(self)
+		fv.draw_static(self, snap_size, snap_c, snap_r, snap_ph)
 
 func _ready() -> void:
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	# Drawing the static scenery as ~1,800 separate canvas commands every frame was 93% of this screen's draw calls (measured: 1946 per frame
-	# with it, 137 without). It is baked once into a texture at twice the layout size (sharp on dense phone screens) and shown as one quad.
-	_static = StaticLayer.new()
-	_static.fv = self
-	_static.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_static.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_bake = SubViewport.new()
-	_bake.transparent_bg = true
-	_bake.disable_3d = true
-	_bake.render_target_update_mode = SubViewport.UPDATE_ONCE
-	_bake.add_child(_static)
-	add_child(_bake)
+	# with it, 137 without). It is baked into a texture at twice the layout size (sharp on dense phone screens) and shown as one quad.
+	# The field changes size when the bowler picker opens and closes, so each size is baked once and kept (at most four).
 	_baked = TextureRect.new()
-	_baked.texture = _bake.get_texture()
 	_baked.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_baked.show_behind_parent = true
 	_baked.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -66,14 +59,37 @@ func _geo() -> void:
 	C = size * 0.5
 	R = minf(size.x * 0.5, size.y * 0.5) * 0.90
 	PH = R * 0.17
-	if _bake:
-		var px := Vector2i(maxi(int(size.x), 1), maxi(int(size.y), 1))
-		_bake.size = px * 2
-		_bake.size_2d_override = px
-		_bake.size_2d_override_stretch = true
-		_static.queue_redraw()
-		_bake.render_target_update_mode = SubViewport.UPDATE_ONCE
+	if _baked and size.x >= 1.0 and size.y >= 1.0:
+		_show_bake()
 	queue_redraw()
+
+func _show_bake() -> void:
+	var key := "%d,%d" % [roundi(size.x / 8.0), roundi(size.y / 8.0)]     # sizes within about 2% share one texture (stretched, not visible)
+	if not _bakes.has(key):
+		if _bakes.size() >= 4:
+			var oldest: String = _bakes.keys()[0]
+			_bakes[oldest].queue_free()
+			_bakes.erase(oldest)
+		var px := Vector2i(maxi(int(size.x), 1), maxi(int(size.y), 1))
+		var vp := SubViewport.new()
+		vp.transparent_bg = true
+		vp.disable_3d = true
+		vp.size = px * 2
+		vp.size_2d_override = px
+		vp.size_2d_override_stretch = true
+		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		var layer := StaticLayer.new()
+		layer.fv = self
+		layer.snap_size = size
+		layer.snap_c = C
+		layer.snap_r = R
+		layer.snap_ph = PH
+		layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+		vp.add_child(layer)
+		add_child(vp)
+		_bakes[key] = vp
+	_baked.texture = _bakes[key].get_texture()
 
 # ----------------------------------------------------------------------------------- geometry
 func origin() -> Vector2:
@@ -127,49 +143,50 @@ func preview_field(m: CricketMatch, preset: String) -> void:
 	queue_redraw()
 
 # ----------------------------------------------------------------------------------- static layer
-func draw_static(c: CanvasItem) -> void:
+func draw_static(c: CanvasItem, _sz: Vector2, _c: Vector2, _r: float, _ph: float) -> void:
+	## Draws the scenery for a field of size _sz (centre _c, radius _r, half pitch _ph). Takes its geometry as arguments so a baked copy never depends on the live size.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
 	# stands: deep gradient, corner floodlight pools and a thin ring of crowd
-	c.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]),
+	c.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(_sz.x, 0), _sz, Vector2(0, _sz.y)]),
 		PackedColorArray([Color("0A1016"), Color("0A1016"), Color("0A1016"), Color("0A1016")]))
 	var crowd_cols := [Color("2A3A4A"), Color("34475A"), Color("4A3434"), Color("324A40"), Color("5A5A40"), Color("3E3E5A"), Color("6E6248"), Color("465A6C")]
-	var n := int(PI * R * R * 1.6 / 22.0)
+	var n := int(PI * _r * _r * 1.6 / 22.0)
 	for i in n:
-		var p := Vector2(rng.randf() * size.x, rng.randf() * size.y)
-		var dd := p.distance_to(C)
-		if dd < R * 1.10 or dd > R * 1.45:
+		var p := Vector2(rng.randf() * _sz.x, rng.randf() * _sz.y)
+		var dd := p.distance_to(_c)
+		if dd < _r * 1.10 or dd > _r * 1.45:
 			continue
 		var col: Color = crowd_cols[rng.randi() % crowd_cols.size()]
-		var fade := 1.0 - (dd - R * 1.10) / (R * 0.35)
+		var fade := 1.0 - (dd - _r * 1.10) / (_r * 0.35)
 		c.draw_circle(p, 1.5 + rng.randf() * 1.0, Color(col.lightened(rng.randf() * 0.12), 0.35 + 0.45 * fade))
 	for i in 40:
 		var a2 := rng.randf() * TAU
-		c.draw_circle(C + Vector2(cos(a2), sin(a2)) * R * (1.14 + rng.randf() * 0.25), 1.2, Color(1, 0.95, 0.8, 0.5))
+		c.draw_circle(_c + Vector2(cos(a2), sin(a2)) * _r * (1.14 + rng.randf() * 0.25), 1.2, Color(1, 0.95, 0.8, 0.5))
 	# seat tiers (dark arcs)
 	for k in 3:
-		c.draw_arc(C, R * (1.20 + k * 0.17), 0, TAU, 96, Color(0, 0, 0, 0.18), R * 0.05, true)
+		c.draw_arc(_c, _r * (1.20 + k * 0.17), 0, TAU, 96, Color(0, 0, 0, 0.18), _r * 0.05, true)
 	# boards
-	c.draw_arc(C, R * 1.075, 0, TAU, 128, Color("0E2A55"), R * 0.075, true)
-	c.draw_arc(C, R * 1.075, 0, TAU, 128, Color(Tok.GOLD, 0.45), 2.0, true)
+	c.draw_arc(_c, _r * 1.075, 0, TAU, 128, Color("0E2A55"), _r * 0.075, true)
+	c.draw_arc(_c, _r * 1.075, 0, TAU, 128, Color(Tok.GOLD, 0.45), 2.0, true)
 	var bf := Tok.font("display")
 	for i in 8:
 		var a := TAU * i / 8.0 + 0.3
-		var pos := C + Vector2(cos(a), sin(a)) * R * 1.075
+		var pos := _c + Vector2(cos(a), sin(a)) * _r * 1.075
 		c.draw_set_transform(pos, a + PI * 0.5, Vector2.ONE)
-		var fs := int(maxf(R * 0.05, 9.0))
+		var fs := int(maxf(_r * 0.05, 9.0))
 		c.draw_string(bf, Vector2(-fs * 3.4, fs * 0.33), "CRICKET TACTIX", HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(Tok.GOLD, 0.9))
 	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# grass: concentric mowing bands
 	var g1 := Color("2C8A4F")
 	var g2 := Color("257A45")
-	c.draw_circle(C, R * 1.0, g1)
+	c.draw_circle(_c, _r * 1.0, g1)
 	for i in 14:
-		var rr := R * (1.0 - i / 14.0)
-		c.draw_circle(C, rr, g1 if i % 2 == 0 else g2)
+		var rr := _r * (1.0 - i / 14.0)
+		c.draw_circle(_c, rr, g1 if i % 2 == 0 else g2)
 	# vignette
 	for i in 6:
-		c.draw_arc(C, R * (0.98 - i * 0.015), 0, TAU, 96, Color(0, 0, 0, 0.05), R * 0.03, true)
+		c.draw_arc(_c, _r * (0.98 - i * 0.015), 0, TAU, 96, Color(0, 0, 0, 0.05), _r * 0.03, true)
 	# 30-yard circle (dashed)
 	var prev := fpos(0, Field.CIRCLE)
 	for i in range(1, 121):
@@ -179,22 +196,22 @@ func draw_static(c: CanvasItem) -> void:
 			c.draw_line(prev, p2, Color(1, 1, 1, 0.55), 1.6, true)
 		prev = p2
 	# rope
-	c.draw_arc(C, R, 0, TAU, 128, Color("F2F4F7"), 3.0, true)
-	c.draw_arc(C, R - 3.0, 0, TAU, 128, Color(0, 0, 0, 0.18), 2.0, true)
+	c.draw_arc(_c, _r, 0, TAU, 128, Color("F2F4F7"), 3.0, true)
+	c.draw_arc(_c, _r - 3.0, 0, TAU, 128, Color(0, 0, 0, 0.18), 2.0, true)
 	# pitch
-	var pw := R * 0.085
-	var pr := Rect2(C.x - pw * 0.5, C.y - PH - R * 0.03, pw, PH * 2 + R * 0.06)
+	var pw := _r * 0.085
+	var pr := Rect2(_c.x - pw * 0.5, _c.y - _ph - _r * 0.03, pw, _ph * 2 + _r * 0.06)
 	c.draw_rect(pr, Color("C9A96E"))
 	c.draw_rect(Rect2(pr.position, Vector2(pw, pr.size.y * 0.12)), Color("B8955A"))
 	c.draw_rect(Rect2(pr.position + Vector2(0, pr.size.y * 0.88), Vector2(pw, pr.size.y * 0.12)), Color("B8955A"))
 	# creases
 	for sgn in [-1, 1]:
-		var y: float = C.y + sgn * PH
-		c.draw_line(Vector2(C.x - pw * 0.8, y + (sgn * -R * 0.045 if false else 0.0)), Vector2(C.x + pw * 0.8, y), Color(1, 1, 1, 0.9), 1.6)
-		var yp: float = y - sgn * R * 0.05
-		c.draw_line(Vector2(C.x - pw * 0.8, yp), Vector2(C.x + pw * 0.8, yp), Color(1, 1, 1, 0.9), 1.6)
+		var y: float = _c.y + sgn * _ph
+		c.draw_line(Vector2(_c.x - pw * 0.8, y + (sgn * -_r * 0.045 if false else 0.0)), Vector2(_c.x + pw * 0.8, y), Color(1, 1, 1, 0.9), 1.6)
+		var yp: float = y - sgn * _r * 0.05
+		c.draw_line(Vector2(_c.x - pw * 0.8, yp), Vector2(_c.x + pw * 0.8, yp), Color(1, 1, 1, 0.9), 1.6)
 		for k in [-1, 0, 1]:
-			c.draw_line(Vector2(C.x + k * pw * 0.14, y), Vector2(C.x + k * pw * 0.14, y + sgn * R * 0.025), Color("F2E7C9"), 2.0)
+			c.draw_line(Vector2(_c.x + k * pw * 0.14, y), Vector2(_c.x + k * pw * 0.14, y + sgn * _r * 0.025), Color("F2E7C9"), 2.0)
 
 # ----------------------------------------------------------------------------------- drawing
 func _disc(p: Vector2, rad: float, c1: Color, c2: Color, no: int, ring: Color = Color(0, 0, 0, 0), scale_: float = 1.0) -> void:

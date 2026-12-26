@@ -1,0 +1,34 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:360)
+OpenGL API 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 20.1.2, 256 bits)
+ALSA lib confmisc.c:855:(parse_card) cannot find card '0'
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory
+ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory
+ALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory
+ALSA lib conf.c:5731:(snd_config_expand) Evaluate error: No such file or directory
+ALSA lib pcm.c:2721:(snd_pcm_open_noupdate) Unknown PCM default
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+   at: init_output_device (drivers/alsa/audio_driver_alsa.cpp:90)
+WARNING: All audio drivers failed, falling back to the dummy driver.
+     at: initialize (servers/audio_server.cpp:246)
+
+SAVED_MATCH phase=toss ball=0 sha=c6906956f6d9d48f3dd8c6b6340e2fbb243cfb2b7d917de56d4223bbb30567ea
+SAVED_MATCH phase=toss ball=0 sha=8e19b0c26f5d4b9a3b648e896a2531b38a79b5069bfece6fcffbe7e08c5d1677
+SAVED_MATCH phase=play ball=0 sha=2dd5ae8e6db27638f134ee30310caa2a014c52b43c151897c7ecf56a5620f9f9
+DRIVE FIRST_DECISION taps=6 ms=1623
+SAVED_MATCH phase=play ball=1 sha=c2c55a30843aca4bb4df2802b0dc9faafb4527dc910f4bda4bb6e1b7b2a642bf
+SAVED_MATCH phase=play ball=2 sha=fdb70de15818f87fab187233322b9e2104e062156589f17d5bad875d0beb981c
+SAVED_MATCH phase=play ball=3 sha=e2b8ad71d50de83e562053ecefa97af0d8f3f4b095a56c8ccd2e521290426a7a
+SAVED_MATCH phase=play ball=4 sha=61e67c86265c8e758af6560e4705b5374e36e531b96f59e86ab716b6a0b10ba9
+SAVED_MATCH phase=play ball=5 sha=110b5a4c1a6ca0c3c89cda6fce9793095575b8cdafe0b50e6e6a04becedb332b
+SAVED_MATCH phase=play ball=6 sha=a8ef74d705ea6aa01d129ac7e00c40156037aa0e65e4c8c16afcf96419de3c26
+SAVED_MATCH phase=play ball=7 sha=52a996b8abbfdb6540046e18629f89579cdf8dfd643a200a090f6b32c29877b1
+SAVED_MATCH phase=play ball=8 sha=ecabb67f613d39f5bebbbe3834f4e272495da59d8ee74d3f1aa2d842a0b2f56b
+SAVED_MATCH phase=play ball=9 sha=7eb02cf86c79a1131e7c7a76eceda401205765758398fe76a7e097330debdf9f
+SAVED_MATCH phase=play ball=10 sha=da9cd109a9be555cb12b5c3f6d5548568826a02d0fff211ececb1886dcd658a5
+SAVED_MATCH phase=play ball=11 sha=03e4c27bb063850ac93a3705a41e1d06d7982fa55d4cd7af92057e740740af57
+SAVED_MATCH phase=play ball=12 sha=ca616c38f717c89010a4d642a017fa285cb93d6a29f09dbb87fb0d42b916ef23
+Killed

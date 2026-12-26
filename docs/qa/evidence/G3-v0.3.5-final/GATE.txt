@@ -1,0 +1,6 @@
+QA gate G3-v0.3.5-final  2026-12-26T04:52:29Z  commit 08c9213
+all-full                           PASS  (1228s)
+journeys                           PASS  (272s)
+journey-kill                       PASS  (167s)
+qa-mutation                        PASS  (195s)
+engine-mutation                    PASS  (8s)
