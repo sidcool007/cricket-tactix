@@ -58,6 +58,8 @@ static func run(kind: String, args: Dictionary) -> void:
 			if want == "" or (want == "bat") == m.user_is_batting():
 				break
 		var n: int = args.get("balls", 0)
+		var dev_rng := RandomNumberGenerator.new()
+		dev_rng.seed = 4242            # fixed: the audit must see the same content every run
 		for i in n:
 			if m.s.phase == "break" and i < n - 1:
 				m.continue_after_break()
@@ -66,9 +68,12 @@ static func run(kind: String, args: Dictionary) -> void:
 			m.ai_prepare()
 			var inn := m.cur()
 			if inn.bowler < 0:
-				m.set_bowler(AI.quick_bowler(m, RandomNumberGenerator.new()))
+				m.set_bowler(AI.quick_bowler(m, dev_rng))
 				if inn.field_stale: m.set_field(AI.quick_field(m))
 			m.step_quick()
+		if args.get("twoline", false) and not m.cur().log.is_empty():
+			# a typical long sentence (two lines at the smallest phone width): the last-ball strip must show all of it
+			m.cur().log[m.cur().log.size() - 1]["text"] = "Pearce to Kulkar, good length, a loose one. Kulkar drives through the covers for FOUR!"
 		Game.cm = m
 		Game.cm_ctx = {"mode": "quick"}
 

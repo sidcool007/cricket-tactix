@@ -1,0 +1,16 @@
+QA-D016: intermittent layout-audit warning, root cause NOT reproduced.
+
+Observed once, in the gate run G1 (commit c529438): the layout audit reported 4 "text-ellipsised ... shows 1 of 2 lines" warnings
+on the last-ball strip of the batting screen (540x960, 720x1280, 720x1560 and the over-14 state), which the audit treats as errors
+for normal-length content.
+
+Re-run afterwards, same code, same commands: 0 warnings in 14 repeated runs of the screen set, and 0 in 4 runs under artificial
+CPU saturation (before_fix.txt). A deliberately two-line sentence (shot "twoline") also fits on the old code.
+Contributing factors that WERE found and are now removed:
+  1. the developer screenshot setup picked the bowler with an unseeded random generator, so the content differed from run to run
+     (the three warnings named three different bowlers); it is now seeded, so the audit sees the same content every run;
+  2. the audit judged the layout a fixed wall-clock time after navigating, which on a slow software renderer can be before the
+     screen transition and label sizing have finished; it now waits for the transition and six frames;
+  3. the last-ball text box reserved room for one and a half lines although it is allowed to show two; it now reserves two.
+A permanent "twoline" case was added to the audit set so a two-line sentence is checked at all four sizes in every gate.
+Status: hardened, unproven. If the warning appears again it will be recorded as a new finding with the content that caused it.

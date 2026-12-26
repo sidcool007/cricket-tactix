@@ -93,7 +93,13 @@ func _dev_shot(dev: Dictionary) -> void:
 	await get_tree().create_timer(float(dev.get("wait", "1.0"))).timeout
 	if dev.has("after"):
 		await DevSetup.after(dev.after, self)
-	await get_tree().process_frame
+	# settle before judging the layout: a slow (software-rendered) machine can still be fading the screen in or sizing labels after a fixed wait
+	var guard := 0
+	while _busy and guard < 600:
+		guard += 1
+		await get_tree().process_frame
+	for _i in 6:
+		await get_tree().process_frame
 	if dev.has("audit"):
 		LayoutAudit.run(self, String(dev.audit))
 	get_viewport().get_texture().get_image().save_png(dev.out)

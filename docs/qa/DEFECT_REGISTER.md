@@ -1,0 +1,64 @@
+# Defect register
+
+Severity: **P0** crash, data loss on the normal path or unplayable. **P1** serious loss of a player's progress or a broken core flow. **P2** wrong game information or rules behaviour that a player can notice. **P3** minor wrong value, edge case or latent fault. **P4** hygiene.
+"Regression test" names the check that fails when the defect comes back. Where the table says *mutation-proven*, `tests/qa_mutation.sh` (or `tests/mutation_check.sh`) re-introduces the defect and the named check was observed failing (log in `docs/qa/evidence/`).
+Evidence for the defects found in this audit is in `docs/qa/evidence/defects/<id>/`: `before_fix.txt` is the failing output of the new check on the unfixed code, `after_fix.txt` the passing output after the fix.
+
+## Defects found and fixed in this audit
+
+| ID | Sev | Module | Description | Reproduction | Expected / actual | Root cause | Correction | Regression test | Status |
+|---|---|---|---|---|---|---|---|---|---|
+| QA-D001 | P2 | Cup | Net run rate understated six-fold | Play any Cup round; compare table NRR with runs/overs by hand | Team scoring 100 off 20 overs, conceding 80 off 20 = +1.0 per over; table showed +0.1667 | `tournament.gd` divided by 6.0 after balls had already been converted to overs | `(f - a2) if x.bf > 0 and x.ba > 0 else 0.0` | Q-CUP-03, Q-CUP-04 | Fixed, mutation-proven, evidence `defects/QA-D001-nrr/` |
+| QA-D002 | P3 | Cup | Order of teams level on points and NRR depended on array sort stability | Two teams equal on points and NRR | Stable, documented order (lower team index first) | No final tie-break key | Tie-break by team index | Q-CUP-05 | Fixed |
+| QA-D003 | P3 | Cup | A forfeited Cup match diluted both teams' NRR | Leave a Cup match and confirm forfeit | Forfeit counts as a loss with no balls; actual: 120 balls each added | Forfeit result carried the full quota of balls | `ra_balls = rb_balls = 0` | Q-CUP-06 | Fixed |
+| QA-D004 | **P1** | Recovery | A finished match was lost if the app was killed between the final-ball checkpoint and the result being recorded | Kill -9 after the last ball; relaunch | Result recorded once and shown; actual: "resume" not offered, career matches 0, orphan save file | Result recording happened only on the result screen | `Game.recover_finished_match()` records it once at launch and opens the result | Q-REC-01..04, journey kill-at-finish; mutation M16, M17 | Fixed, evidence `defects/QA-D004-lost-final-result/` |
+| QA-D005 | P2 | Data / Setup | XI validation accepted duplicates and indices outside the squad | Hand-made XI with a repeated player | Rejected with a reason | `validate_xi` checked only size and keeper | Checks uniqueness and range | Q-DATA-07, Q-SETUP-04 | Fixed |
+| QA-D006 | P3 | Daily | Day streak could be farmed by moving the clock backwards | Complete Daily, set clock back a day, complete again | Streak unchanged; actual: incremented | `==` comparison on the day number | Uses `>=` for done-today and for streak continuation | Q-DAILY-03 | Fixed, mutation-proven |
+| QA-D007 | P3 | Career | Career highest score included Challenge innings | Play a Challenge with a big innings | Career `best` ignores scenario matches | No mode filter | Only non-scenario matches count | Q-CAR-06 | Fixed |
+| QA-D008 | P3 | Career | "Best bowling" was never recorded or shown | Take wickets in a match | Best figures stored and shown | Feature absent | `best_fig`, `best_fig_name`, row on the Stats screen | Q-CAR-07 | Fixed |
+| QA-D009 | P3 | Achievements | "Fifer" awarded at four wickets | Take four wickets | Fifer needs five | Threshold `>= 4` | Achievement renamed "Four-for" (the threshold the game actually used) and shown as such | Q-ACH-03 | Fixed (renamed, behaviour documented) |
+| QA-D010 | P2 | Profile | A damaged profile file was silently replaced by a blank career | Corrupt `profile` file; launch | Player told; damaged file set aside | Load returned defaults without a signal | Quarantine + `profile_damaged` flag + menu notice shown once | Q-PROF-02, Q-PROF-03, Q-PROF-05; mutation-proven | Fixed |
+| QA-D011 | P4 | Hygiene | Dead functions, two unused classes, two scratch scripts (one with a hard-coded path) | Static scan | None remain | Left over from refactors | Removed (diff reviewed) | Q-ARCH-* (no local paths), dead-button scan | Fixed |
+| QA-D012 | P3 (latent) | Cup | Cup top-scorer and top-wicket leaders were keyed by player *name* | Two players with one name | Keyed by player id | Name used as key | Keyed by id | Q-CUP-09 | Fixed |
+| QA-D013 | P3 | Docs | SSOT.md and docs stale (status, text size, check counts, achievement count) | Read the docs against the code | Docs equal the build | Not updated after later rounds | See CHANGELOG_AUDIT; updated in this audit | Q-ARCH-09 checks the figures that can be checked mechanically | Fixed |
+| QA-D014 | P2 | Commentary | A dismissal on a wide or no-ball was narrated as a plain wide/no-ball: wicket not mentioned (stumped or run out off a wide, run out off a no-ball). A run-out after completed runs omitted those runs | Resolve a stumping off a wide: text said only "Wide!" | Text names the wicket and the extra | Commentary tested `kind == "wide"` before looking at the wicket | Wicket narrated first, extra and completed runs appended | Q-COMM-01 (68 combinations: 10 then 2 failures before the fix, 0 after); mutation M29, M30 | Fixed, evidence `defects/QA-D014-commentary-omits-wicket/` |
+| QA-D016 | P3 | Layout audit / match screen | Intermittent: the layout audit reported the last-ball commentary strip ellipsised ("1 of 2 lines") on 4 screens in one gate run. **Root cause not reproduced** (0 of 18 re-runs, also under CPU saturation). Hardened: fixed-seed screenshot content, audit waits for the screen to settle, text box reserves two lines, permanent two-line audit case | Gate run G1 | A two-line sentence fits | Not established | See `evidence/defects/QA-D016-last-ball-text-clipped/NOTE.txt` | audit shot `st_<size>_twoline` | **Hardened, unproven** |
+| QA-D015 | P3 | Match screen | In the over strip a no-ball on which a batter was run out was drawn as a legal ball (round) although it does not count | Run-out off a no-ball | Diamond like every other extra | Shape chosen from the *event kind* ("wicket") | Shape also chosen from `legal` flag | Q-ACC-03 (legal-ball accounting) and layout audit | Fixed |
+
+## Defects found and fixed in the earlier rounds of this project (before the audit mandate)
+
+Commit hashes are in `git log`. They are listed so the register is complete; the regression checks are part of the suites that run in every gate.
+
+| ID | Sev | Module | Description | Fix commit | Regression test |
+|---|---|---|---|---|---|
+| E-01 | P2 | Match | "SIM OVER" could bypass bowler quota and bouncer rules; bowler picker was not transactional (picks applied before START OVER) | 868e770 | R-BOWL-*, Q-OVL-01, Q-OVL-02 |
+| E-02 | P2 | Cup | A Cup match could be abandoned for a free retry | 8169d0a | `cup_integrity.gd`, Q-REC-04 |
+| E-03 | P3 | Match UI | Over strip showed extras wrongly, stale chips, toast overlap | 6aebeb1 | layout audit, Q-ACC-09 |
+| E-04 | P2 | Setup | TEAMS step overflowed; team profile cut off | 746b39d | layout audit (0 errors over 87 screens) |
+| E-05 | P3 | UI | Long names overflowed | d7c8fbe | layout audit |
+| E-06 | P2 | Meta | Three stars unreachable in some Challenges; speed label said 2.4x; overshoot easing | 3cc0be1 | R-META-STARS-ATTAINABLE-*, R-UI-SPEED-LABELS |
+| E-07 | P2 | Engine | Engine silently repaired illegal deliveries instead of refusing them | d7c8fbe | R-BOWL-ILLEGAL-TYPE-REFUSED, R-AI-LEGAL-ACTIONS, `ai_substitutions == 0` |
+| E-08 | P3 | UI | Danger text contrast; FIELD offered during the toss; SKIP too small to tap | ae5c495 | R-UI-CONTRAST, layout audit |
+| E-09 | P2 | Persistence | A corrupt match save was ignored without telling the player | ae5c495 | R-PERSIST-CORRUPT-REPORTED |
+| E-10 | P3 | CI | Android monkey stress was non-deterministic | 019c19c | CI emulator runs |
+
+## Defects in the QA tooling itself (found by the self-tests)
+
+| ID | Description | Detected by | Correction |
+|---|---|---|---|
+| T-01 | The suite ignored a check that aborted on a script error and still printed "0 failed" | mutation M04 (semi-final pairing was missed) | Suite self-check: a declared check that never ran is reported FAIL |
+| T-02 | The dead-button scan passed on any GButton because GButton has its own built-in handler | planted dead button (`deadprobe`) was not flagged | Per-class baseline of built-in handlers subtracted |
+| T-03 | Q-CUP-05 passed regardless of the order | mutation run 1 | Asserts the exact order |
+| T-04 | Q-CUP-08 used a forged fixture | review | Uses `Tournament.user_fixture` |
+| T-05 | Q-ACC-11 left a live match screen running that recorded a result in the middle of another test (silent SCRIPT ERROR) | full-suite run showed a script error that single sections did not | Screen is freed immediately; `all.sh` treats `SCRIPT ERROR` as failure |
+| T-07 | The engine mutation check (`tests/mutation_check.sh`) addressed its mutation by a hard-coded source line number; after two dead functions were removed the line moved, 2 mutations were SKIPPED and CI went red (job "Tests and level validation" on c529438) | CI | Pattern-based edit (first occurrence), still reports SKIPPED if the pattern disappears |
+| T-06 | Q-REC-06 compared two matches that differed only by a random venue | failing test, investigated | Same explicit venue is passed |
+
+## Known issues and limitations (not defects of this build)
+
+| ID | Sev | Description | Why not fixed |
+|---|---|---|---|
+| K-01 | P3 | Android 10 launcher re-launch can restart the engine (stock Godot export template behaviour) | Belongs to the export template; documented in `docs/KNOWN_ISSUES.md`; save/recovery makes it lossless |
+| K-02 | P4 | Maiden overs about 0.9% of overs | Observation from calibration, deliberately not re-tuned without real-match data |
+| K-03 | - | No physical device was available: touch feel, haptics, audio output, thermal and battery behaviour, real GPU frame time are UNTESTED | Environment limitation, see FINAL_QA_REPORT |
+| K-04 | - | Software-renderer emulators only for Android runs | Environment limitation |

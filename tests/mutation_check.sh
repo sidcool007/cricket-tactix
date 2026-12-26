@@ -13,7 +13,7 @@ expect_red() { # name, sed-file, sed-expr, command, regex that must appear
   if timeout 300 bash -c "$cmd" 2>&1 | grep -qE "$rx"; then echo "MUTATION $name: caught"; else echo "MUTATION $name: MISSED"; FAILS=$((FAILS+1)); fi
   git checkout -- "$file"
 }
-expect_red "extra run on every four"    src/engine/cricket_match.gd '448s/inn.runs += total/inn.runs += total + (1 if total == 4 else 0)/' "godot --headless --script tests/run_tests.gd" "FAIL:"
-expect_red "extra run (fuzzer)"         src/engine/cricket_match.gd '448s/inn.runs += total/inn.runs += total + (1 if total == 4 else 0)/' "godot --headless --script tests/fuzz_engine.gd -- 30" "FUZZ VIOLATION"
+expect_red "extra run on every four"    src/engine/cricket_match.gd '0,/inn.runs += total/s//inn.runs += total + (1 if total == 4 else 0)/' "godot --headless --script tests/run_tests.gd" "FAIL:"
+expect_red "extra run (fuzzer)"         src/engine/cricket_match.gd '0,/inn.runs += total/s//inn.runs += total + (1 if total == 4 else 0)/' "godot --headless --script tests/fuzz_engine.gd -- 30" "FUZZ VIOLATION"
 expect_red "boundaries far too easy"    src/engine/resolver.gd 's/"b4": 0.84, "b6": 0.85/"b4": 1.6, "b6": 1.7/' "godot --headless --script tests/calibrate.gd -- 100 quick | python3 -c \"import re,sys;t=sys.stdin.read();v=float(re.search(r'runs/over ([0-9.]+)',t).group(1));print('BAND FAIL' if not 7.0<=v<=9.2 else 'in band')\"" "BAND FAIL"
 echo; [ $FAILS -eq 0 ] && echo "ALL MUTATIONS CAUGHT" || echo "$FAILS NOT CAUGHT"; exit $((FAILS>0))

@@ -34,7 +34,7 @@ def lookup(tid):
         if not em: return None
         return "PASS" if all(s == "success" for s in em) and len(em) >= 4 else "FAIL"
     return res.get(tid)
-rows = list(csv.reader(open("docs/qa/trace_matrix.csv"), delimiter="|"))[1:]
+rows = list(csv.reader(open("docs/qa/trace_matrix.txt"), delimiter="|"))[1:]
 out = []; counts = {"PASS": 0, "FAIL": 0, "NOT RUN": 0, "UNTESTED": 0}; bad = 0
 for rid, req, impl, tests in rows:
     ids = [t for t in tests.split(";") if t]

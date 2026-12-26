@@ -33,7 +33,7 @@ Initial presets: attacking, balanced, defensive, powerplay, death overs, spin at
 - **Quick Match:** T20, T10, T5 (ODI and Test are shown as unavailable), four difficulty levels, chosen or random venue, user XI, batting order, captain, keeper.
 - **Tactix Cup:** 8 fictional teams, 7-round league, top four to semi-finals, final. Abandoning a cup match is a forfeit and counts as a loss.
 - **Challenges:** 8 scenarios with 1 to 3 stars, plus a **Daily Challenge** (one scenario per UTC day, day streak).
-- Career stats, last 40 matches, 11 achievements, player cards with every skill dimension, resume of an interrupted match.
+- Career stats, last 40 matches, best bowling figures, 19 achievements, player cards with every skill dimension, resume of an interrupted match.
 - Content is entirely fictional: 8 teams, procedural players, 6 venues, 5 pitch types.
 
 ## Difficulty (approved)
@@ -72,8 +72,10 @@ Build deterministic unit/invariant tests and batch simulations. Track scoring, d
 ## Quality bar and release gates
 A release candidate requires, with evidence recorded in docs/TESTING.md: all engine tests passing; fuzz and monkey (chaos) runs clean; exploit sweeps still showing no dominant fixed strategy; an APK installed and played on at least one physical mid-range Android phone (frame rate, touch targets, safe areas, audio, pause and resume, low storage); and a usability pass against the criteria in docs/DESIGN.md section 13. No performance or device-compatibility claim is made before that.
 
-## Current status (2026-12-24)
-Implemented and tested in the Godot build: everything under "First vertical slice acceptance", plus the modes above. A debug APK has been built and signature-verified but **has not been run on any device or emulator**. Open items: device validation, usability testing, real-data calibration, rights-cleared content, release signing.
+## Current status (2026-12-26)
+Implemented and tested in the Godot 4.7.1 build: everything under "First vertical slice acceptance", plus the modes above. A debug APK (debug-signed, not a release build) is installed, launched and exercised on Android emulators API 10, 14, 15 and 16 in CI (cold start, save/resume across a process kill, pause/resume, 3-button back, chaos stress). Engine, rules, Cup, Challenges, Daily, career, recovery, scoreboard accuracy, commentary, setup and architecture are covered by executable checks (`tests/all.sh`, `tests/qa_modules.gd`, `tests/journeys.sh`, `tests/journey_kill.sh`) whose archived results are in `docs/qa/evidence/`; the requirement-to-test matrix is generated from those results (`docs/qa/TRACEABILITY_MATRIX.md`).
+Minimum text size is 20 px on the 720 px canvas (about 10 dp; field markers 16 px) and touch targets are at least 84 px (audit threshold 82 px).
+Open items (nothing here is claimed as done): **no physical device has been used** (touch feel, haptics, audio output, battery, thermal behaviour and real GPU frame rate are untested), usability testing, real-data calibration, rights-cleared content, release signing.
 
 ## Explicitly deferred
 Online multiplayer, backend infrastructure, monetisation, exhaustive real-player databases, every league/competition, custom field editor, career mode, auctions, and additional formats are not first-slice requirements.

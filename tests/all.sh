@@ -99,6 +99,7 @@ for sz in 540x960 720x1280; do
   AUDIT="st_${sz}_records" tests/shot.sh stats "$R/shots/st_${sz}_records.png" $sz 1.0 '{}' '' tab_records >> "$R/logs/shots.log" 2>&1
   AUDIT="st_${sz}_achievements" tests/shot.sh stats "$R/shots/st_${sz}_achievements.png" $sz 1.0 '{}' '' tab_achievements >> "$R/logs/shots.log" 2>&1
   AUDIT="st_${sz}_playercard" tests/shot.sh teams "$R/shots/st_${sz}_playercard.png" $sz 1.0 '{}' '' playercard >> "$R/logs/shots.log" 2>&1
+  AUDIT="st_${sz}_twoline" tests/shot.sh match "$R/shots/st_${sz}_twoline.png" $sz 1.5 '{"role":"bat","balls":7,"twoline":true}' match >> "$R/logs/shots.log" 2>&1
   AUDIT="st_${sz}_over14" tests/shot.sh match "$R/shots/st_${sz}_over14.png" $sz 1.5 '{"role":"bat","balls":7}' match overdemo14 >> "$R/logs/shots.log" 2>&1
   AUDIT="st_${sz}_result_sc" tests/shot.sh result "$R/shots/st_${sz}_result_sc.png" $sz 1.0 '{}' result tab_scorecard >> "$R/logs/shots.log" 2>&1
   AUDIT="st_${sz}_commentary" tests/shot.sh match "$R/shots/st_${sz}_commentary.png" $sz 1.5 '{"role":"bat","balls":40}' match commentary >> "$R/logs/shots.log" 2>&1

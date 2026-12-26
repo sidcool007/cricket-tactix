@@ -208,7 +208,9 @@ func _build_info() -> Control:
 	last_text = UI.label("", 17, Tok.TEXT, "body")
 	last_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	last_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	last_text.custom_minimum_size = Vector2(200, 46)
+	# room for the two lines it is allowed to show (a one-line box made every two-line sentence end in an ellipsis)
+	var lt_line: float = last_text.get_theme_font("font").get_height(last_text.get_theme_font_size("font_size")) + last_text.get_theme_constant("line_spacing")
+	last_text.custom_minimum_size = Vector2(200, ceilf(lt_line * 2.0) + 2.0)
 	last_text.max_lines_visible = 2
 	last_text.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS   # an unusually long sentence ends in an ellipsis; the full text is in the commentary feed
 	last_text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

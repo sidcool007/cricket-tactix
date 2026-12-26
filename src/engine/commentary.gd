@@ -52,9 +52,9 @@ static func line(m: CricketMatch, ev: Dictionary) -> String:
 			out += " They had completed %d." % int(ev.bat_runs)       # the scoreboard credits that run, so the sentence must too
 		# a dismissal on an extra must say so as well: the ball does not count, and the next one is a free hit after a no-ball
 		if ev.extra == "noball":
-			out = "NO BALL! %s oversteps, yet there is a wicket. %s Free hit next." % [b, out]
+			out = "NO BALL! %s Free hit next." % out
 		elif ev.extra == "wide":
-			out = "Wide! %s strays, but it still brings a wicket. %s" % [b, out]
+			out = "Wide! %s" % out
 	elif k == "wide" or ev.extra == "wide":
 		out = "%sWide! %s strays %s." % [fh, b, ["down the leg side", "too wide outside off", "well wide of the stumps"][int(ev.score[0]) % 3]]
 		if int(ev.runs) > 1:
