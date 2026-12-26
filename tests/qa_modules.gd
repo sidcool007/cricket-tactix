@@ -19,14 +19,14 @@ func _initialize() -> void:
 	stub.set_script(load("res://tests/stub_main.gd"))
 	G.main = stub
 	var only: Array = OS.get_cmdline_user_args()
-	for sec in ["cup", "daily", "career", "challenges", "settings", "data", "profile", "recovery", "arch", "setup"]:
+	for sec in ["cup", "daily", "career", "challenges", "settings", "data", "profile", "recovery", "arch", "setup", "acc", "comm", "overlay"]:
 		if only.is_empty() or only.has(sec):
 			G.profile = G._default_profile()
 			G.discard_match()
-			call("_sec_" + sec)
+			await call("_sec_" + sec)
 	# A check that never ran (the section stopped early) must not look like a pass: every ID written in this file for the sections
 	# that were requested has to have reported a result.
-	var prefixes := {"cup": ["Q-CUP-"], "daily": ["Q-DAILY-"], "career": ["Q-CAR-", "Q-ACH-"], "challenges": ["Q-CHAL-"], "settings": ["Q-SET-"], "data": ["Q-DATA-"], "profile": ["Q-PROF-"], "recovery": ["Q-REC-"], "arch": ["Q-ARCH-"], "setup": ["Q-SETUP-"]}
+	var prefixes := {"cup": ["Q-CUP-"], "daily": ["Q-DAILY-"], "career": ["Q-CAR-", "Q-ACH-"], "challenges": ["Q-CHAL-"], "settings": ["Q-SET-"], "data": ["Q-DATA-"], "profile": ["Q-PROF-"], "recovery": ["Q-REC-"], "arch": ["Q-ARCH-"], "setup": ["Q-SETUP-"], "acc": ["Q-ACC-"], "comm": ["Q-COMM-"], "overlay": ["Q-OVL-", "Q-HOW-"]}
 	var self_src := FileAccess.get_file_as_string("res://tests/qa_modules.gd")
 	var rx := RegEx.new()
 	rx.compile("req\\(\"(Q-[A-Z]+-[0-9]+)\"")
@@ -1201,3 +1201,383 @@ func _sec_setup() -> void:
 	req("Q-SETUP-08", "A Cup match starts from the squad step alone, as the scheduled fixture, with the Cup's difficulty and 20 overs",
 		sc4.step == 2 and cm4 != null and G.cm_ctx.get("mode", "") == "tournament" and G.cm_ctx.get("a", -1) == fx[0] and G.cm_ctx.get("b", -1) == fx[1] and cm4.s.rules.overs == 20 and cm4.s.diff == int(G.profile.tournament.diff),
 		"step=%d ctx=%s fixture=%s" % [sc4.step, str(G.cm_ctx), str(fx)])
+
+# ================================================================================================== SCOREBOARD AND SCORECARD ACCURACY
+func _idx_by_name(team: Dictionary) -> Dictionary:
+	var out := {}
+	for i in 11:
+		out[String(team.xi[i].name)] = i
+	return out
+
+func _sec_acc() -> void:
+	var bad := {}
+	var counts := {"innings": 0, "overs": 0, "maidens": 0, "wickets": 0}
+	var first_detail := {}
+	for k in 24:
+		var overs: int = [20, 10, 5][k % 3]
+		var m := SimLib.make_match(6100 + k, k % 8, (k * 3 + 2) % 8, k % 4, overs)
+		SimLib.play_out(m, true)
+		for inn in m.s.inn:
+			if inn.synthetic or inn.log.is_empty():
+				continue
+			counts.innings += 1
+			var bidx := _idx_by_name(m.s.teams[inn.bowl])
+			var batidx := _idx_by_name(m.s.teams[inn.bat])
+			var charged := {}
+			var legal := {}
+			var wk := {}
+			var wides := {}
+			var nbs := {}
+			var faced := {}
+			var per_over := {}
+			var total := 0
+			for e in inn.log:
+				var bi: int = int(bidx.get(String(e.bowler), -1))
+				var sym := String(e.sym)
+				total += int(e.runs)
+				var is_bye: bool = String(e.kind) == "bye"
+				charged[bi] = int(charged.get(bi, 0)) + (0 if is_bye else int(e.runs))
+				if bool(e.lg):
+					legal[bi] = int(legal.get(bi, 0)) + 1
+				if bool(e.w) and String(e.wk) != "run_out":
+					wk[bi] = int(wk.get(bi, 0)) + 1
+				if sym.begins_with("Wd"):
+					wides[bi] = int(wides.get(bi, 0)) + 1
+				if not bool(e.lg) and not sym.begins_with("Wd"):          # a no-ball, including one on which a batter was run out (logged as a wicket)
+					nbs[bi] = int(nbs.get(bi, 0)) + 1
+				if not sym.begins_with("Wd"):
+					var bt: int = int(batidx.get(String(e.batter), -1))
+					faced[bt] = int(faced.get(bt, 0)) + 1
+				var key := "%d:%d" % [bi, int(e.ov)]
+				var po: Dictionary = per_over.get(key, {"legal": 0, "runs": 0, "bi": bi})
+				po.legal += 1 if bool(e.lg) else 0
+				po.runs += 0 if is_bye else int(e.runs)
+				per_over[key] = po
+			var mism := ""
+			if total != int(inn.runs):
+				mism += " log total %d != innings runs %d;" % [total, inn.runs]
+				bad["Q-ACC-01"] = true
+			for i in 11:
+				var wc: Dictionary = inn.wc[i]
+				if int(wc.runs) != int(charged.get(i, 0)):
+					mism += " bowler %d runs %d != log %d;" % [i, wc.runs, charged.get(i, 0)]
+					bad["Q-ACC-02"] = true
+				if int(wc.balls) != int(legal.get(i, 0)) or int(wc.wkts) != int(wk.get(i, 0)) or int(wc.wides) != int(wides.get(i, 0)) or int(wc.nb) != int(nbs.get(i, 0)):
+					mism += " bowler %d balls/wkts/wides/nb %d/%d/%d/%d != log %d/%d/%d/%d;" % [i, wc.balls, wc.wkts, wc.wides, wc.nb, legal.get(i, 0), wk.get(i, 0), wides.get(i, 0), nbs.get(i, 0)]
+					bad["Q-ACC-03"] = true
+				var mm := 0
+				for key in per_over:
+					var po2: Dictionary = per_over[key]
+					if po2.bi == i and po2.legal == 6 and po2.runs == 0:
+						mm += 1
+				counts.maidens += mm
+				if int(wc.maidens) != mm:
+					mism += " bowler %d maidens %d != recount %d;" % [i, wc.maidens, mm]
+					bad["Q-ACC-04"] = true
+				if int(inn.bc[i].balls) != int(faced.get(i, 0)):
+					mism += " batter %d balls faced %d != log %d;" % [i, inn.bc[i].balls, faced.get(i, 0)]
+					bad["Q-ACC-05"] = true
+			# partnerships and fall of wickets
+			var pr := 0
+			var pb := 0
+			for pt in inn.parts:
+				pr += int(pt.runs)
+				pb += int(pt.balls)
+			pr += int(inn.part.runs)
+			pb += int(inn.part.balls)
+			if pr != int(inn.runs) or pb != int(inn.balls):
+				mism += " partnerships sum %d runs/%d balls != innings %d/%d;" % [pr, pb, inn.runs, inn.balls]
+				bad["Q-ACC-06"] = true
+			var last_runs := -1
+			var fow_ok: bool = inn.fow.size() == int(inn.wkts)
+			for n in inn.fow.size():
+				var f: Dictionary = inn.fow[n]
+				if int(f.wkts) != n + 1 or int(f.runs) < last_runs or int(f.runs) > int(inn.runs):
+					fow_ok = false
+				last_runs = int(f.runs)
+			if not fow_ok:
+				mism += " fall of wickets inconsistent;"
+				bad["Q-ACC-07"] = true
+			counts.wickets += int(inn.wkts)
+			# batter states
+			var out_n := 0
+			var in_n := 0
+			for i in 11:
+				var st := String(inn.bc[i].state)
+				if st not in ["yet", "in", "out"]:
+					mism += " batter %d state '%s';" % [i, st]
+					bad["Q-ACC-08"] = true
+				out_n += 1 if st == "out" else 0
+				in_n += 1 if st == "in" else 0
+				if st == "yet" and (int(inn.bc[i].balls) > 0 or int(inn.bc[i].runs) > 0):
+					mism += " batter %d is 'yet to bat' but has a score;" % i
+					bad["Q-ACC-08"] = true
+			if out_n != int(inn.wkts) or in_n > 2 or (not bool(inn.done) and in_n != 2):
+				mism += " out=%d (wkts %d) in=%d;" % [out_n, inn.wkts, in_n]
+				bad["Q-ACC-08"] = true
+			# the per-over list agrees with the totals
+			var lg := 0
+			var orr := 0
+			for ov in inn.overs:
+				var ol := 0
+				for b in ov:
+					lg += 1 if bool(b.legal) else 0
+					ol += 1 if bool(b.legal) else 0
+					orr += int(b.runs)
+				if ol > 6:
+					mism += " an over has %d legal balls;" % ol
+					bad["Q-ACC-09"] = true
+				counts.overs += 1
+			if lg != int(inn.balls) or orr != int(inn.runs):
+				mism += " over lists %d legal/%d runs != innings %d/%d;" % [lg, orr, inn.balls, inn.runs]
+				bad["Q-ACC-09"] = true
+			if mism != "" and not first_detail.has("x"):
+				first_detail["x"] = "match %d innings %d:%s" % [6100 + k, inn.idx, mism]
+	var titles := {
+		"Q-ACC-01": "The innings total equals the sum of the runs of every ball in the log",
+		"Q-ACC-02": "Each bowler's runs conceded equal the log (byes and leg-byes are not charged to the bowler)",
+		"Q-ACC-03": "Each bowler's balls, wickets (run-outs excluded), wides and no-balls equal the log",
+		"Q-ACC-04": "Maidens equal an independent recount (an over of six legal balls with no runs charged)",
+		"Q-ACC-05": "Balls faced by each batter equal the log (wides are not faced, no-balls are)",
+		"Q-ACC-06": "Partnership runs and balls add up to the innings total, including the unfinished partnership",
+		"Q-ACC-07": "Fall of wickets: one entry per wicket, in order, scores never decrease and never exceed the total",
+		"Q-ACC-08": "Batter states are consistent: dismissed count equals wickets, at most two at the crease, nobody 'yet to bat' has a score",
+		"Q-ACC-09": "The per-over strip data agrees with the totals and no over has more than six legal balls"}
+	for id in titles:
+		req(id, "%s (24 matches, %d innings, %d overs, %d wickets, %d maidens)" % [titles[id], counts.innings, counts.overs, counts.wickets, counts.maidens], not bad.has(id), String(first_detail.get("x", "")))
+	# over text and the numbers the scoreboard shows, recomputed independently for 40 live states
+	var txt_ok := true
+	for n in [0, 1, 5, 6, 7, 11, 12, 119, 120]:
+		var m0 := SimLib.make_match(1, 0, 1, 1, 20)
+		if m0.over_text(n) != "%d.%d" % [n / 6, n % 6]:
+			txt_ok = false
+	req("Q-ACC-10", "Over text is whole overs.balls: 0 balls = 0.0, 6 = 1.0, 7 = 1.1, 119 = 19.5, 120 = 20.0", txt_ok)
+	var hud_ok := true
+	var hdetail := ""
+	var checked := 0
+	for k in 8:
+		var mm2: CricketMatch = G.new_match_for(k % 8, (k + 3) % 8, {"seed": 6300 + k, "diff": 1, "overs": 10})
+		G.cm = mm2
+		G.cm_ctx = {"mode": "quick"}
+		mm2.toss(true)
+		if mm2.s.phase == "toss":
+			mm2.elect("bat" if k % 2 == 0 else "bowl")
+		var steps := 0
+		var scr: Control = null
+		var stop_at: Array = [15, 40, 70, 95, 120]
+		while not mm2.is_over() and steps < 400:
+			steps += 1
+			if mm2.s.phase == "break":
+				mm2.continue_after_break()
+				continue
+			mm2.step_quick()
+			if steps in stop_at and mm2.s.phase == "play":
+				scr = load("res://src/ui/screens/match_screen.gd").new()
+				scr.set_anchors_preset(Control.PRESET_FULL_RECT)
+				root.add_child(scr)
+				scr.setup({"resume": true})
+				scr._hud()
+				var inn: Dictionary = mm2.cur()
+				var left: int = inn.rules.overs * 6 - inn.balls
+				var exp_score := "%d/%d" % [inn.runs, inn.wkts]
+				var exp_over := "(%d.%d / %d)" % [inn.balls / 6, inn.balls % 6, inn.rules.overs]
+				var exp1 := ""
+				var exp2 := ""
+				if int(inn.target) > 0:
+					exp1 = "TARGET %d" % inn.target
+					exp2 = "NEED %d OFF %d  ·  RRR %.2f" % [maxi(inn.target - inn.runs, 0), left, maxi(inn.target - inn.runs, 0) * 6.0 / maxi(left, 1)]
+				else:
+					exp1 = "SUPER OVER" if bool(inn.so) else "1ST INNINGS"
+					exp2 = "CRR %.2f" % (inn.runs * 6.0 / maxi(inn.balls, 1))
+					if inn.balls >= 12:
+						exp2 += "  ·  PROJ %d" % int(round(inn.runs * 6.0 / maxi(inn.balls, 1) * inn.rules.overs))
+				checked += 1
+				if String(scr.top_score.text) != exp_score or String(scr.top_over.text) != exp_over or String(scr.top_l1.text) != exp1 or String(scr.top_l2.text) != exp2:
+					hud_ok = false
+					hdetail += " [%s | %s | %s | %s] vs [%s | %s | %s | %s];" % [scr.top_score.text, scr.top_over.text, scr.top_l1.text, scr.top_l2.text, exp_score, exp_over, exp1, exp2]
+				scr.free()          # freed at once: a live screen would carry on driving this match by itself (and record a result) while the loop plays on
+				scr = null
+	req("Q-ACC-11", "The live scoreboard (score, overs, target, runs needed, balls left, required and current run rate, projection) shows exactly the independently computed text in %d real match states, first innings and chases" % checked, hud_ok and checked >= 20, hdetail + " checked=%d" % checked)
+
+# ================================================================================================== COMMENTARY: EXHAUSTIVE GRID
+func _sec_comm() -> void:
+	var m := SimLib.make_match(5, 0, 1, 1, 20)
+	m.toss(true)
+	if m.s.phase == "toss":
+		m.elect("bat")
+	var tmpl: Dictionary = m.step_quick()
+	var dismissals := [
+		{"name": "none"},
+		{"name": "bowled", "kind": "bowled"}, {"name": "lbw", "kind": "lbw"}, {"name": "caught_behind", "kind": "caught_behind"},
+		{"name": "stumped", "kind": "stumped"}, {"name": "hit_wicket", "kind": "hit_wicket"}, {"name": "run_out", "kind": "run_out"},
+		{"name": "caught", "kind": "caught"}, {"name": "caught_and_bowled", "kind": "caught", "cb": true}]
+	var keyword := {"bowled": "BOWLED!", "lbw": "LBW!", "caught_behind": "CAUGHT BEHIND!", "stumped": "STUMPED!", "hit_wicket": "HIT WICKET!", "run_out": "RUN OUT!", "caught": "OUT!", "caught_and_bowled": "CAUGHT AND BOWLED!"}
+	var possible := {   # which dismissals the laws allow on which kind of ball (a batter cannot be bowled, lbw, caught or hit-wicket off a wide or no-ball)
+		"": ["none", "bowled", "lbw", "caught_behind", "stumped", "hit_wicket", "run_out", "caught", "caught_and_bowled"],
+		"wide": ["none", "stumped", "hit_wicket", "run_out"],
+		"noball": ["none", "run_out"]}
+	var fails: Array = []
+	var n := 0
+	for extra in ["", "wide", "noball"]:
+		for d in dismissals:
+			if not possible[extra].has(d.name):
+				continue
+			for boundary in [0, 4, 6]:
+				for bat_runs in [0, 1, 2, 3]:
+					if d.name != "none" and (boundary != 0 or bat_runs > 1):
+						continue
+					if boundary > 0 and bat_runs != 0:
+						continue
+					if extra == "wide" and (boundary > 0 or bat_runs > 0):
+						continue
+					for free_hit in [false, true]:
+						var ev: Dictionary = tmpl.duplicate(true)
+						ev["extra"] = extra
+						ev["boundary"] = boundary
+						ev["bat_runs"] = boundary if boundary > 0 else bat_runs
+						ev["free_hit"] = free_hit
+						ev["milestone"] = ""
+						ev["overthrow"] = 0
+						ev["bye"] = 0
+						ev["legbye"] = 0
+						ev["sector"] = 2
+						var runs: int = int(ev.bat_runs) + (1 if extra != "" else 0)
+						ev["runs"] = runs
+						if d.name == "none":
+							ev["wicket"] = {}
+							ev["kind"] = "wide" if extra == "wide" else ("noball" if extra == "noball" else ("four" if boundary == 4 else ("six" if boundary == 6 else ("run" if bat_runs > 0 else "dot"))))
+						else:
+							var fielder: String = String(ev.bowler) if d.get("cb", false) else "Some Fielder"
+							ev["wicket"] = {"kind": d.kind, "out_name": String(ev.batter), "fielder": fielder, "pos_name": "Cover"}
+							ev["kind"] = "wicket"
+						var tx: String = Commentary.line(m, ev)
+						n += 1
+						var why := ""
+						if d.name != "none" and tx.find(keyword[d.name]) < 0:
+							why += "dismissal %s not narrated; " % d.name
+						if d.name == "none":
+							for kw in keyword.values():
+								if kw != "OUT!" and tx.find(kw) >= 0:
+									why += "claims %s that did not happen; " % kw
+							if tx.find("OUT!") >= 0 and tx.find("RUN OUT!") < 0:
+								why += "claims OUT!; "
+						if (extra == "wide") != (tx.find("Wide!") >= 0):
+							why += "wide mismatch; "
+						if (extra == "noball") != (tx.find("NO BALL") >= 0):
+							why += "no-ball mismatch; "
+						if extra != "noball" and ((boundary == 4) != (tx.find("FOUR") >= 0) or (boundary == 6) != (tx.find("SIX!") >= 0)):
+							why += "boundary mismatch; "
+						if d.name == "run_out" and bat_runs > 0 and tx.find("completed %d" % bat_runs) < 0:
+							why += "runs completed before the run-out not stated; "
+						if extra == "noball" and d.name == "none" and bat_runs + boundary > 0 and tx.find("%d off the bat" % int(ev.bat_runs)) < 0:
+							why += "no-ball runs off the bat not stated; "
+						if d.name == "none" and extra == "" and boundary == 0 and bat_runs > 0 and tx.find({1: "single", 2: "two", 3: "three"}[bat_runs]) < 0:
+							why += "run count not stated; "
+						if why != "":
+							fails.append("extra=%s wicket=%s boundary=%d runs=%d fh=%s -> %s | %s" % [extra, d.name, boundary, bat_runs, str(free_hit), why, tx.left(80)])
+	req("Q-COMM-01", "Commentary narrates exactly what the engine resolved for every legal combination of extra (none, wide, no-ball) x dismissal (none, bowled, lbw, caught behind, stumped, hit wicket, run out, caught, caught and bowled) x boundary x runs x free hit (%d combinations): each dismissal, extra, boundary and run count is stated, and nothing that did not happen is claimed" % n,
+		fails.is_empty() and n > 60, "%d failing, first: %s" % [fails.size(), fails[0] if not fails.is_empty() else ""])
+
+# ================================================================================================== OVERLAYS, PAUSE, HOW TO PLAY (real screen, real buttons)
+func _buttons_in(n: Node, out: Array) -> void:
+	if n is BaseButton and n.is_visible_in_tree():
+		out.append(n)
+	for c in n.get_children():
+		_buttons_in(c, out)
+
+func _press_text(root_node: Node, text: String) -> bool:
+	var bs: Array = []
+	_buttons_in(root_node, bs)
+	for b in bs:
+		if str(b.get("text")) == text or str(b.get("title")) == text:
+			b.pressed.emit()
+			return true
+	return false
+
+func _sec_overlay() -> void:
+	var venue: Dictionary = G.new_match_for(0, 1, {"seed": 1, "diff": 1, "overs": 5}).s.venue.duplicate(true)
+	var m: CricketMatch = null
+	for sd in 60:
+		var cand: CricketMatch = G.new_match_for(0, 1, {"seed": 7000 + sd, "diff": 1, "overs": 5, "venue": venue.duplicate(true)})
+		cand.toss(true)
+		if cand.s.phase == "toss":
+			cand.elect("bowl")
+		if cand.user_is_bowling():
+			m = cand
+			break
+	G.cm = m
+	G.cm_ctx = {"mode": "quick"}
+	var scr: Control = load("res://src/ui/screens/match_screen.gd").new()
+	scr.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(scr)
+	scr.setup({"resume": true})
+	await process_frame
+	await process_frame
+	var ov: Control = scr.overlay
+	var before := var_to_bytes(m.s)
+	var shown: bool = ov != null and is_instance_valid(ov) and m.cur().bowler < 0
+	var bs: Array = []
+	_buttons_in(ov, bs)
+	var bowler_btns: Array = bs.filter(func(b): return str(b.get("text")).contains(" ov left"))
+	if bowler_btns.size() > 2:
+		bowler_btns[2].pressed.emit()
+	_press_text(ov, "DEFENSIVE")
+	_press_text(ov, "ATTACKING")
+	_press_text(ov, "BOUNDARY\nPROTECTION")
+	var untouched := var_to_bytes(m.s) == before
+	scr._close_overlay()
+	var untouched2 := var_to_bytes(m.s) == before
+	req("Q-OVL-01", "The bowler-and-field overlay opens at the start of the user's over, and tapping bowlers and field presets (without START OVER) and then closing it changes nothing in the match",
+		shown and bowler_btns.size() >= 3 and untouched and untouched2, "shown=%s bowler_buttons=%d untouched=%s/%s" % [str(shown), bowler_btns.size(), str(untouched), str(untouched2)])
+	scr._open_plan(true)
+	await process_frame
+	var ov2: Control = scr.overlay
+	var bs2: Array = []
+	_buttons_in(ov2, bs2)
+	var b2: Array = bs2.filter(func(b): return str(b.get("text")).contains(" ov left"))
+	var pick_text := ""
+	if b2.size() > 1:
+		pick_text = str(b2[1].get("text"))
+		b2[1].pressed.emit()
+	_press_text(ov2, "DEFENSIVE")
+	_press_text(ov2, "START OVER")
+	var cur := m.cur()
+	var bowler_name: String = String(m.s.teams[cur.bowl].xi[cur.bowler].name) if cur.bowler >= 0 else ""
+	var short := Pl.short_name(m.s.teams[cur.bowl].xi[cur.bowler]) if cur.bowler >= 0 else ""
+	req("Q-OVL-02", "START OVER commits exactly what was picked: the bowler on the second card and the DEFENSIVE field now stand in the match",
+		cur.bowler >= 0 and pick_text.begins_with(short) and cur.field == "defensive" and not cur.field_stale, "picked '%s' -> bowler '%s' field '%s'" % [pick_text.left(30), short, String(cur.field)])
+	# pause: Save and exit writes the current state and offers the match for resume; Back opens and closes the pause menu without changing anything
+	var snap := var_to_bytes(m.s)
+	scr.on_back()
+	await process_frame
+	var pause_open: bool = scr.overlay != null and is_instance_valid(scr.overlay)
+	var same_open := var_to_bytes(m.s) == snap
+	scr.on_back()
+	await process_frame
+	var same_closed := var_to_bytes(m.s) == snap
+	scr._open_pause()
+	await process_frame
+	SaveStore.remove("match")          # so only the SAVE & EXIT press can have written it
+	var pressed := _press_text(scr.overlay, "SAVE & EXIT TO MENU")
+	await process_frame
+	var disk := SaveStore.read("match")
+	var saved_ok: bool = pressed and not disk.is_empty() and SaveStore.digest(disk.m) == SaveStore.digest(m.s) and G.has_saved_match()
+	req("Q-OVL-03", "Android Back opens the pause menu and Back again closes it without touching the match; SAVE & EXIT writes the exact current state to disk and the match is then offered for resume",
+		pause_open and same_open and same_closed and saved_ok, "pause_open=%s same=%s/%s saved=%s" % [str(pause_open), str(same_open), str(same_closed), str(saved_ok)])
+	scr.queue_free()
+	G.discard_match()
+	# How To Play: the rules it teaches are the rules the game has
+	var how_src := FileAccess.get_file_as_string("res://src/ui/how_to.gd")
+	var must := ["1, 2, 3, 4 or 6", "intent", "field preset", "bowler"]
+	var missing: Array = []
+	for t in must:
+		if not how_src.to_lower().contains(String(t).to_lower()):
+			missing.append(t)
+	var banned: Array = []
+	for t in ["ODI", "Test match", "multiplayer", "coins", "gems", "premium", "online", "leaderboard"]:
+		if how_src.to_lower().contains(String(t).to_lower()):
+			banned.append(t)
+	req("Q-HOW-01", "How To Play teaches the five intents (1, 2, 3, 4 or 6), bowling choices and field presets, and promises nothing the game does not have (no ODI, multiplayer, currency, online)", missing.is_empty() and banned.is_empty(), "missing=%s banned=%s" % [str(missing), str(banned)])
+	var menu_src := FileAccess.get_file_as_string("res://src/ui/screens/menu_screen.gd")
+	var set_src := FileAccess.get_file_as_string("res://src/ui/screens/settings_screen.gd")
+	req("Q-HOW-02", "How To Play opens automatically once on the first launch, can be skipped, and can be reopened from the menu and from Settings", menu_src.contains('seen_help') and menu_src.contains("HowTo.open") and set_src.contains("HowTo.open") and how_src.contains('"SKIP"'))

@@ -32,13 +32,7 @@ static func line(m: CricketMatch, ev: Dictionary) -> String:
 	var fh := "FREE HIT! " if ev.free_hit else ""
 	var out := ""
 	var k: String = ev.kind
-	if k == "wide":
-		out = "%sWide! %s strays %s." % [fh, b, ["down the leg side", "too wide outside off", "well wide of the stumps"][int(ev.score[0]) % 3]]
-	elif ev.extra == "noball":
-		out = "%sNO BALL! %s oversteps. Free hit coming up." % [head, b]
-		if ev.bat_runs > 0:
-			out = "%sNO BALL and %d off the bat! Free hit next." % [head, ev.bat_runs]
-	elif not ev.wicket.is_empty():
+	if not ev.wicket.is_empty():
 		var w: Dictionary = ev.wicket
 		var who: String = sur(w.out_name)
 		match w.kind:
@@ -54,6 +48,21 @@ static func line(m: CricketMatch, ev: Dictionary) -> String:
 				else:
 					out = head + "OUT! %s holds the catch at %s. %s has to go." % [sur(w.fielder), String(w.pos_name).to_lower(), who]
 		out = fh + out if ev.free_hit and w.kind == "run_out" else out
+		if w.kind == "run_out" and int(ev.bat_runs) > 0:
+			out += " They had completed %d." % int(ev.bat_runs)       # the scoreboard credits that run, so the sentence must too
+		# a dismissal on an extra must say so as well: the ball does not count, and the next one is a free hit after a no-ball
+		if ev.extra == "noball":
+			out = "NO BALL! %s oversteps, yet there is a wicket. %s Free hit next." % [b, out]
+		elif ev.extra == "wide":
+			out = "Wide! %s strays, but it still brings a wicket. %s" % [b, out]
+	elif k == "wide" or ev.extra == "wide":
+		out = "%sWide! %s strays %s." % [fh, b, ["down the leg side", "too wide outside off", "well wide of the stumps"][int(ev.score[0]) % 3]]
+		if int(ev.runs) > 1:
+			out += " %d runs in all." % int(ev.runs)
+	elif ev.extra == "noball":
+		out = "%sNO BALL! %s oversteps. Free hit coming up." % [head, b]
+		if ev.bat_runs > 0:
+			out = "%sNO BALL and %d off the bat! Free hit next." % [head, ev.bat_runs]
 	elif ev.boundary == 4:
 		out = head + q + "%s %s for FOUR!" % [t, SHOT_FOUR[ev.sector] if ev.sector < 8 else "finds the rope"]
 		if ev.sector == 4: out = head + "FOUR! Thick edge runs away past the keeper."

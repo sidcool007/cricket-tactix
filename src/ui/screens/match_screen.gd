@@ -569,6 +569,7 @@ func _hud_over() -> void:
 		var d := BallDot.new()
 		d.sym = b.sym
 		d.kind = b.kind
+		d.legal = bool(b.get("legal", true))
 		over_row.add_child(d)
 
 ## Thin progress strip: chase progress (or innings progress), tinted by pressure on the batting side.
@@ -603,6 +604,7 @@ class Tension extends Control:
 class BallDot extends Control:
 	var sym := ""
 	var kind := "dot"
+	var legal := true        # false for wides and no-balls, whatever else happened on the ball (a no-ball run-out is still a diamond)
 	func _init() -> void:
 		custom_minimum_size = Vector2(44, 44)
 	func _draw() -> void:
@@ -623,7 +625,7 @@ class BallDot extends Control:
 				tc = Tok.TEXT_2
 			"run":
 				fill = Tok.BLUE_DARK; ring = Tok.BLUE
-		if kind == "wide" or kind == "noball":
+		if kind == "wide" or kind == "noball" or not legal:
 			# extras are diamonds: the shape (not just the amber tint) says "this ball does not count towards the six"
 			var outer := PackedVector2Array([c + Vector2(0, -22), c + Vector2(22, 0), c + Vector2(0, 22), c + Vector2(-22, 0)])
 			draw_colored_polygon(outer, Tok.WARN_DARK)

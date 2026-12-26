@@ -1,0 +1,5 @@
+hint_intent   3.57 ms
+hint_delivery 10.02 ms
+choose_delivery 13.32 ms
+choose_intent 4.02 ms
+step_ai (full) 17.20 ms/ball

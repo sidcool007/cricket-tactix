@@ -47,9 +47,15 @@ func _press(b: BaseButton) -> void:
 		print("DRIVE FIRST_DECISION taps=%d ms=%d" % [presses, Time.get_ticks_msec() - t0])
 	b.pressed.emit()
 
+var perf_process: Array = []     # seconds of script/process time per frame (CPU side, excludes GPU) while the UI is being played
+var perf_draws: Array = []       # draw calls per frame
+
 func _process(_dt: float) -> void:
 	if main == null or main.screen == null:
 		return
+	if presses > 0:
+		perf_process.append(Performance.get_monitor(Performance.TIME_PROCESS))
+		perf_draws.append(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 	if Time.get_ticks_msec() - t0 > TIMEOUT_MS:
 		print("DRIVE TIMEOUT presses=", presses, " screen=", main.current_name)
 		get_tree().quit(2)
@@ -167,7 +173,17 @@ func _process(_dt: float) -> void:
 			Game.cm = null
 			Game.go("tournament" if mode == "cup" else "menu", {}, false)
 
+func _pct(a: Array, q: float) -> float:
+	if a.is_empty():
+		return 0.0
+	var b := a.duplicate()
+	b.sort()
+	return float(b[mini(int(q * b.size()), b.size() - 1)])
+
 func _finish() -> void:
+	print("DRIVE PERF frames=%d process_ms p50=%.2f p95=%.2f p99=%.2f max=%.2f | draw_calls p50=%d p95=%d max=%d (CPU-side only: software renderer, no GPU/device number)" % [
+		perf_process.size(), _pct(perf_process, 0.5) * 1000.0, _pct(perf_process, 0.95) * 1000.0, _pct(perf_process, 0.99) * 1000.0, _pct(perf_process, 1.0) * 1000.0,
+		int(_pct(perf_draws, 0.5)), int(_pct(perf_draws, 0.95)), int(_pct(perf_draws, 1.0))])
 	print("DRIVE OK presses=", presses, " matches=", done_matches, " seen=", seen)
 	print("DRIVE STATE stars=", Game.profile.stars, " daily=", Game.profile.daily, " matches_career=", Game.profile.stats.matches)
 	if main.autotest:

@@ -14,13 +14,14 @@ WANT="$*"; [ -z "$WANT" ] && WANT="J1 J3 J4 J5 J7"
 has() { for j in $WANT; do [ "$j" = "$1" ] && return 0; done; return 1; }
 
 if has J1; then   # Quick Match: fresh launch -> setup (3 steps) -> toss -> both innings (the user bats AND bowls) -> result -> career
-  d=$(mktemp -d); app $d $OUT/J1.log --drive=1 --matches=1 --scale=8
+  d=$(mktemp -d); app $d $OUT/J1.log --drive=1 --matches=1 --scale=8 --anim=1
   p=$(prof $d); ok=ok
   grep -q "DRIVE OK" $OUT/J1.log || ok=bad
   [ "$(field "$p" matches)" = 1 ] && [ "$(field "$p" history)" = 1 ] && [ "$(field "$p" recorded)" = 1 ] || ok=bad
   grep -q "DRIVE IDEMPOTENT ok" $OUT/J1.log || ok=bad
   grep -q '"START OVER"' $OUT/J1.log && grep -q '"BOWL"' $OUT/J1.log || ok=bad
-  verdict J1 $ok "quick match through the UI: bowling flow pressed ($(grep -o '"START OVER": [0-9]*' $OUT/J1.log) $(grep -o '"BOWL": [0-9]*' $OUT/J1.log)); profile on disk: $p"
+  grep -q "DRIVE PERF" $OUT/J1.log || ok=bad
+  verdict J1 $ok "$(grep 'DRIVE PERF' $OUT/J1.log | cut -c1-150); quick match through the UI: bowling flow pressed ($(grep -o '"START OVER": [0-9]*' $OUT/J1.log) $(grep -o '"BOWL": [0-9]*' $OUT/J1.log)); profile on disk: $p"
 fi
 if has J3; then   # Tactix Cup: all league matches and playoffs through the UI until a champion exists
   d=$(mktemp -d); app $d $OUT/J3.log --drive=cup --matches=14 --scale=8

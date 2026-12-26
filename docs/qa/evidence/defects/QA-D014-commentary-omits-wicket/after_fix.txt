@@ -1,0 +1,2 @@
+QA Q-COMM-01 PASS Commentary narrates exactly what the engine resolved for every legal combination of extra (none, wide, no-ball) x dismissal (none, bowled, lbw, caught behind, stumped, hit wicket, ru
+QA SUMMARY 1 checks, 0 failed

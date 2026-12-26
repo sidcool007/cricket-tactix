@@ -4,7 +4,7 @@
 # usage: tests/qa_mutation.sh [log-file]       (about 10 minutes)
 cd "$(dirname "$0")/.." || exit 2
 LOG=${1:-build/qa_mutation.log}; mkdir -p "$(dirname "$LOG")"; : > "$LOG"
-FILES="src/app/game.gd src/app/streak.gd src/engine/content.gd src/engine/tournament.gd src/engine/ai.gd src/engine/save_store.gd src/ui/screens/setup_screen.gd"
+FILES="src/app/game.gd src/app/streak.gd src/engine/content.gd src/engine/tournament.gd src/engine/ai.gd src/engine/save_store.gd src/ui/screens/setup_screen.gd src/engine/cricket_match.gd src/engine/commentary.gd src/ui/screens/match_screen.gd"
 git diff --quiet -- $FILES || { echo "refusing: uncommitted changes in $FILES"; exit 2; }
 trap 'git checkout -- $FILES' EXIT
 FAILS=0
@@ -72,4 +72,17 @@ mut M26-xi-not-reset         src/ui/screens/setup_screen.gd "	xi_for = mine
 	chosen = Content.default_xi(team)" "	xi_for = mine
 	var team: Dictionary = Game.world[mine]
 	chosen = chosen if chosen.size() == 11 else Content.default_xi(team)" setup Q-SETUP-03
+mut M27-maiden-counted-always src/engine/cricket_match.gd "			wcard.maidens += 1" "			wcard.maidens += 2" acc Q-ACC-04
+mut M28-partnership-balls     src/engine/cricket_match.gd "		inn.part.balls += 1" "		inn.part.balls += 2" acc Q-ACC-06
+mut M29-commentary-no-wicket  src/engine/commentary.gd '		if ev.extra == "noball":
+			out = "NO BALL! %s oversteps, yet there is a wicket. %s Free hit next." % [b, out]' '		if false:
+			pass' comm Q-COMM-01
+mut M30-commentary-runout-runs src/engine/commentary.gd '		if w.kind == "run_out" and int(ev.bat_runs) > 0:' '		if false:' comm Q-COMM-01
+mut M31-overlay-writes-early  src/ui/screens/match_screen.gd "				st.bowler = ki
+				sel_b.call(ki)" "				st.bowler = ki
+				m.cur().bowler = ki
+				sel_b.call(ki)" overlay Q-OVL-01
+mut M32-save-exit-no-write    src/ui/screens/match_screen.gd "	save_exit.pressed.connect(func():
+		if not Game.save_match():" "	save_exit.pressed.connect(func():
+		if false:" overlay Q-OVL-03
 echo; [ $FAILS -eq 0 ] && echo "ALL QA MUTATIONS CAUGHT" || echo "$FAILS NOT CAUGHT"; exit $((FAILS>0))
