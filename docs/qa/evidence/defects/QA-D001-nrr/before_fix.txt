@@ -1,0 +1,12 @@
+QA Q-CUP-01 PASS League has 7 rounds of 4; every one of the 28 pairs meets exactly once; nobody plays twice in a round
+QA Q-CUP-02 PASS Win = 2 points, tie = 1 each, loss = 0; played/won/lost counted
+QA Q-CUP-03 FAIL Net run rate is runs per over scored minus runs per over conceded (hand-worked: 160/20 - 150/20 = +0.50)  [team0 nrr=0.0833 (expected 0.5000)]
+QA Q-CUP-04 FAIL NRR for a chase that finishes early uses the balls actually faced (101 off 10 overs = 10.1 rpo against 100 off 20 = 5.0 rpo: +5.10)  [nrr=0.8500]
+QA Q-CUP-05 PASS Teams level on points and NRR are ordered deterministically (by team index), independent of result insertion order
+QA Q-CUP-06 PASS Over a full simulated league: everyone played 7; wins = losses; points = 2 x decisive + 2 x ties; runs for = runs against
+QA Q-CUP-07 PASS Net run rates across the league sum to about zero (every run scored is a run conceded)
+QA Q-CUP-08 FAIL A forfeit is a loss for the forfeiting side (opponent gets 2 points) and leaves both net run rates untouched  [{ "team": 0, "p": 1, "w": 0, "l": 1, "t": 0, "pts": 0, "rf": 0, "bf": 120, "ra": 0, "ba": 120, "nrr": 0.0 }]
+QA Q-CUP-09 PASS A whole Cup played through the Game API ends in 'done' with a champion: 28 league results, semis are 1v4 and 2v3 of the final table, the final is between the semi winners and decides the champion
+QA Q-CUP-10 PASS A user who forfeits every league match is eliminated and the Cup still completes to a champion (no stuck state)
+QA Q-CUP-11 PASS Cup progress (results, round, stage) is identical after the profile is saved and loaded again
+QA SUMMARY 11 checks, 3 failed

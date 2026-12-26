@@ -43,8 +43,9 @@ static func table(t: Dictionary) -> Array:
 	for x in rows:
 		var f: float = x.rf * 6.0 / maxf(x.bf, 1.0)
 		var a2: float = x.ra * 6.0 / maxf(x.ba, 1.0)
-		x.nrr = (f - a2) / 6.0 if x.bf > 0 else 0.0
-	rows.sort_custom(func(p, q): return p.pts > q.pts or (p.pts == q.pts and p.nrr > q.nrr))
+		x.nrr = (f - a2) if x.bf > 0 and x.ba > 0 else 0.0     # runs per over scored minus runs per over conceded
+	# points, then net run rate, then team index so the order never depends on the sort's handling of equal rows
+	rows.sort_custom(func(p, q): return p.pts > q.pts or (p.pts == q.pts and (p.nrr > q.nrr or (p.nrr == q.nrr and p.team < q.team))))
 	return rows
 
 static func result_from_match(m: CricketMatch, a: int, b: int, side_a: int) -> Dictionary:
@@ -191,14 +192,15 @@ static func leaders(t: Dictionary) -> Dictionary:
 	for k in t.results:
 		var r: Dictionary = t.results[k]
 		for l in r.get("lines", []):
+			var pid: String = String(l.get("id", l.name)).trim_prefix("w:")      # key by player id: two players may share a name
 			if l.has("runs"):
-				var e: Dictionary = runs.get(l.name, {"name": l.name, "team": l.team, "runs": 0})
+				var e: Dictionary = runs.get(pid, {"name": l.name, "team": l.team, "runs": 0})
 				e.runs += l.runs
-				runs[l.name] = e
+				runs[pid] = e
 			elif l.has("wkts"):
-				var e2: Dictionary = wk.get(l.name, {"name": l.name, "team": l.team, "wkts": 0})
+				var e2: Dictionary = wk.get(pid, {"name": l.name, "team": l.team, "wkts": 0})
 				e2.wkts += l.wkts
-				wk[l.name] = e2
+				wk[pid] = e2
 	var rl: Array = runs.values()
 	rl.sort_custom(func(a, b): return a.runs > b.runs)
 	var wl: Array = wk.values()

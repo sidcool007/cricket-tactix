@@ -19,6 +19,9 @@ func _ready() -> void:
 	col.add_child(_captain_card())
 	col.add_child(UI.spacer())
 	Game.check_save_health()
+	if Game.profile_damaged:
+		Game.profile_damaged = false
+		Game.notify("Your career data could not be read (the file was damaged), so it was set aside and a new career was started.", "error")
 	# hero action: continue a saved match, otherwise start one
 	if Game.has_saved_match():
 		var sm := Game.saved_match_summary()

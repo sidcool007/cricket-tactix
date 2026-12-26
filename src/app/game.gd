@@ -42,11 +42,21 @@ var _stack: Array = []
 
 func _ready() -> void:
 	world = Content.world()
+	load_profile()
+
+func load_profile() -> void:
+	## Defaults first, then the saved profile merged over them (so a profile saved by an older build gains any new fields).
+	## A profile file that exists but cannot be read is set aside as .corrupt and reported, never silently replaced by a blank career.
 	profile = _default_profile()
 	var saved := SaveStore.read("profile")
 	if not saved.is_empty():
 		_merge(profile, saved)
+	elif SaveStore.has_files("profile"):
+		SaveStore.quarantine("profile")
+		profile_damaged = true
 	Sfx.apply(profile.settings)
+
+var profile_damaged := false     ## set when load_profile() had to set a damaged profile aside; the menu reports it once
 
 func _default_profile() -> Dictionary:
 	return {"v": 1, "settings": {"master": 0.9, "sfx": 0.9, "crowd": 0.5, "music": 0.6, "mute": false, "anim": 1, "hints": true, "vibrate": true, "calm": false, "diff": 1, "team": 0, "overs": 20},
@@ -465,7 +475,7 @@ func _record_tournament(m: CricketMatch, ctx: Dictionary, forfeit: bool) -> void
 	var res: Dictionary
 	if forfeit:
 		var opp: int = b if a == t.user else a
-		res = {"a": a, "b": b, "winner": opp, "ra_runs": 0, "ra_balls": 120, "rb_runs": 0, "rb_balls": 120, "text": "FORFEIT"}
+		res = {"a": a, "b": b, "winner": opp, "ra_runs": 0, "ra_balls": 0, "rb_runs": 0, "rb_balls": 0, "text": "FORFEIT"}   # no runs or balls: a forfeit must not move anyone's net run rate
 	else:
 		res = Tournament.result_from_match(m, a, b, 0 if a == t.user else 1)
 	if tag != "L" and res.winner < 0:
