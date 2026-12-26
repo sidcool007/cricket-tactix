@@ -25,6 +25,8 @@ var anim: Dictionary = {}
 var anim_t := 0.0
 var _tween: Tween
 var _static: Control
+var _bake: SubViewport         # the stands, boards and turf never change, so they are drawn ONCE into this texture
+var _baked: TextureRect
 var flash := 0.0               # six/boundary glow
 var shake := 0.0
 var highlight := -1
@@ -37,12 +39,26 @@ class StaticLayer extends Control:
 func _ready() -> void:
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Drawing the static scenery as ~1,800 separate canvas commands every frame was 93% of this screen's draw calls (measured: 1946 per frame
+	# with it, 137 without). It is baked once into a texture at twice the layout size (sharp on dense phone screens) and shown as one quad.
 	_static = StaticLayer.new()
 	_static.fv = self
 	_static.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_static.show_behind_parent = true
 	_static.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(_static)
+	_bake = SubViewport.new()
+	_bake.transparent_bg = true
+	_bake.disable_3d = true
+	_bake.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_bake.add_child(_static)
+	add_child(_bake)
+	_baked = TextureRect.new()
+	_baked.texture = _bake.get_texture()
+	_baked.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_baked.show_behind_parent = true
+	_baked.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_baked.stretch_mode = TextureRect.STRETCH_SCALE
+	_baked.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_baked)
 	resized.connect(_geo)
 	_geo()
 
@@ -50,8 +66,13 @@ func _geo() -> void:
 	C = size * 0.5
 	R = minf(size.x * 0.5, size.y * 0.5) * 0.90
 	PH = R * 0.17
-	if _static:
+	if _bake:
+		var px := Vector2i(maxi(int(size.x), 1), maxi(int(size.y), 1))
+		_bake.size = px * 2
+		_bake.size_2d_override = px
+		_bake.size_2d_override_stretch = true
 		_static.queue_redraw()
+		_bake.render_target_update_mode = SubViewport.UPDATE_ONCE
 	queue_redraw()
 
 # ----------------------------------------------------------------------------------- geometry

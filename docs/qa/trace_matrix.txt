@@ -31,7 +31,7 @@ T29|Daily Challenge: one scenario per UTC day, day streak, completes once per da
 T30|Career stats reconcile with match records; last 40 matches; reset (SSOT Modes)|Game.finish_match; reset_career|Q-CAR-01;Q-CAR-02;Q-CAR-03;Q-CAR-06;Q-CAR-07;Q-CAR-08;Q-CAR-09
 T31|Achievements unlock at their stated thresholds, once (SSOT Modes)|Game.finish_match|Q-ACH-01;Q-ACH-02;Q-ACH-03;Q-ACH-04;Q-ACH-05
 T32|Settings take effect and persist (mandate)|Game.set_setting; Sfx.apply|Q-SET-01;Q-SET-02;Q-SET-03;Q-SET-05;Q-SET-06;JOURNEY:J7
-T33|No dead buttons, dead routes or soft-locks (mandate)|src/ui/screens/*|CHK:chaos;CHK:layout audit;CHK:UI bot full match;CHK:UI bot Tactix Cup
+T33|No dead buttons, dead routes or soft-locks (mandate)|src/ui/screens/*|CHK:chaos;CHK:layout audit;CHK:UI bot: full match;CHK:UI bot: Tactix Cup
 T34|A new player reaches the first decision quickly (mandate: first ball within 60 s)|menu, setup, toss|CHK:new player
 T35|A T20 takes about 25 to 40 minutes at normal speed (docs/DESIGN.md)|Pacing; FieldView|CHK:pacing
 T36|Text contrast meets WCAG AA (docs/DESIGN.md)|src/ui/tok.gd|R-UI-CONTRAST

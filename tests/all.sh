@@ -125,6 +125,17 @@ for l in open(sys.argv[1]):
     elif kind=="WARN": warns.append(l)
 print("AUDIT FAIL %d issue(s): %s"%(len(errs),errs[0][:150]) if errs else "AUDIT OK %d screens audited, 0 layout errors (%d graceful ellipsis warnings under the long-name stress)"%(done,len(warns)))
 PY
+# render cost proxy: draw calls per frame on every screen state (software renderer, but the count is renderer-independent batching work).
+# Budget 600; the match screen measured 1946 before its static scenery was baked into one texture and 134 after (docs/qa/evidence/perf_drawcalls_before_after.txt).
+grep -E "^DRAWCALLS" "$R/logs/shots.log" > "$R/logs/drawcalls.log"
+python3 - "$R/logs/drawcalls.log" > "$R/logs/drawcalls.check" <<'PY'
+import sys
+rows=[l.split() for l in open(sys.argv[1]) if l.strip()]
+worst=max(rows,key=lambda r:int(r[2])) if rows else None
+bad=[r for r in rows if int(r[2])>600]
+print("DRAWCALLS FAIL %d screen(s) over 600, worst %s=%s"%(len(bad),bad[0][1],bad[0][2]) if bad else ("DRAWCALLS OK %d screens measured, worst %s = %s per frame (budget 600)"%(len(rows),worst[1],worst[2]) if rows else "DRAWCALLS FAIL no measurements"))
+PY
+verdict "draw calls per frame (<= 600)" "$R/logs/drawcalls.check" "DRAWCALLS OK" "DRAWCALLS FAIL"
 verdict "layout audit (touch, clip, overlap, size)" "$R/logs/audit.check" "AUDIT OK" "AUDIT FAIL"
 python3 - "$R/shots" > "$R/logs/shots.check" <<'PY'
 import sys,glob,os

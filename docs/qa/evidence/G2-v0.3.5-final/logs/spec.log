@@ -1,0 +1,111 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+STEP _stream_properties done at 58871 ms
+WARNING: play_ball refused: intent=0 bowler=10
+     at: push_warning (core/variant/variant_utility.cpp:1118)
+WARNING: play_ball refused: intent=5 bowler=10
+     at: push_warning (core/variant/variant_utility.cpp:1118)
+WARNING: play_ball refused: intent=7 bowler=10
+     at: push_warning (core/variant/variant_utility.cpp:1118)
+WARNING: play_ball refused: intent=-1 bowler=10
+     at: push_warning (core/variant/variant_utility.cpp:1118)
+WARNING: play_ball refused: intent=99 bowler=10
+     at: push_warning (core/variant/variant_utility.cpp:1118)
+WARNING: play_ball refused: delivery banana is not legal for this bowler now
+     at: push_warning (core/variant/variant_utility.cpp:1118)
+WARNING: play_ball refused: unknown line or plan
+     at: push_warning (core/variant/variant_utility.cpp:1118)
+WARNING: play_ball refused: unknown line or plan
+     at: push_warning (core/variant/variant_utility.cpp:1118)
+WARNING: play_ball refused: delivery  is not legal for this bowler now
+     at: push_warning (core/variant/variant_utility.cpp:1118)
+WARNING: play_ball refused: delivery bouncer is not legal for this bowler now
+     at: push_warning (core/variant/variant_utility.cpp:1118)
+WARNING: play_ball refused: phase=done
+     at: push_warning (core/variant/variant_utility.cpp:1118)
+STEP _refusals done at 59780 ms
+STEP _field_rules done at 59787 ms
+STEP _super_over_and_results done at 73067 ms
+ERROR: Condition "count < 0 || count > len" is true. Returning: ERR_INVALID_DATA
+   at: decode_variant (core/io/marshalls.cpp:925)
+ERROR: Error when trying to decode Variant.
+   at: decode_variant (core/io/marshalls.cpp:859)
+ERROR: Condition "count < 0 || count > len" is true. Returning: ERR_INVALID_DATA
+   at: decode_variant (core/io/marshalls.cpp:925)
+ERROR: Error when trying to decode Variant.
+   at: decode_variant (core/io/marshalls.cpp:859)
+STEP _persistence done at 74252 ms
+STEP _static_rules done at 74414 ms
+STEP _contrast_rules done at 74414 ms
+SPEC R-BOWL-REPERTOIRE PASS Only deliveries in the bowler's repertoire are ever bowled (B s11, A s10, CLAUDE.md)
+SPEC R-BOWL-ONE-PER-OVER PASS One bowler completes each over (B s11)
+SPEC R-BOWL-NO-CONSECUTIVE PASS No bowler bowls two overs in a row (B s11)
+SPEC R-BOWL-BOUNCER-LIMIT PASS Bouncers per over never exceed the rule (B s11)
+SPEC R-BOWL-QUOTA PASS No bowler exceeds the over quota (B s11)
+SPEC R-FLOW-EXTRAS-NOT-LEGAL PASS Wides and no-balls do not add a legal ball (B s11)
+SPEC R-FLOW-LEGAL-COUNTS PASS Every other delivery adds exactly one legal ball (B s11)
+SPEC R-FLOW-STRIKE-ROTATION PASS Strike changes on odd runs and at the end of an over (B s11)
+SPEC R-FH-WITHOUT-NOBALL PASS A free hit only follows a no-ball (B s11)
+SPEC R-FH-ONLY-RUNOUT PASS Only a run-out can dismiss a batter on a free hit (CLAUDE.md, B s11)
+SPEC R-FH-AFTER-NOBALL PASS A no-ball gives a free hit when the rule is on (B s11)
+SPEC R-FH-CLEARS PASS The free hit clears after a legal ball (B s11)
+SPEC R-FH-CARRIED PASS A free hit is not lost after a wide (cricket law 21.19)
+SPEC R-SCORE-RUNS-CONSERVED PASS Team runs rise by exactly the runs of each ball (B s14 scorecard reconciles)
+SPEC R-END-ALLOUT PASS An innings ends all out only at the wicket limit (B s11)
+SPEC R-END-CHASE-IMMEDIATE PASS A chase ends the instant the target is reached, never earlier or later (B s11)
+SPEC R-END-OVERS PASS An innings that runs its overs ends at exactly the over limit (B s11)
+SPEC R-END-REASON-KNOWN PASS Every finished innings has a recognised end reason (B s11)
+SPEC R-COMM-TRUTH PASS Every ball's commentary matches the resolved event: fours, sixes, extras, each dismissal type, run counts, bowler named, and nothing claimed that did not happen (C s4.7)
+SPEC R-COMM-VARIETY PASS Commentary is varied: at least 10 different dot-ball sentences in the sample (C s4.7 'varied')
+SPEC R-AI-LEGAL-ACTIONS PASS The full AI never submits an action the engine refuses (C: AI fairness, B s11)
+SPEC R-COVERAGE-EVENTS PASS The sample exercised wides, no-balls, free hits, wickets, byes and leg-byes (so the checks above are not vacuous)
+SPEC R-BAT-INTENT-NOT-OUTCOME PASS Every one of the five intents can end as a dot, a wicket or several different run counts (A s9, CLAUDE.md anti-patterns)
+SPEC R-BAT-INTENT-IS-REAL PASS Intents still mean something: 4 and 6 do produce their own totals regularly (not a pure lottery)
+SPEC R-BAT-FIVE-INTENTS-ONLY PASS Intents 0, 5, 7, -1 and 99 are refused (only 1/2/3/4/6 exist)
+SPEC R-BOWL-ILLEGAL-TYPE-REFUSED PASS A delivery the bowler cannot bowl is refused, not repaired
+SPEC R-BOWL-UNKNOWN-LINE-REFUSED PASS An unknown line is refused
+SPEC R-BOWL-UNKNOWN-PLAN-REFUSED PASS An unknown plan is refused
+SPEC R-BOWL-MISSING-TYPE-REFUSED PASS An empty delivery is refused
+SPEC R-BOWL-PACE-NO-SPIN PASS A pace bowler is never offered a googly, flipper, slider or top-spinner (A s10)
+SPEC R-BOWL-BOUNCER-LIMIT-ENFORCED PASS Repeated bouncer requests are refused once the over's limit is reached (B s11)
+SPEC R-BOWL-NO-MID-OVER-SWAP PASS The bowler cannot be changed in the middle of an over (B s11)
+SPEC R-BOWL-ELIGIBLE-ONLY PASS Out-of-range and ineligible bowler picks are refused by the engine
+SPEC R-FLOW-NO-PLAY-AFTER-END PASS No ball can be played after the match is over
+SPEC R-FIELD-POWERPLAY-LIMIT PASS Every field preset is legalised to at most 2 fielders outside the circle in the powerplay (CLAUDE.md fielding)
+SPEC R-FIELD-OPEN-LIMIT PASS Every preset is legalised to at most 5 outside the circle after the powerplay
+SPEC R-FIELD-SEVEN-PRESETS PASS Exactly the seven approved presets exist (attacking, balanced, defensive, powerplay, death overs, spin attack, boundary protection)
+SPEC R-FIELD-PREVIEW-MATCHES-ENGINE PASS The field shown for a preset is the field the engine resolves with (B s11, s14)
+SPEC R-FIELD-NO-RETROACTIVE-CHANGE PASS Changing the field after a ball does not alter anything already resolved
+SPEC R-FIELD-UNKNOWN-REFUSED PASS An unknown preset cannot be committed
+SPEC R-RESULT-MARGINS PASS Result text margins agree with the innings scores (runs and wickets) over 900 matches
+SPEC R-TIE-SUPER-OVER PASS Tied matches go to a Super Over: 1 over, 2 wickets, one bowler per over (CLAUDE.md tie-break); 27 tie(s) seen
+SPEC R-PERSIST-RESUME-EXACT PASS Saving and restoring after EVERY ball gives exactly the same match as never stopping (B s11, CLAUDE.md recovery)
+SPEC R-PERSIST-CORRUPT-SAFE PASS Truncated or bit-flipped saves are rejected, never half-loaded
+SPEC R-DIFF-NO-RIG PASS The outcome resolver never reads the difficulty level, so difficulty cannot rig a ball (CLAUDE.md AI, B s2)
+SPEC R-DIFF-NO-RIG-DETECTOR PASS (self-check) the rigging detector does flag a real reference
+SPEC R-AI-NO-PEEK PASS No AI decision function receives the human's pending intent or delivery (C: AI must not use hidden information)
+SPEC R-DIFF-ONLY-EXECUTION PASS Difficulty enters the match only as AI execution consistency (and AI decision quality), at most 3 places in the engine
+SPEC R-BAT-EXACTLY-FIVE PASS The batting intents are exactly 1, 2, 3, 4, 6 (SSOT, B s2)
+SPEC R-DIFF-FOUR-LEVELS PASS Four difficulty levels exist (Rookie, Pro, Veteran, Legend)
+SPEC R-UI-NO-ENUMS PASS Player-facing delivery, preset and bowler-style labels never show internal names like arm_ball or topspinner, and every delivery has a tip (C s4.3)
+SPEC R-UI-SPEED-LABELS PASS Animation speed labels equal the real speeds (1x is 1.0, 2x is 2.0) (C s4.5)
+SPEC R-UI-SQUAD-CONDITION PASS Player condition is shown as qualitative form and fatigue labels with sensible thresholds (C s5 Teams: form and fatigue, stable vs temporary)
+SPEC R-RULES-FORMATS PASS T20/T10/T5 rules: overs, powerplay (6/3/2), bowler quota (4/2/1)
+SPEC R-RULES-DATA-DRIVEN PASS Rules are plain versioned data (version, name, overs, wickets...), not hard-coded in the engine (CLAUDE.md)
+SPEC R-CONTENT-SCENARIOS PASS Eight authored challenge scenarios exist (B s9 Challenges)
+SPEC R-CONTENT-TEAMS PASS Eight fictional teams with 11+ players each; no real club or player names (C boundaries)
+SPEC R-UI-CONTRAST PASS Text/background token pairs meet WCAG AA contrast 4.5:1 (A s18 legibility, B s14)
+SPEC R-RECORD-ONCE PASS A completed match is never counted twice, even if the result is submitted repeatedly (B s11, s14)
+SPEC R-META-MODES PASS Quick Match, Tactix Cup, 8 Challenges, Daily Challenge, career stats, achievements, history and resume all exist as engine/Game features (B s2)
+SPEC R-PERSIST-CORRUPT-REPORTED PASS A damaged save is reported to the player and set aside as .corrupt, not silently dropped (A s16 'save or restore failure', C s8)
+SPEC R-META-STAR-CRITERIA-TRUTH PASS Challenge star criteria shown to the player equal the criteria that award stars, at every threshold (B s9, C s5)
+SPEC R-META-STARS-ATTAINABLE-MATH PASS Three stars is arithmetically reachable from every scenario's starting position (the '/24 stars' total is honest)
+SPEC R-META-STARS-ATTAINABLE-PLAY PASS Simulated play reaches 3 stars in at least 6 of 8 scenarios and 2 stars in all 8 ( s1=3 s2=3 s3=3 s4=3 s5=3 s6=3 s7=3 s8=3 )
+SPEC R-AI-SUBSTITUTIONS-ZERO PASS Across this whole run no AI action needed repairing (CricketMatch.ai_substitutions == 0)
+SPEC SUMMARY 65 requirements, 0 failed
+WARNING: 1 RID of type "CanvasItem" was leaked.
+     at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2677)
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 1 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)

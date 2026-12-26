@@ -1,0 +1,9 @@
+# Negative self-test of tools/qa_trace.py: the evidence set is copied and tampered with (one spec result flipped to FAIL, one QA result deleted, one journey flipped to FAIL). The generator must report them.
+| PASS | 37 |
+| FAIL | 2 |
+| NOT RUN | 1 |
+| UNTESTED | 2 |
+| T11 | Bowler quota, no consecutive overs, one bowler per over, bouncer limit, no mid-over swap (CLAUDE.md rules) | `CricketMatch.set_bowler/available_bowlers` | R-BOWL-QUOTA<br>R-BOWL-NO-CONSECUTIVE<br>R-BOWL-ONE-PER-O
+| T26 | Tactix Cup: 8 teams, 7-round league, top four to semis, final, forfeit is a loss (SSOT Modes) | `Tournament; Game._record_tournament` | Q-CUP-01<br>Q-CUP-02<br>Q-CUP-03<br>Q-CUP-04<br>Q-CUP-05<br>Q-CUP-06<br>Q-CU
+| T28 | Challenges: 8 distinct scenarios with the stated start state; 1 to 3 stars, all attainable, criteria shown equal criteria used (SSOT Modes) | `Content.SCENARIOS; Game.scenario_stars` | Q-CHAL-01<br>Q-CHAL-02<br>Q
+generator exit code: 1

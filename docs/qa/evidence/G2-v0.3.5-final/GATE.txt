@@ -1,0 +1,6 @@
+QA gate G2-v0.3.5-final  2026-12-26T04:17:14Z  commit e52e7ca
+all-full                           PASS  (1281s)
+journeys                           PASS  (370s)
+journey-kill                       PASS  (182s)
+qa-mutation                        PASS  (185s)
+engine-mutation                    PASS  (7s)

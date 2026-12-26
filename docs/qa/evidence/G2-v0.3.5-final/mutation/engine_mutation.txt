@@ -1,0 +1,5 @@
+MUTATION extra run on every four: caught
+MUTATION extra run (fuzzer): caught
+MUTATION boundaries far too easy: caught
+
+ALL MUTATIONS CAUGHT

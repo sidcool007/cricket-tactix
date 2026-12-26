@@ -101,6 +101,7 @@ func _dev_shot(dev: Dictionary) -> void:
 	for _i in 6:
 		await get_tree().process_frame
 	if dev.has("audit"):
+		print("DRAWCALLS %s %d" % [dev.audit, int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))])
 		LayoutAudit.run(self, String(dev.audit))
 	get_viewport().get_texture().get_image().save_png(dev.out)
 	print("saved ", dev.out)

@@ -1,0 +1,108 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+QA Q-CUP-01 PASS League has 7 rounds of 4; every one of the 28 pairs meets exactly once; nobody plays twice in a round
+QA Q-CUP-02 PASS Win = 2 points, tie = 1 each, loss = 0; played/won/lost counted
+QA Q-CUP-03 PASS Net run rate is runs per over scored minus runs per over conceded (hand-worked: 160/20 - 150/20 = +0.50)
+QA Q-CUP-04 PASS NRR for a chase that finishes early uses the balls actually faced (101 off 10 overs = 10.1 rpo against 100 off 20 = 5.0 rpo: +5.10)
+QA Q-CUP-05 PASS Teams level on points and NRR are ordered deterministically by team index (here teams 0,2 tie, then 4,5,6,7 tie, then 1,3 tie)
+QA Q-CUP-06 PASS Over a full simulated league: everyone played 7; wins = losses; points = 2 x decisive + 2 x ties; runs for = runs against
+QA Q-CUP-07 PASS Net run rates across the league sum to about zero (every run scored is a run conceded)
+QA Q-CUP-08 PASS A forfeit is a loss for the forfeiting side (opponent gets 2 points, 1 win) and adds no runs or balls, so net run rates are untouched
+QA Q-CUP-09 PASS A whole Cup played through the Game API ends in 'done' with a champion: 28 league results, semis are 1v4 and 2v3 of the final table, the final is between the semi winners and decides the champion
+QA Q-CUP-10 PASS A user who forfeits every league match is eliminated and the Cup still completes to a champion (no stuck state)
+QA Q-CUP-11 PASS Cup progress (results, round, stage) is identical after the profile is saved and loaded again
+QA Q-DAILY-01 PASS Day numbers are whole UTC days: second 0 and 86399 are day 0, 86400 starts day 1, and a late timestamp lands on the right day
+QA Q-DAILY-02 PASS The daily scenario is a pure function of the UTC day: stable within a day, different on consecutive days, and all 8 scenarios appear equally often in 16 days
+QA Q-DAILY-03 PASS Streak rules: first win starts at 1; the next day adds 1; the same day adds nothing; a missed day restarts at 1; a clock set backwards adds nothing
+QA Q-DAILY-04 PASS The streak shown lapses to 0 after a missed day (without writing anything) and survives yesterday
+QA Q-DAILY-05 PASS Completing the daily twice on one day counts once; a loss changes nothing; the next day opens again and extends the streak; a 3-day gap restarts it at 1 while 'best' keeps 2
+QA Q-DAILY-06 PASS Moving the device clock backwards cannot replay the daily or grow the streak (done_day in the future still counts as done)
+QA Q-DAILY-07 PASS Playing the daily scenario through the real completion path: losses leave the streak alone; the first win records exactly once even if the result is submitted twice
+QA Q-DAILY-08 PASS Daily progress survives a save and reload
+QA Q-CAR-01 PASS After 8 matches, every career total equals an independent recount from the scorecards (matches, wins, runs, wickets, fours, sixes, highest score)
+QA Q-CAR-02 PASS Best bowling is the best figures of any of the user's bowlers across matches (most wickets, then fewest runs)
+QA Q-CAR-10 PASS Best bowling comparison: more wickets wins, the same wickets are decided by fewer runs, equal figures do not replace, the first spell replaces nothing
+QA Q-CAR-03 PASS Match history has one entry per match, newest first, each with the real result text
+QA Q-CAR-04 PASS Submitting the same finished match three times counts it once
+QA Q-CAR-05 PASS An interrupted, restarted or abandoned quick match changes no statistic and adds no history
+QA Q-CAR-06 PASS A Challenge adds no matches, wins, runs, wickets, highest score or XP to the career (stars only)
+QA Q-CAR-07 PASS History keeps the latest 40 matches while the career counter keeps counting (45 played)
+QA Q-CAR-08 PASS The whole career is identical after the app restarts (profile saved and loaded)
+QA Q-CAR-09 PASS Reset career wipes stats, history, stars, achievements, cups, the Cup in progress, daily and XP, keeps the settings, and the reset is what is on disk
+QA Q-ACH-01 PASS Match achievements (win, Veteran, Legend, super over, century, fifty, 8 sixes, four-for, defend-low) unlock at the stated threshold and not one below it (19 boundary cases)
+QA Q-ACH-02 PASS Cumulative achievements (10 and 25 wins, 25 matches, 1,000 runs, 100 wickets) unlock exactly when the career total crosses the threshold
+QA Q-ACH-03 PASS Level, streak and star achievements: level 5 starts at exactly 150+300+450+600 XP; a best daily streak of 3 unlocks On a Roll; 10 stars unlock Challenge Hunter
+QA Q-ACH-04 PASS A replay that earns fewer stars never lowers the stars already earned; the total adds the best per challenge
+QA Q-ACH-05 PASS An achievement is unlocked once and its first unlock time is never overwritten
+QA Q-CHAL-01 PASS All 8 challenges start in exactly the state their definition says: role, overs, difficulty, wickets down, balls left, runs needed, pitch, and none is already decided
+QA Q-CHAL-02 PASS The 8 challenges are genuinely distinct (no two share role, overs, target, balls, wickets and mode)
+QA Q-CHAL-03 PASS Playing each challenge to the end: stars are 0 on a loss and 1-3 on a win, the stars are stored, and a replay starts from a fresh match
+QA Q-CHAL-04 PASS Every challenge reaches a recorded result (win, loss or tie) and never hangs
+QA Q-CHAL-05 PASS Challenge stars persist across a restart
+QA Q-SET-01 PASS Defaults exist for every setting the UI reads (master, sfx, crowd, music, mute, anim, hints, vibrate, calm, diff, overs, team)
+QA Q-SET-02 PASS The master slider and the mute switch change the real audio bus (0.5 is quieter than 0.9; mute mutes; unmute restores)
+QA Q-SET-03 PASS Every setting survives an app restart (profile reload)
+QA Q-SET-04 PASS Coach hints are available on Rookie and Pro only; the setting can only switch them off, never force them on for Veteran or Legend
+QA Q-SET-05 PASS The animation-speed setting indexes the real speeds (0 = skip, 1 = 1x, 2 = 2x)
+QA Q-SET-06 PASS Every sound effect and haptic pattern named in the code exists (a missing name would fail silently)
+QA Q-DATA-01 PASS 8 teams; each squad has 14+ players, a wicketkeeper, and every bowler has a non-empty repertoire
+QA Q-DATA-02 PASS All 120 players have unique ids and unique names; every skill is within 0 to 100
+QA Q-DATA-03 PASS Every team's default XI is 11 distinct players and passes validation
+QA Q-DATA-04 PASS XI validation rejects: a player selected twice, an index outside the squad, 10 players, and no keeper
+QA Q-DATA-05 PASS In T20, T10 and T5 every default XI has enough eligible bowlers to bowl all the overs within the per-bowler quota
+QA Q-DATA-06 PASS 6 venues with a pitch type each, using exactly the 5 pitch types the engine knows
+QA Q-DATA-07 PASS The format, difficulty, XI order and keeper chosen in setup arrive in the match engine unchanged (10 overs, Veteran, reversed batting order)
+QA Q-PROF-01 PASS A profile saved by an older build (missing fields) loads: its data is kept and every missing field gets its default
+QA Q-PROF-02 PASS A damaged profile file is reported (profile_damaged), set aside as profile.sav.corrupt, and a fresh default career starts
+QA Q-PROF-03 PASS If the live profile file is damaged but the backup is good, the backup is used and nothing is reported as lost
+QA Q-PROF-04 PASS Successive writes always leave a readable profile on disk (write, verify, rotate to .bak)
+QA Q-PROF-05 PASS A save from a newer, unknown format version is refused rather than half-read
+QA Q-REC-01 PASS A match that finished but was killed before its result was recorded is recovered exactly once at the next launch: counted in the career (matches, runs, wickets) and not offered as a resumable match
+QA Q-REC-02 PASS Recovering twice does nothing the second time (no double counting)
+QA Q-REC-03 PASS A stale finished-match file for a match that was already recorded is cleared without counting it again
+QA Q-REC-04 PASS A finished Cup match found after a kill is recorded once and the Cup advances one round (round 1, one result for the user)
+QA Q-REC-05 PASS A match killed at the toss, mid-over, at the innings break or in the second innings resumes with exactly the saved state and is offered for resume
+QA Q-REC-06 PASS Killing and resuming after every single ball gives the identical final match as playing straight through (real save file on disk each time)
+QA Q-REC-07 PASS If the newest save file is torn, the match resumes from the previous good checkpoint (one ball earlier) instead of being lost
+QA Q-REC-08 PASS The AI's next-over preparation (bowler and field) is identical on the original and on a copy restored from a save, at 52 over boundaries across all four difficulty levels
+QA Q-ARCH-01 PASS No network code anywhere in the game: no HTTP, sockets, multiplayer, browser or shell calls (offline-first, no telemetry)
+QA Q-ARCH-02 PASS The match engine (src/engine) knows nothing about UI, audio, input, scenes or the Game autoload (engine-authoritative, independent of presentation)
+QA Q-ARCH-03 PASS Exactly two autoloads (Game, Sfx): global state is limited to the app/profile manager and the audio player
+QA Q-ARCH-04 PASS The Android build requests only the VIBRATE permission (no internet, storage, location, camera, microphone)
+QA Q-ARCH-05 PASS Portrait only, 720x1280 base canvas with expand stretch, immersive mode on, 32- and 64-bit ARM, no x86 in the release
+QA Q-ARCH-06 PASS No machine-specific absolute paths in game code, tests or tools (nothing that only works on one computer)
+QA Q-ARCH-07 PASS No credentials or tokens committed in game code, tests or tools
+QA Q-ARCH-08 PASS Debug and developer hooks are inert in a normal launch: every dev mode needs an explicit command-line flag or a marker file the player never creates
+QA Q-ARCH-09 PASS Saved structures are versioned: the save wrapper has a format version, the profile has 'v', rules have 'version', a match has 'v'
+QA Q-SETUP-01 PASS Defaults: T20, Pro difficulty, two different teams, step 1 of 3, an 11-player XI that passes validation with a keeper and a captain
+QA Q-SETUP-02 PASS Format, difficulty, opponent and a hand-made batting order are all still there after jumping MATCH, TEAMS, SQUAD, MATCH, SQUAD
+QA Q-SETUP-03 PASS Choosing another team replaces the XI with that team's default (valid, keeper in it), not the old team's players
+QA Q-SETUP-04 PASS An XI with 10 players, a repeated player, no keeper or too few bowlers disables START MATCH, shows a reason, and does not start a match
+QA Q-SETUP-05 PASS START MATCH hands the engine exactly what was chosen, in T20, T10 and T5 separately: overs, bowler quota, powerplay, difficulty, venue, opponent, XI in the chosen batting order, captain, keeper; the match opens at the toss
+QA Q-SETUP-06 PASS Moving players around the batting order keeps the same captain and the same keeper (they follow the player, not the position)
+QA Q-SETUP-07 PASS Only T20, T10 and T5 are startable; ODI and TEST are listed as unavailable (honest availability)
+QA Q-SETUP-08 PASS A Cup match starts from the squad step alone, as the scheduled fixture, with the Cup's difficulty and 20 overs
+QA Q-ACC-01 PASS The innings total equals the sum of the runs of every ball in the log (24 matches, 48 innings, 542 overs, 211 wickets, 6 maidens)
+QA Q-ACC-02 PASS Each bowler's runs conceded equal the log (byes and leg-byes are not charged to the bowler) (24 matches, 48 innings, 542 overs, 211 wickets, 6 maidens)
+QA Q-ACC-03 PASS Each bowler's balls, wickets (run-outs excluded), wides and no-balls equal the log (24 matches, 48 innings, 542 overs, 211 wickets, 6 maidens)
+QA Q-ACC-04 PASS Maidens equal an independent recount (an over of six legal balls with no runs charged) (24 matches, 48 innings, 542 overs, 211 wickets, 6 maidens)
+QA Q-ACC-05 PASS Balls faced by each batter equal the log (wides are not faced, no-balls are) (24 matches, 48 innings, 542 overs, 211 wickets, 6 maidens)
+QA Q-ACC-06 PASS Partnership runs and balls add up to the innings total, including the unfinished partnership (24 matches, 48 innings, 542 overs, 211 wickets, 6 maidens)
+QA Q-ACC-07 PASS Fall of wickets: one entry per wicket, in order, scores never decrease and never exceed the total (24 matches, 48 innings, 542 overs, 211 wickets, 6 maidens)
+QA Q-ACC-08 PASS Batter states are consistent: dismissed count equals wickets, at most two at the crease, nobody 'yet to bat' has a score (24 matches, 48 innings, 542 overs, 211 wickets, 6 maidens)
+QA Q-ACC-09 PASS The per-over strip data agrees with the totals and no over has more than six legal balls (24 matches, 48 innings, 542 overs, 211 wickets, 6 maidens)
+QA Q-ACC-10 PASS Over text is whole overs.balls: 0 balls = 0.0, 6 = 1.0, 7 = 1.1, 119 = 19.5, 120 = 20.0
+QA Q-ACC-11 PASS The live scoreboard (score, overs, target, runs needed, balls left, required and current run rate, projection) shows exactly the independently computed text in 40 real match states, first innings and chases
+QA Q-COMM-01 PASS Commentary narrates exactly what the engine resolved for every legal combination of extra (none, wide, no-ball) x dismissal (none, bowled, lbw, caught behind, stumped, hit wicket, run out, caught, caught and bowled) x boundary x runs x free hit (68 combinations): each dismissal, extra, boundary and run count is stated, and nothing that did not happen is claimed
+QA Q-OVL-01 PASS The bowler-and-field overlay opens at the start of the user's over, and tapping bowlers and field presets (without START OVER) and then closing it changes nothing in the match
+QA Q-OVL-02 PASS START OVER commits exactly what was picked: the bowler on the second card and the DEFENSIVE field now stand in the match
+QA Q-OVL-03 PASS Android Back opens the pause menu and Back again closes it without touching the match; SAVE & EXIT writes the exact current state to disk and the match is then offered for resume
+QA Q-HOW-01 PASS How To Play teaches the five intents (1, 2, 3, 4 or 6), bowling choices and field presets, and promises nothing the game does not have (no ODI, multiplayer, currency, online)
+QA Q-HOW-02 PASS How To Play opens automatically once on the first launch, can be skipped, and can be reopened from the menu and from Settings
+QA SUMMARY 99 checks, 0 failed
+WARNING: 1 RID of type "CanvasItem" was leaked.
+     at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2677)
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 1 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)

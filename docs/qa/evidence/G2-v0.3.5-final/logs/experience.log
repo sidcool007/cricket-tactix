@@ -1,0 +1,8 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+EXPERIENCE PASS close finishes (runs<=10, wickets<=2 or last over) = 30.00% (guardrail 25.00 to 65.00)
+EXPERIENCE PASS chases still live with 12 balls left (need 1-60) = 61.67% (guardrail 30.00 to 85.00)
+EXPERIENCE PASS maiden overs = 0.90% (guardrail 0.00 to 12.00)
+EXPERIENCE PASS longest dot-ball run per innings = 4.70 balls (guardrail 2.00 to 10.00)
+EXPERIENCE PASS boundaries or wickets per 6 balls = 1.24 (guardrail 0.90 to 3.00)
+EXPERIENCE SUMMARY 0 guardrails failed

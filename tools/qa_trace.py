@@ -21,7 +21,7 @@ for m in re.finditer(r"^JOURNEY (J\d+) (PASS|FAIL)", journeys, re.M): res["JOURN
 for m in re.finditer(r"^JOURNEY ([a-z0-9-]+) (PASS|FAIL)", kill, re.M): res["JK:" + m.group(1)] = m.group(2)
 chk = []
 for line in summary.splitlines():
-    m = re.match(r"^(.*?)\s{2,}(PASS|FAIL)\s", line)
+    m = re.match(r"^(.*?)\s+(PASS|FAIL)\s", line)
     if m: chk.append((m.group(1).strip().lower(), m.group(2)))
 ci_jobs = [(l.split("|")[0].strip(), l.split("|")[1].strip()) for l in ci.splitlines() if "|" in l]
 def lookup(tid):

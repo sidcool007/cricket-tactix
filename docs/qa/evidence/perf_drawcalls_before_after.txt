@@ -1,0 +1,14 @@
+# Draw calls per frame (Performance RENDER_TOTAL_DRAW_CALLS_IN_FRAME), 720x1280, software renderer under xvfb (the count is batching work, not GPU time; no device number exists).
+# BEFORE = field_view.gd as committed in e52e7ca (static scenery drawn every frame). AFTER = scenery baked once into a texture.
+DRAWCALLS before.bat 1965
+DRAWCALLS before.bowl_ball 2981
+DRAWCALLS before.field 2993
+DRAWCALLS before.menu 147
+DRAWCALLS after.bat 157
+DRAWCALLS after.bowl_ball 144
+DRAWCALLS after.field 179
+DRAWCALLS after.menu 147
+== budget check applied to the before measurements
+DRAWCALLS FAIL 3 screen(s) over 600, worst before.field=2993
+== budget check applied to the after measurements
+DRAWCALLS OK 4 screens measured, worst after.field = 179 per frame (budget 600)
