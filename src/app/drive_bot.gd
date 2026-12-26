@@ -31,9 +31,11 @@ func _visible_buttons(n: Node, out: Array) -> void:
 		_visible_buttons(c, out)
 
 func _label(b: Node) -> String:
-	if b is Tile:
-		return String(b.title)
-	return String(b.text)
+	if b.get("title") != null:        # Tile and MenuCard carry a title, buttons a text
+		return String(b.get("title"))
+	if b.get("text") != null:
+		return String(b.get("text"))
+	return ""
 
 var first_decision_presses := -1
 
@@ -65,8 +67,26 @@ func _process(_dt: float) -> void:
 				return
 			if mode == "cup":
 				Game.go("tournament")
+			elif mode == "challenges":
+				Game.go("challenges")
+			elif mode == "daily":
+				var mb: Array = []
+				_visible_buttons(sc, mb)
+				for b in mb:
+					if _label(b) == "GO":          # the real GO button on the daily-challenge row
+						_press(b)
+						return
 			else:
 				Game.go("setup", {"mode": "quick"})
+		"challenges":
+			var cb: Array = []
+			_visible_buttons(sc, cb)
+			var plays: Array = []
+			for b in cb:
+				if _label(b) in ["PLAY", "REPLAY"]:
+					plays.append(b)
+			if not plays.is_empty():
+				_press(plays[mini(done_matches, plays.size() - 1)])
 		"tournament":
 			var tb: Array = []
 			_visible_buttons(sc, tb)
@@ -149,6 +169,7 @@ func _process(_dt: float) -> void:
 
 func _finish() -> void:
 	print("DRIVE OK presses=", presses, " matches=", done_matches, " seen=", seen)
+	print("DRIVE STATE stars=", Game.profile.stars, " daily=", Game.profile.daily, " matches_career=", Game.profile.stats.matches)
 	if main.autotest:
 		# CI emulator run: leave a marker so the next launch can verify the result survived a process restart.
 		var f := FileAccess.open("user://autotest2", FileAccess.WRITE)

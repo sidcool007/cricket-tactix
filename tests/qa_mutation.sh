@@ -4,7 +4,7 @@
 # usage: tests/qa_mutation.sh [log-file]       (about 10 minutes)
 cd "$(dirname "$0")/.." || exit 2
 LOG=${1:-build/qa_mutation.log}; mkdir -p "$(dirname "$LOG")"; : > "$LOG"
-FILES="src/app/game.gd src/app/streak.gd src/engine/content.gd src/engine/tournament.gd src/engine/ai.gd src/engine/save_store.gd"
+FILES="src/app/game.gd src/app/streak.gd src/engine/content.gd src/engine/tournament.gd src/engine/ai.gd src/engine/save_store.gd src/ui/screens/setup_screen.gd"
 git diff --quiet -- $FILES || { echo "refusing: uncommitted changes in $FILES"; exit 2; }
 trap 'git checkout -- $FILES' EXIT
 FAILS=0
@@ -55,4 +55,21 @@ mut M18-ai-prep-random       src/engine/ai.gd "salt * 131) & 0x7fffffffffff
 	r.randomize()
 	return r" recovery Q-REC-08
 mut M19-torn-save-no-backup  src/engine/save_store.gd 'for p in [main + ".tmp", main, main + ".bak"]:' 'for p in [main + ".tmp", main]:' recovery Q-REC-07
+mut M20-network-call         src/engine/content.gd "class_name Content" "class_name Content
+var _planted = HTTPRequest.new()" arch Q-ARCH-01
+mut M21-ui-in-engine         src/engine/content.gd "class_name Content" "class_name Content
+var _planted = Tok.GOLD" arch Q-ARCH-02
+mut M22-local-path           src/engine/content.gd "class_name Content" "class_name Content
+const _PLANTED = \"/home/user/secret\"" arch Q-ARCH-06
+mut M23-token-committed      src/engine/content.gd "class_name Content" "class_name Content
+const _PLANTED = \"api_key = 'abcdefghijklmnop1234'\"" arch Q-ARCH-07
+mut M24-keeper-lost          src/ui/screens/setup_screen.gd '"keeper_user": chosen.find(keeper_sq)' '"keeper_user": 0' setup Q-SETUP-05
+mut M25-start-unvalidated    src/ui/screens/setup_screen.gd '	if err != "":
+		msg.text = err' '	if false:
+		msg.text = err' setup Q-SETUP-04
+mut M26-xi-not-reset         src/ui/screens/setup_screen.gd "	xi_for = mine
+	var team: Dictionary = Game.world[mine]
+	chosen = Content.default_xi(team)" "	xi_for = mine
+	var team: Dictionary = Game.world[mine]
+	chosen = chosen if chosen.size() == 11 else Content.default_xi(team)" setup Q-SETUP-03
 echo; [ $FAILS -eq 0 ] && echo "ALL QA MUTATIONS CAUGHT" || echo "$FAILS NOT CAUGHT"; exit $((FAILS>0))

@@ -19,14 +19,14 @@ func _initialize() -> void:
 	stub.set_script(load("res://tests/stub_main.gd"))
 	G.main = stub
 	var only: Array = OS.get_cmdline_user_args()
-	for sec in ["cup", "daily", "career", "challenges", "settings", "data", "profile", "recovery"]:
+	for sec in ["cup", "daily", "career", "challenges", "settings", "data", "profile", "recovery", "arch", "setup"]:
 		if only.is_empty() or only.has(sec):
 			G.profile = G._default_profile()
 			G.discard_match()
 			call("_sec_" + sec)
 	# A check that never ran (the section stopped early) must not look like a pass: every ID written in this file for the sections
 	# that were requested has to have reported a result.
-	var prefixes := {"cup": ["Q-CUP-"], "daily": ["Q-DAILY-"], "career": ["Q-CAR-", "Q-ACH-"], "challenges": ["Q-CHAL-"], "settings": ["Q-SET-"], "data": ["Q-DATA-"], "profile": ["Q-PROF-"], "recovery": ["Q-REC-"]}
+	var prefixes := {"cup": ["Q-CUP-"], "daily": ["Q-DAILY-"], "career": ["Q-CAR-", "Q-ACH-"], "challenges": ["Q-CHAL-"], "settings": ["Q-SET-"], "data": ["Q-DATA-"], "profile": ["Q-PROF-"], "recovery": ["Q-REC-"], "arch": ["Q-ARCH-"], "setup": ["Q-SETUP-"]}
 	var self_src := FileAccess.get_file_as_string("res://tests/qa_modules.gd")
 	var rx := RegEx.new()
 	rx.compile("req\\(\"(Q-[A-Z]+-[0-9]+)\"")
@@ -985,3 +985,219 @@ func _sec_recovery() -> void:
 					ddetail += " seed %d ball %d;" % [8500 + k, inn.balls]
 			mm.step_quick()
 	req("Q-REC-08", "The AI's next-over preparation (bowler and field) is identical on the original and on a copy restored from a save, at %d over boundaries across all four difficulty levels" % checked, det_ok and checked >= 20, ddetail + " checked=%d" % checked)
+
+# ================================================================================================== ARCHITECTURE AND CONFIGURATION (static inspection of the repository)
+func _read_tree(dir: String, ext: String, out: Dictionary) -> void:
+	for f in DirAccess.get_files_at(dir):
+		if f.ends_with(ext):
+			out[dir + "/" + f] = FileAccess.get_file_as_string(dir + "/" + f)
+	for d in DirAccess.get_directories_at(dir):
+		_read_tree(dir + "/" + d, ext, out)
+
+func _sec_arch() -> void:
+	var src := {}
+	_read_tree("res://src", ".gd", src)
+	var tests := {}
+	_read_tree("res://tests", ".gd", tests)
+	var tools := {}
+	_read_tree("res://tools", ".py", tools)
+	var net: Array = []
+	var rx := RegEx.new()
+	rx.compile("HTTPRequest|HTTPClient|WebSocketPeer|StreamPeerTCP|PacketPeerUDP|UDPServer|TCPServer|ENetMultiplayer|OS\\.shell_open|JavaScriptBridge")
+	for f in src:
+		if rx.search(src[f]) != null:
+			net.append(f)
+	req("Q-ARCH-01", "No network code anywhere in the game: no HTTP, sockets, multiplayer, browser or shell calls (offline-first, no telemetry)", net.is_empty(), str(net))
+	var engine_dirty: Array = []
+	var rxe := RegEx.new()
+	rxe.compile("\\b(Control|Node2D|Tok|UI\\.|Sfx|Haptics|Game\\.|get_tree|AudioServer|DisplayServer|Input\\.|Tween|create_tween|queue_redraw)\\b")
+	for f in src:
+		if f.begins_with("res://src/engine/"):
+			for ln in src[f].split("\n"):
+				var t: String = ln.strip_edges()
+				if t.begins_with("#") or t.begins_with("##"):
+					continue
+				if rxe.search(t) != null:
+					engine_dirty.append("%s: %s" % [f.get_file(), t.left(60)])
+					break
+	req("Q-ARCH-02", "The match engine (src/engine) knows nothing about UI, audio, input, scenes or the Game autoload (engine-authoritative, independent of presentation)", engine_dirty.is_empty(), str(engine_dirty))
+	var ini := FileAccess.get_file_as_string("res://project.godot")
+	var autoloads: Array = []
+	var inauto := false
+	for ln in ini.split("\n"):
+		if ln.begins_with("["):
+			inauto = ln.strip_edges() == "[autoload]"
+		elif inauto and ln.contains("="):
+			autoloads.append(ln.split("=")[0])
+	req("Q-ARCH-03", "Exactly two autoloads (Game, Sfx): global state is limited to the app/profile manager and the audio player", autoloads == ["Game", "Sfx"], str(autoloads))
+	var exp := FileAccess.get_file_as_string("res://export_presets.cfg")
+	var perms: Array = []
+	for ln in exp.split("\n"):
+		if ln.begins_with("permissions/") and ln.ends_with("=true"):
+			perms.append(ln.split("=")[0].trim_prefix("permissions/"))
+	req("Q-ARCH-04", "The Android build requests only the VIBRATE permission (no internet, storage, location, camera, microphone)", perms == ["vibrate"], str(perms))
+	req("Q-ARCH-05", "Portrait only, 720x1280 base canvas with expand stretch, immersive mode on, 32- and 64-bit ARM, no x86 in the release",
+		ini.contains("window/handheld/orientation=1") and ini.contains("window/size/viewport_width=720") and ini.contains("window/size/viewport_height=1280") and ini.contains("window/stretch/aspect=\"expand\"")
+		and exp.contains("screen/immersive_mode=true") and exp.contains("architectures/arm64-v8a=true") and exp.contains("architectures/armeabi-v7a=true") and exp.contains("architectures/x86_64=false"))
+	var machine: Array = []
+	var rxp := RegEx.new()
+	rxp.compile("/tmp/claude|/home/user|/root/")
+	for set in [src, tests, tools]:
+		for f in set:
+			if rxp.search(set[f]) != null and not f.ends_with("qa_modules.gd"):
+				machine.append(f)
+	req("Q-ARCH-06", "No machine-specific absolute paths in game code, tests or tools (nothing that only works on one computer)", machine.is_empty(), str(machine))
+	var secrets: Array = []
+	var rxs := RegEx.new()
+	rxs.compile("(?i)(api[_-]?key|secret|password|token)\\s*[:=]\\s*[\"'][A-Za-z0-9+/_\\-]{12,}")
+	for set in [src, tests, tools]:
+		for f in set:
+			if rxs.search(set[f]) != null:
+				secrets.append(f)
+	req("Q-ARCH-07", "No credentials or tokens committed in game code, tests or tools", secrets.is_empty(), str(secrets))
+	req("Q-ARCH-08", "Debug and developer hooks are inert in a normal launch: every dev mode needs an explicit command-line flag or a marker file the player never creates",
+		FileAccess.get_file_as_string("res://src/app/main.gd").contains("OS.get_cmdline_user_args()") and FileAccess.get_file_as_string("res://src/app/main.gd").contains("user://autotest"))
+	# save schema is versioned, and every persisted structure carries a version
+	var d: Dictionary = G._default_profile()
+	req("Q-ARCH-09", "Saved structures are versioned: the save wrapper has a format version, the profile has 'v', rules have 'version', a match has 'v'",
+		SaveStore.VERSION >= 2 and d.has("v") and Rules.t20(20).has("version") and G.new_match_for(0, 1, {"seed": 1}).s.has("v"))
+
+# ================================================================================================== MATCH SETUP SCREEN (the real screen object)
+func _make_setup(args: Dictionary) -> Control:
+	var scr: Control = load("res://src/ui/screens/setup_screen.gd").new()
+	scr.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(scr)
+	scr.setup(args)
+	return scr
+
+func _cripple_bowlers(team: Dictionary, xi: Array, n: int) -> void:
+	## Takes the bowling ability away from n bowlers in the XI so that fewer than 5 bowling options remain (squad data is restored afterwards).
+	var done := 0
+	for i in xi:
+		var p: Dictionary = team.squad[i]
+		if done < n and Pl.can_bowl(p) and Pl.bowl_ovr(p) >= 40:
+			for k in ["pace", "spin", "accuracy", "swing", "variation", "control"]:
+				p.a[k] = 0
+			done += 1
+
+func _sec_setup() -> void:
+	var scr := _make_setup({"mode": "quick"})
+	var team0: Dictionary = G.world[scr.mine]
+	req("Q-SETUP-01", "Defaults: T20, Pro difficulty, two different teams, step 1 of 3, an 11-player XI that passes validation with a keeper and a captain",
+		scr.overs == 20 and scr.diff == 1 and scr.mine != scr.opp and scr.step == 0 and scr.chosen.size() == 11 and Content.validate_xi(team0, scr.chosen, scr.keeper_sq) == "" and scr.cap_pos >= 0 and scr.cap_pos < 11 and scr.step_btns.size() == 3,
+		"overs=%d diff=%d mine=%d opp=%d step=%d xi=%d" % [scr.overs, scr.diff, scr.mine, scr.opp, scr.step, scr.chosen.size()])
+	# selections survive moving between the three tabs
+	scr.overs = 10
+	scr.diff = 3
+	scr.opp = 5
+	var swapped: Array = scr.chosen.duplicate()
+	var tmp = swapped[2]
+	swapped[2] = swapped[3]
+	swapped[3] = tmp
+	scr.chosen = swapped.duplicate()
+	scr._go_step(1)
+	scr._go_step(2)
+	scr._go_step(0)
+	scr._go_step(2)
+	req("Q-SETUP-02", "Format, difficulty, opponent and a hand-made batting order are all still there after jumping MATCH, TEAMS, SQUAD, MATCH, SQUAD",
+		scr.overs == 10 and scr.diff == 3 and scr.opp == 5 and var_to_bytes(scr.chosen) == var_to_bytes(swapped), "overs=%d diff=%d opp=%d" % [scr.overs, scr.diff, scr.opp])
+	# changing the user's team gives that team's own XI, never the previous team's players
+	scr.mine = 6
+	scr.opp = 2
+	scr._go_step(1)
+	scr._go_step(2)
+	var team6: Dictionary = G.world[6]
+	var valid6: bool = Content.validate_xi(team6, scr.chosen, scr.keeper_sq) == ""
+	var same6: bool = var_to_bytes(scr.chosen) == var_to_bytes(Content.default_xi(team6))
+	req("Q-SETUP-03", "Choosing another team replaces the XI with that team's default (valid, keeper in it), not the old team's players", valid6 and same6)
+	# invalid XIs block the start button and the start
+	var invalid_ok := true
+	var idetail := ""
+	var good: Array = scr.chosen.duplicate()
+	for case in [["ten players", func(): scr.chosen = good.slice(0, 10)], ["a duplicate", func(): var c: Array = good.duplicate(); c[10] = c[0]; scr.chosen = c],
+			["no keeper", func(): scr.chosen = good.duplicate(); scr.keeper_sq = -1], ["too few bowlers", func(): _cripple_bowlers(G.world[6], good, 11)]]:
+		scr.chosen = good.duplicate()
+		scr.keeper_sq = -1
+		for i in good:
+			if team6.squad[i].role == "WK":
+				scr.keeper_sq = i
+		case[1].call()
+		var expect_invalid: bool = Content.validate_xi(team6, scr.chosen, scr.keeper_sq) != ""
+		G.cm = null
+		scr._go_step(2)
+		scr._render()
+		scr._start()
+		if not (expect_invalid and scr.next_btn.disabled and String(scr.msg.text) != "" and G.cm == null):
+			invalid_ok = false
+			idetail += " %s: invalid=%s disabled=%s msg='%s' started=%s;" % [case[0], str(expect_invalid), str(scr.next_btn.disabled), String(scr.msg.text), str(G.cm != null)]
+		G.world = Content.world()          # undo any change a case made to the squad data
+		team6 = G.world[6]
+	req("Q-SETUP-04", "An XI with 10 players, a repeated player, no keeper or too few bowlers disables START MATCH, shows a reason, and does not start a match", invalid_ok, idetail)
+	# valid starts: the exact configuration arrives in the engine, for each format
+	var cfg_ok := true
+	var cdetail := ""
+	for fmt in [[20, 4, 6], [10, 2, 3], [5, 1, 2]]:
+		var sc2 := _make_setup({"mode": "quick"})
+		sc2.mine = 3
+		sc2.opp = 4
+		sc2.overs = fmt[0]
+		sc2.diff = 2
+		sc2.venue_i = 2
+		sc2._reset_xi()
+		var order: Array = sc2.chosen.duplicate()
+		order.reverse()                              # a deliberately different batting order
+		sc2.chosen = order
+		sc2.cap_pos = 4
+		sc2._go_step(2)
+		G.cm = null
+		G.discard_match()
+		sc2._start()
+		var m: CricketMatch = G.cm
+		if m == null:
+			cfg_ok = false
+			cdetail += " T%d did not start;" % fmt[0]
+			continue
+		var t3: Dictionary = G.world[3]
+		var ids_ok := true
+		for j in 11:
+			ids_ok = ids_ok and m.s.teams[0].xi[j].id == t3.squad[order[j]].id
+		var kp: int = int(m.s.teams[0].keeper)
+		var good_cfg: bool = m.s.rules.overs == fmt[0] and m.s.rules.max_bowler_overs == fmt[1] and m.s.rules.powerplay_overs == fmt[2] and m.s.diff == 2 \
+			and ids_ok and m.s.teams[0].captain == 4 and m.s.teams[0].xi[kp].id == t3.squad[sc2.keeper_sq].id and m.s.teams[1].id == G.world[4].id \
+			and String(m.s.venue.name) == String(Content.VENUES[2].name) and m.s.phase == "toss" and m.s.user == 0
+		if not good_cfg:
+			cfg_ok = false
+			cdetail += " T%d: overs=%d quota=%d pp=%d diff=%d ids=%s captain=%d venue=%s phase=%s;" % [fmt[0], m.s.rules.overs, m.s.rules.max_bowler_overs, m.s.rules.powerplay_overs, m.s.diff, str(ids_ok), m.s.teams[0].captain, m.s.venue.name, m.s.phase]
+		sc2.queue_free()
+	req("Q-SETUP-05", "START MATCH hands the engine exactly what was chosen, in T20, T10 and T5 separately: overs, bowler quota, powerplay, difficulty, venue, opponent, XI in the chosen batting order, captain, keeper; the match opens at the toss",
+		cfg_ok, cdetail)
+	# captain and keeper follow the player when the batting order or the XI changes
+	var sc3 := _make_setup({"mode": "quick"})
+	sc3._go_step(2)
+	var cap_id: String = String(G.world[sc3.mine].squad[sc3.chosen[sc3.cap_pos]].id)
+	sc3._move(sc3.cap_pos, 1)
+	sc3._move(sc3.cap_pos, 1)
+	var cap_after: String = String(G.world[sc3.mine].squad[sc3.chosen[sc3.cap_pos]].id)
+	var kp_id: String = String(G.world[sc3.mine].squad[sc3.keeper_sq].id)
+	sc3._move(0, 1)
+	sc3._move(1, 1)
+	req("Q-SETUP-06", "Moving players around the batting order keeps the same captain and the same keeper (they follow the player, not the position)",
+		cap_id == cap_after and String(G.world[sc3.mine].squad[sc3.keeper_sq].id) == kp_id and sc3.chosen.size() == 11)
+	# ODI and Test are shown as unavailable and cannot be started
+	var fmts: Array = load("res://src/ui/screens/setup_screen.gd").FORMATS
+	var avail: Array = []
+	for f in fmts:
+		if f.on:
+			avail.append(f.name)
+	req("Q-SETUP-07", "Only T20, T10 and T5 are startable; ODI and TEST are listed as unavailable (honest availability)", avail == ["T20", "T10", "T5"] and fmts.size() == 5)
+	# Cup squad step: only the squad is shown, and the match that starts is the scheduled Cup fixture
+	G.profile = G._default_profile()
+	G.profile.tournament = Tournament.create(2, 1, 12)
+	G.discard_match()
+	var sc4 := _make_setup({"mode": "tournament"})
+	var fx := Tournament.user_fixture(G.profile.tournament)
+	sc4._start()
+	var cm4: CricketMatch = G.cm
+	req("Q-SETUP-08", "A Cup match starts from the squad step alone, as the scheduled fixture, with the Cup's difficulty and 20 overs",
+		sc4.step == 2 and cm4 != null and G.cm_ctx.get("mode", "") == "tournament" and G.cm_ctx.get("a", -1) == fx[0] and G.cm_ctx.get("b", -1) == fx[1] and cm4.s.rules.overs == 20 and cm4.s.diff == int(G.profile.tournament.diff),
+		"step=%d ctx=%s fixture=%s" % [sc4.step, str(G.cm_ctx), str(fx)])

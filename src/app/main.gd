@@ -70,7 +70,7 @@ func _ready() -> void:
 			var bot := DriveBot.new()
 			bot.main = self
 			bot.target_matches = int(dev.get("matches", "1"))
-			bot.mode = "cup" if String(dev.drive) == "cup" else "quick"
+			bot.mode = String(dev.drive) if String(dev.drive) in ["cup", "challenges", "daily"] else "quick"
 			add_child(bot)
 
 func _dev_args() -> Dictionary:
