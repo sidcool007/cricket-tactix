@@ -194,3 +194,7 @@ Applies deliberate bugs and requires the suite to go red: (1) an extra run on ev
 What it cannot tell you: whether it is fun, whether the animation timing *feels* right, how haptics and audio feel, real frame rate, thumb reach and one-handed comfort, and how a first-time player understands the controls. Those need people and devices (`docs/DEVICE_TEST_PLAN.md`). The experience bands are plausibility guardrails to catch regressions, not evidence of fun.
 
 Observation (not changed, calibration is separate): maiden overs are about 0.9% of overs in the simulation; real T20 is higher, so dot-ball clusters from tight bowling may be under-represented.
+
+
+## The QA gate and its evidence (0.3.5)
+`tests/qa_full.sh <label>` runs, in order: `tests/all.sh full` (21 checks incl. a draw-call budget), `tests/journeys.sh` (five journeys through the real app, saved profile read back), `tests/journey_kill.sh` (real SIGKILL and resume), `tests/qa_mutation.sh` (32 re-introduced defects that named checks must catch) and `tests/mutation_check.sh` (3 engine defects), then archives everything with SHA-256 checksums to `docs/qa/evidence/<label>/`. `tools/qa_trace.py` and `tools/qa_coverage.py` generate `docs/qa/TRACEABILITY_MATRIX.md` and `docs/qa/TEST_COVERAGE.md` from that archive; a requirement whose check did not run is reported NOT RUN, never PASS (self-test: `docs/qa/evidence/trace_selftest.txt`). Results, defects and limits: `docs/qa/FINAL_QA_REPORT.md`.

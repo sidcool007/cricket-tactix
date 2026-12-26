@@ -59,3 +59,11 @@ Working as modelled but wrong for players: intent 3 resolved to a single run alm
 ## Android launcher re-launch behaviour (found by CI, v0.3.4)
 - Starting the app from the launcher while it is already running (the same intent a launcher icon tap sends: `MAIN`/`LAUNCHER`, flags `NEW_TASK|RESET_TASK_IF_NEEDED`) makes the stock Godot 4.7.1 Android template destroy and force-quit the engine on the Android 10 emulator (log: "Engine already initialized", "Destroying Godot Engine", "Force quitting Godot instance"). Android 14 and 16 simply resume the activity. Impact: tapping the icon again in the background can restart the game on some Android versions; the match is saved after every ball and resumes from the menu. Not fixable without a custom Android build template; not tested on a physical device.
 - Random edge swipes from the Monkey stress tool become the system Back gesture; Back twice within two seconds on the home screen exits the app by design. CI now uses 3-button navigation for the storm and logs the app's own exits (`APP_EXIT ...`), so a deliberate exit is told apart from a crash.
+
+
+## Open items after the 0.3.5 audit
+- No physical device has been used: touch feel, haptics, audio output, gesture navigation, real frame rate, heat, battery and low-storage behaviour are untested.
+- Every Android emulator launch logs 4 "Program linking failed" GL messages (also in 0.3.4). The app renders and all checks pass; the cause is unexplained and may be specific to the software GL.
+- QA-D016: one gate run reported four "text ellipsised" layout warnings that could not be reproduced afterwards. Hardened, not proven fixed.
+- Draw calls per frame and the AI cost were measured on a server CPU / software renderer only.
+Full list: `docs/qa/DEFECT_REGISTER.md` (section "Known issues and limitations").

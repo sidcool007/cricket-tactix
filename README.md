@@ -49,6 +49,7 @@ Start with [docs/DESIGN.md](docs/DESIGN.md) (UI and UX) and [docs/MATCH_ENGINE.m
 ## Status (honest)
 - Engine, AI, UI and all screens are implemented and exercised by automated tests, an engine fuzzer, a UI monkey tester, a UI-driven full match and cup, and batch simulations. See [docs/TESTING.md](docs/TESTING.md).
 - A **debug APK is built in CI and locally** (`com.nerdfoxgames.crickettactix`, VIBRATE only) and passes install, self-played match, restart persistence and a 3,000-event touch storm on **Android 10, 14, 15 and 16 emulators** (GitHub Actions, docs/TESTING.md). It has **never run on a physical phone**: frame rate, battery, and how the sound and vibration feel are unverified. See [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md).
+- **Quality evidence trail (0.3.5):** [docs/qa/FINAL_QA_REPORT.md](docs/qa/FINAL_QA_REPORT.md) (sign-off recommendation, results, limits), [docs/qa/DEFECT_REGISTER.md](docs/qa/DEFECT_REGISTER.md), [docs/qa/TRACEABILITY_MATRIX.md](docs/qa/TRACEABILITY_MATRIX.md) (generated from executed results) and the archived raw outputs in `docs/qa/evidence/`. Reproduce with `tests/qa_full.sh <label>`. **No physical phone has been used yet.**
 - Statistical realism is *calibrated against stated targets*, not proven against real data. See [docs/CALIBRATION.md](docs/CALIBRATION.md).
 - Known design gaps and the usability test plan: [docs/DESIGN.md](docs/DESIGN.md) section 13.
 

@@ -1,0 +1,40 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+Scorecard invariants
+Determinism and save/restore
+Repertoire and bowling rules
+Free hit and extras
+Fielding restrictions
+Ties and super overs
+Daily streak and predictability rule
+Save recovery
+ERROR: Condition "count < 0 || count > len" is true. Returning: ERR_INVALID_DATA
+   at: decode_variant (core/io/marshalls.cpp:925)
+ERROR: Error when trying to decode Variant.
+   at: decode_variant (core/io/marshalls.cpp:859)
+ERROR: Condition "strlen < 0 || strlen + pad > len" is true. Returning: ERR_FILE_EOF
+   at: _decode_string (core/io/marshalls.cpp:107)
+ERROR: Error when trying to decode Variant.
+   at: decode_variant (core/io/marshalls.cpp:850)
+  checkpoint write: 3.89 ms each (state 70828 bytes)
+Input hardening
+WARNING: play_ball refused: phase=toss
+     at: push_warning (core/variant/variant_utility.cpp:1118)
+WARNING: play_ball refused: intent=4 bowler=-1
+     at: push_warning (core/variant/variant_utility.cpp:1118)
+WARNING: play_ball refused: intent=0 bowler=10
+     at: push_warning (core/variant/variant_utility.cpp:1118)
+WARNING: play_ball refused: intent=5 bowler=10
+     at: push_warning (core/variant/variant_utility.cpp:1118)
+WARNING: play_ball refused: intent=7 bowler=10
+     at: push_warning (core/variant/variant_utility.cpp:1118)
+WARNING: play_ball refused: intent=-1 bowler=10
+     at: push_warning (core/variant/variant_utility.cpp:1118)
+WARNING: play_ball refused: intent=99 bowler=10
+     at: push_warning (core/variant/variant_utility.cpp:1118)
+WARNING: play_ball refused: delivery  is not legal for this bowler now
+     at: push_warning (core/variant/variant_utility.cpp:1118)
+WARNING: play_ball refused: delivery banana is not legal for this bowler now
+     at: push_warning (core/variant/variant_utility.cpp:1118)
+
+13630 checks, 0 failures

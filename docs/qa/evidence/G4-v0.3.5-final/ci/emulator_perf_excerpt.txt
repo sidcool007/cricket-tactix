@@ -1,0 +1,32 @@
+== Android emulator (Android 15, Pixel 6 (current))
+PERF 12-26 05:03:22.929  3827  3873 I godot   : AUTOTEST phase1 PASS presses=246 ms=65948
+PERF GL shader link errors in the autotest launch: 4
+PERF cold start 1: TotalTime=1056 ms
+PERF cold start 2: TotalTime=1186 ms
+PERF cold start 3: TotalTime=927 ms
+PERF memory before monkey: PSS=177779 KB
+PERF memory after monkey: PSS=184687 KB
+== Android emulator (Android 10, Nexus 5 (low-end, 1.5 GB RAM, cutout overlay))
+PERF 12-26 05:02:14.685  3579  3606 I godot   : AUTOTEST phase1 PASS presses=245 ms=36345
+PERF GL shader link errors in the autotest launch: 4
+PERF cold start 1: TotalTime=710 ms
+PERF cold start 2: TotalTime=722 ms
+PERF cold start 3: TotalTime=728 ms
+PERF memory before monkey: PSS=173026 KB
+PERF memory after monkey: PSS=186101 KB
+== Android emulator (Android 14, Pixel 6 (modern))
+PERF 12-26 05:03:15.279  5029  5055 I godot   : AUTOTEST phase1 PASS presses=259 ms=57148
+PERF GL shader link errors in the autotest launch: 4
+PERF cold start 1: TotalTime=767 ms
+PERF cold start 2: TotalTime=889 ms
+PERF cold start 3: TotalTime=761 ms
+PERF memory before monkey: PSS=180180 KB
+PERF memory after monkey: PSS=207008 KB
+== Android emulator (Android 16, Pixel 6 (latest))
+PERF 12-26 05:03:17.394  4137  4158 I godot   : AUTOTEST phase1 PASS presses=279 ms=52196
+PERF GL shader link errors in the autotest launch: 4
+PERF cold start 1: TotalTime=724 ms
+PERF cold start 2: TotalTime=754 ms
+PERF cold start 3: TotalTime=622 ms
+PERF memory before monkey: PSS=185704 KB
+PERF memory after monkey: PSS=237531 KB

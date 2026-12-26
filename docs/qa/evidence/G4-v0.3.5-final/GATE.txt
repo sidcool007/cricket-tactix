@@ -1,0 +1,6 @@
+QA gate G4-v0.3.5-final  2026-12-26T05:29:38Z  commit ebde7ed
+all-full                           PASS  (1271s)
+journeys                           PASS  (314s)
+journey-kill                       PASS  (173s)
+qa-mutation                        PASS  (196s)
+engine-mutation                    PASS  (7s)

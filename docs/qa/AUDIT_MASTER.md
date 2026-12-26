@@ -1,6 +1,6 @@
 # Audit master
 
-Audit of Cricket Tactix 0.3.4 to 0.3.5 under the "complete audit, repair and quality assurance mandate". Method for every module: inspect, reproduce, diagnose, correct, test, regression-test, re-inspect. Nothing in this document is a PASS unless an executed result for it exists in `docs/qa/evidence/` (the final evidence set is `G3-v0.3.5-final`); anything else is marked UNTESTED or limited, with the reason.
+Audit of Cricket Tactix 0.3.4 to 0.3.5 under the "complete audit, repair and quality assurance mandate". Method for every module: inspect, reproduce, diagnose, correct, test, regression-test, re-inspect. Nothing in this document is a PASS unless an executed result for it exists in `docs/qa/evidence/` (the final evidence set is `G4-v0.3.5-final`); anything else is marked UNTESTED or limited, with the reason.
 
 ## Scope
 
@@ -11,9 +11,9 @@ Out of scope (mandate): online multiplayer, real-player database, colour-blind m
 
 | What | Where |
 |---|---|
-| Full gate runs: summary, every log, rules report, contact sheets, SHA-256 manifest | `docs/qa/evidence/<label>/` (`B0` baseline of v0.3.4, `G1` first gate on the new code, `G2`, `G3` final) |
+| Full gate runs: summary, every log, rules report, contact sheets, SHA-256 manifest | `docs/qa/evidence/<label>/` (`B0` baseline of v0.3.4, `G1` first gate on the new code, `G2` and `G3` intermediate, `G4` final) |
 | Before/after output for each defect found | `docs/qa/evidence/defects/<id>/` |
-| Check that can fail (defects re-introduced one by one) | `evidence/G3-*/mutation/` |
+| Check that can fail (defects re-introduced one by one) | `evidence/G4-*/mutation/` |
 | Requirement matrix computed from the evidence | `TRACEABILITY_MATRIX.md` (`tools/qa_trace.py`, self-test in `evidence/trace_selftest.txt`) |
 | Command that runs everything | `tests/qa_full.sh <label>` (one run: about 35 minutes on 4 cores) |
 
@@ -50,7 +50,7 @@ Out of scope (mandate): online multiplayer, real-player database, colour-blind m
 
 ## Eight journeys
 
-| # | Journey | Executed by | Result (see `G3-*/journeys/summary.txt`, `journey6-kill-resume/summary.txt`) |
+| # | Journey | Executed by | Result (see `G4-*/journeys/summary.txt`, `journey6-kill-resume/summary.txt`) |
 |---|---|---|---|
 | 1 | Quick Match | `journeys.sh` J1 | PASS |
 | 2 | Bowling | J1 (bowling flow pressed through the real overlays), Q-OVL-01/02, R-BOWL-* | PASS |
