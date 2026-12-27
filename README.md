@@ -10,6 +10,7 @@ Built with **Godot 4.7 / GDScript** (GL Compatibility renderer). Designed for **
 - **Tactix Cup**: 8 teams, 7 league rounds, top four to the semi-finals, then the final. Every other fixture is played by the same engine, so tables and leaders are earned.
 - **Challenges**: 8 hand-built pressure situations (last-over chase, defend the death, collapse, super over...) with 1 to 3 stars each.
 - Career stats, match history, achievements, player profiles with every skill dimension.
+- **Career modes** (Captain and Player) over four leagues with ageing, retirement, youth and promotion ([docs/CAREER.md](docs/CAREER.md)); real odds shown for every shot and delivery; a roster editor for your own team and player names.
 
 ### Controls (the whole game)
 | Batting | Bowling | Fielding |

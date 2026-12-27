@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.0 (player-perspective update)
+From a critical look at the game as a player: the odds were hidden, ratings barely mattered, the content was thin and there was no reason to come back.
+- **You can see your chances.** Each of the five shots shows the runs a ball you can expect and your chance of getting out; ODDS lists every outcome (dot, 1, 2, 3, 4, 6, out). Delivery tiles and the bowler picker show the same for bowling (rating, wicket chance, runs a ball against the batter on strike). The figures are the resolver's own arithmetic and match 40,000 resolved balls to within 0.32 percentage points.
+- **Ratings matter more.** A weak batter against an elite bowler is dismissed about 1.9 times as often as an elite batter against a weak bowler (it was 1.6). Team strength gaps are smaller (the best team beats the worst about 61-68%, it was 92-96%) while stars and weak links inside a squad are bigger. The cost, measured: fewer close finishes (docs/CALIBRATION.md).
+- **Career modes.** Captain Career and Player Career over four leagues (Club, State, Franchise, International): ageing, development, retirement, youth, promotion and relegation, academy prospects, create-a-cricketer, play only your own batting and bowling, training focus (docs/CAREER.md).
+- **Roster editor.** Edit team names, codes and player names, copy the whole roster as text and paste it back (validated; a bad paste changes nothing). The built-in content stays fictional.
+- **Content.** New invented name pools (the old pools could form real cricketers' names), unique surnames per squad, age and potential for every player, plain-language tags ("Struggles against the short ball"), age in the squad list.
+- **UI.** Menu without duplicate entries, Cup shortcut and career shortcut, match length shown in setup instead of a promise of ODI and Test, runs-over-the-match chart on the result, possessives fixed, one-time tips at the first shot and first bowler choice.
+- **Fixes.** The menu showed v0.3.4 on the 0.3.5 build; the scenery performance work of 0.3.5 now caches one texture per field size.
+- Version 0.4.0, versionCode 10. Quality evidence: docs/qa/ (gate results listed there).
+
 ## 0.3.5 (audit release)
 Result of the complete audit, repair and QA mandate. Every change below has a test or a measurement in `docs/qa/` (defect register: `docs/qa/DEFECT_REGISTER.md`, requirement matrix generated from executed results: `docs/qa/TRACEABILITY_MATRIX.md`).
 - **Fix (P1): a finished match could be lost.** If the app was killed between the last ball and the result being recorded, the career never counted the match and the save file was orphaned. The result is now recorded exactly once at the next launch and its result screen opens.
