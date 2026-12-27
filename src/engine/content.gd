@@ -112,7 +112,11 @@ static func gen_player(rng: RandomNumberGenerator, td: Dictionary, role: String,
 		bowl_m = tier - 30
 	if rng.randf() < 0.1 and kind == "fast":
 		kind = "left_fast"
+	if td.has("force_kind"):
+		kind = String(td.force_kind)       # a player created by the person (career): his own style, not a rolled one
 	var hand := "L" if rng.randf() < (0.28 if role != "BOWL" else 0.18) else "R"
+	if td.has("force_hand"):
+		hand = String(td.force_hand)
 	var sd := 6.5
 	var cls := rng.randfn(0.0, CLASS_SD)       # an all-round quality factor: some players are simply better (or weaker) than their squad's tier
 	var age := clampi(roundi(rng.randfn(27.5, 4.6)), 18, 39)

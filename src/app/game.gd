@@ -63,13 +63,23 @@ func save_career() -> bool:
 		career["t"] = profile.tournament
 	return SaveStore.write("career", {"c": career})
 
-func start_career(kind: String, team_i: int, diff: int, player: Dictionary = {}) -> void:
+func start_career(kind: String, team_i: int, diff: int, spec: Dictionary = {}) -> void:
+	## kind "captain": run a club up the ladder. kind "player": create a cricketer (spec: name, role, hand, kind) and play only his decisions.
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
-	career = Career.create(kind, 0, team_i, rng.randi() & 0x7fffffff, diff)
-	if not player.is_empty():
-		career["player"] = player
+	var sd: int = rng.randi() & 0x7fffffff
+	career = Career.create(kind, 0, team_i, sd, diff)
+	if kind == "player":
+		var me := Career.create_player(Career.user_team(career), spec, sd)
+		Career.place_player(career, 0, team_i, me)
+		career["player"] = {"id": Career.ME, "focus": "", "season": Career.empty_stats(), "career": Career.empty_stats(), "spec": spec}
 	save_career()
+
+func career_note_sim(res: Dictionary) -> void:
+	## A season fixture the AI played for the user: the person's player's figures come from the fixture's summary lines.
+	if career_active and String(career.kind) == "player":
+		Career.record_stats(career, Career.stats_from_lines(res.get("lines", [])))
+		save_career()
 
 func finish_career_season() -> Dictionary:
 	## The season's Cup is over: record it, move teams between leagues, age and renew the world. Returns the summary the career screen shows.
@@ -573,6 +583,13 @@ func start_tournament_match(opts: Dictionary) -> void:
 	var o := opts.duplicate()
 	o["diff"] = t.diff
 	o["overs"] = int(t.get("overs", 20))               # a career league has its own format (Club: T10)
+	if career_active and String(career.kind) == "player":
+		# the person plays one cricketer: he is always in the XI and the AI captain runs everything else
+		var ut: Dictionary = world[t.user]
+		var xi: Array = Career.xi_for(ut)
+		o["xi_user"] = xi
+		o["keeper_user"] = _find_keeper(ut, xi)
+		o["meta"] = {"focus": Career.ME}
 	var m := new_match_for(t.user, opp, o)
 	start_match(m, {"mode": "tournament", "a": f[0], "b": f[1], "tag": _fixture_tag(t, f), "career": career_active})
 
@@ -646,12 +663,14 @@ func _record_tournament(m: CricketMatch, ctx: Dictionary, forfeit: bool) -> void
 	if tag != "L" and res.winner < 0:
 		res.winner = a
 	Tournament.record(t, tag, a, b, res)
+	if career_active and not forfeit and String(career.kind) == "player":
+		Career.record_stats(career, Career.stats_from_match(m))
 	Tournament.advance(t, world)
 	var guard := 0
 	while t.stage in ["semi", "final"] and not Tournament.user_alive(t) and guard < 4:
 		guard += 1
 		Tournament.advance(t, world)
-	if t.stage == "done" and t.champion == t.user and not profile.ach.has("cup"):
+	if t.stage == "done" and t.champion == t.user and not profile.ach.has("cup") and not career_active:
 		profile.ach["cup"] = Time.get_unix_time_from_system()
 		profile.cups += 1
 		notify("Achievement: Tactix Cup Champions", "gold")

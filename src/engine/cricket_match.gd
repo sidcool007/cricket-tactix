@@ -57,6 +57,33 @@ func team(side: int) -> Dictionary:
 func rules() -> Dictionary:
 	return cur().rules
 
+# ---------------------------------------------------------------------------------- focus mode (play as one player)
+func focus_mode() -> bool:
+	## In a player career the person controls one player only (meta.focus = his id); the rest of the team is run by the AI captain.
+	return s.user >= 0 and String(s.meta.get("focus", "")) != "" and focus_idx() >= 0
+
+func focus_idx() -> int:
+	var id := String(s.meta.get("focus", ""))
+	if id == "" or s.user < 0:
+		return -1
+	var xi: Array = s.teams[s.user].xi
+	for i in xi.size():
+		if String(xi[i].id) == id:
+			return i
+	return -1
+
+func user_acts_now() -> bool:
+	## True when the person must decide the next ball: always in a normal match; in focus mode only when his player is on strike
+	## or is the bowler of the over.
+	if not focus_mode():
+		return true
+	var inn := cur()
+	if user_is_batting():
+		return int(inn.striker) == focus_idx()
+	if user_is_bowling():
+		return inn.bowler >= 0 and int(inn.bowler) == focus_idx()
+	return false
+
 func user_is_batting() -> bool:
 	return s.user >= 0 and cur().bat == s.user
 
@@ -786,7 +813,7 @@ func ai_prepare() -> void:
 	var inn := cur()
 	if s.phase != "play" or inn.done:
 		return
-	if s.user != inn.bowl:
+	if s.user != inn.bowl or focus_mode():          # in focus mode the AI captain also runs the user's side
 		if inn.bowler < 0:
 			set_bowler(AI.choose_bowler(self))
 		if inn.field_stale:

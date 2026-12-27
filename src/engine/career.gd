@@ -38,6 +38,154 @@ static func make_level(level: int, seed_v: int) -> Array:
 		out.append(t)
 	return out
 
+static func create_player(team: Dictionary, spec: Dictionary, seed_v: int) -> Dictionary:
+	## The person's own cricketer: a teenager a little below his club's level with a high potential, in the style he chose.
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_v * 7 + 3
+	var role := String(spec.get("role", "BAT"))
+	var td := {"id": team.id, "region": team.region, "tier": float(team.tier) - 6.0, "exact": true}
+	if role in ["BOWL", "AR"]:
+		td["force_kind"] = String(spec.get("kind", "medium"))
+	else:
+		td["force_kind"] = ""
+	td["force_hand"] = String(spec.get("hand", "R"))
+	var p := Content.gen_player(rng, td, role, 0, {}, range(1, 99))
+	p["name"] = Roster.clean(String(spec.get("name", "")), Roster.MAX_NAME) if Roster.clean(String(spec.get("name", "")), Roster.MAX_NAME) != "" else "Your Cricketer"
+	p["id"] = ME
+	p["age"] = 18
+	p["pot"] = clampi(Pl.overall(p) + rng.randi_range(18, 26), 60, 94)
+	return p
+
+static func place_player(c: Dictionary, level: int, team_i: int, p: Dictionary) -> void:
+	## Puts the person's player in a team, replacing the weakest player of the same role (the only keeper is never replaced by a non-keeper).
+	var team: Dictionary = c.levels[level][team_i]
+	var slot := -1
+	var worst := 999
+	for i in team.squad.size():
+		var q: Dictionary = team.squad[i]
+		if String(q.id) == ME:
+			continue
+		var same: bool = String(q.role) == String(p.role)
+		var o := Pl.overall(q) + (0 if same else 40)
+		if o < worst:
+			worst = o
+			slot = i
+	team.squad[slot] = p
+	c.level = level
+	c.user = team_i
+
+static func xi_for(team: Dictionary) -> Array:
+	## The default XI with the person's player guaranteed a place (replacing the weakest of the others).
+	var xi: Array = Content.default_xi(team)
+	for i in team.squad.size():
+		if String(team.squad[i].id) == ME and not xi.has(i):
+			var worst := -1
+			var wo := 999
+			for j in xi.size():
+				var q: Dictionary = team.squad[xi[j]]
+				if q.role == "WK" and String(team.squad[i].role) != "WK":
+					continue
+				var o := Pl.overall(q)
+				if o < wo:
+					wo = o
+					worst = j
+			xi[worst] = i
+			return Content.auto_order(team, xi)
+	return xi
+
+static func empty_stats() -> Dictionary:
+	return {"matches": 0, "runs": 0, "balls": 0, "outs": 0, "fours": 0, "sixes": 0, "wkts": 0, "wruns": 0, "wballs": 0, "best_runs": 0, "best_fig": "", "pts": 0.0}
+
+static func add_stats(dst: Dictionary, src: Dictionary) -> void:
+	for k in ["matches", "runs", "balls", "outs", "fours", "sixes", "wkts", "wruns", "wballs"]:
+		dst[k] = int(dst.get(k, 0)) + int(src.get(k, 0))
+	dst["pts"] = float(dst.get("pts", 0.0)) + float(src.get("pts", 0.0))
+	dst["best_runs"] = maxi(int(dst.get("best_runs", 0)), int(src.get("best_runs", 0)))
+	var bf := String(dst.get("best_fig", ""))
+	var sf := String(src.get("best_fig", ""))
+	if sf != "" and (bf == "" or better_figures(sf, bf)):
+		dst["best_fig"] = sf
+
+static func better_figures(a: String, b: String) -> bool:
+	var aw := int(a.split("/")[0])
+	var ar := int(a.split("/")[1])
+	var bw := int(b.split("/")[0])
+	var br := int(b.split("/")[1])
+	return aw > bw or (aw == bw and ar < br)
+
+static func match_points(st: Dictionary) -> float:
+	## One number for how a match went for the person's player: runs (quicker is worth more), wickets, and a penalty for expensive overs.
+	var sr_factor := 1.0
+	if int(st.balls) >= 6:
+		sr_factor = clampf(float(st.runs) * 100.0 / float(st.balls) / 120.0, 0.7, 1.4)
+	var overs: float = float(st.wballs) / 6.0
+	var costly: float = maxf(0.0, float(st.wruns) - 7.5 * overs) * 0.4
+	return float(st.runs) * sr_factor + 22.0 * float(st.wkts) - costly
+
+static func stats_from_match(m: CricketMatch) -> Dictionary:
+	## The person's player's match, read from the finished match's cards.
+	var out := empty_stats()
+	for ti in 2:
+		var xi: Array = m.s.teams[ti].xi
+		for i in xi.size():
+			if String(xi[i].id) != ME:
+				continue
+			out["matches"] = 1
+			for inn in m.s.inn:
+				if inn.synthetic or inn.so:
+					continue
+				if inn.bat == ti:
+					var bc: Dictionary = inn.bc[i]
+					out["runs"] += int(bc.runs)
+					out["balls"] += int(bc.balls)
+					out["fours"] += int(bc.fours)
+					out["sixes"] += int(bc.sixes)
+					if String(bc.state) == "out":
+						out["outs"] += 1
+					out["best_runs"] = maxi(int(out.best_runs), int(bc.runs))
+				if inn.bowl == ti:
+					var wc: Dictionary = inn.wc[i]
+					out["wballs"] += int(wc.balls)
+					out["wruns"] += int(wc.runs)
+					out["wkts"] += int(wc.wkts)
+					if int(wc.balls) > 0:
+						out["best_fig"] = "%d/%d" % [int(wc.wkts), int(wc.runs)]
+	out["pts"] = match_points(out)
+	return out
+
+static func stats_from_lines(lines: Array) -> Dictionary:
+	## The same from a simulated fixture's summary lines (batting lines carry the player id, bowling lines "w:" + id).
+	var out := empty_stats()
+	var played := false
+	for l in lines:
+		var id := String(l.get("id", ""))
+		if id == ME:
+			played = true
+			out["runs"] += int(l.get("runs", 0))
+			out["balls"] += int(l.get("balls", 0))
+			out["best_runs"] = maxi(int(out.best_runs), int(l.get("runs", 0)))
+		elif id == "w:" + ME:
+			played = true
+			out["wkts"] += int(l.get("wkts", 0))
+			out["wruns"] += int(l.get("wruns", 0))
+			out["wballs"] += 12 if int(l.get("wkts", 0)) >= 0 else 0        # a simulated spell is summarised without balls: two overs is the conventional estimate
+			out["best_fig"] = "%d/%d" % [int(l.get("wkts", 0)), int(l.get("wruns", 0))]
+	if played:
+		out["matches"] = 1
+		out["pts"] = match_points(out)
+	return out
+
+static func record_stats(c: Dictionary, st: Dictionary) -> void:
+	if String(c.kind) != "player" or int(st.get("matches", 0)) <= 0:
+		return
+	var pl: Dictionary = c.player
+	if not pl.has("season"):
+		pl["season"] = empty_stats()
+	if not pl.has("career"):
+		pl["career"] = empty_stats()
+	add_stats(pl.season, st)
+	add_stats(pl.career, st)
+
 static func create(kind: String, level: int, team_i: int, seed_v: int, diff: int) -> Dictionary:
 	var levels: Array = []
 	for l in 4:
@@ -47,6 +195,14 @@ static func create(kind: String, level: int, team_i: int, seed_v: int, diff: int
 	c.t = Tournament.create(team_i, diff, seed_v + 1)
 	c.t["overs"] = int(LEVELS[level].format)
 	return c
+
+const FOCI := {
+	"POWER": ["power", "timing"], "TECHNIQUE": ["technique", "vs_pace", "vs_spin", "vs_short", "vs_yorker", "placement"],
+	"BOWLING": ["pace", "spin", "accuracy", "control", "variation", "swing"], "FITNESS": ["stamina", "running", "agility", "throwing", "catching", "ground"],
+	"MENTAL": ["temperament"]}
+const CALL_UP := [24.0, 28.0, 32.0]       # average match points needed at Club, State, Franchise level to be called up a level
+const DROP_BELOW := 8.0
+const ME := "ME"
 
 static func user_team(c: Dictionary) -> Dictionary:
 	return c.levels[c.level][c.user]
@@ -78,6 +234,30 @@ static func develop(p: Dictionary, rng: RandomNumberGenerator) -> void:
 		a[k] = clampi(roundi(float(a[k]) + d), 18, 97)
 	p["pot"] = maxi(int(p.pot), Pl.overall(p))
 
+static func apply_focus(p: Dictionary, focus: String) -> void:
+	if not FOCI.has(focus):
+		return
+	for k in FOCI[focus]:
+		if int(p.a[k]) > 20:
+			p.a[k] = clampi(int(p.a[k]) + 2, 18, 97)
+
+static func move_player(c: Dictionary, new_level: int) -> void:
+	## A call-up or a drop: the person's player leaves his team (a teenager takes the place) and joins a team in the new league.
+	var old: Dictionary = user_team(c)
+	var p: Dictionary = {}
+	var slot := -1
+	for i in old.squad.size():
+		if String(old.squad[i].id) == ME:
+			p = old.squad[i]
+			slot = i
+	if p.is_empty():
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(c.seed) * 5 + int(c.season) * 211
+	old.squad[slot] = new_youth(old, String(p.role), slot, 200 + int(c.season), int(c.level), rng)
+	var dest: int = rng.randi() % 8
+	place_player(c, new_level, dest, p)
+
 static func new_youth(team: Dictionary, role: String, slot: int, gen: int, level: int, rng: RandomNumberGenerator) -> Dictionary:
 	## A teenager for an empty squad slot: a little below his team's level now, with a high potential.
 	var td := {"id": team.id, "region": team.region, "tier": float(team.tier) - 7.0, "exact": true}
@@ -104,9 +284,12 @@ static func rollover(c: Dictionary) -> Dictionary:
 			team["gen"] = gen
 			for k in team.squad.size():
 				var p: Dictionary = team.squad[k]
+				var mine: bool = String(p.id) == ME and String(c.kind) == "player"
+				if mine:
+					apply_focus(p, String(c.player.get("focus", "")))      # a season of the training you chose
 				develop(p, rng)
 				var age := int(p.age)
-				var retire := age >= 39 or (age >= 36 and rng.randf() < 0.45 + 0.1 * float(age - 36))
+				var retire := not mine and (age >= 39 or (age >= 36 and rng.randf() < 0.45 + 0.1 * float(age - 36)))
 				if retire:
 					if l == c.level and ti == c.user:
 						retired_user.append("%s (%d)" % [p.name, age])
@@ -204,8 +387,9 @@ static func finish_season(c: Dictionary) -> Dictionary:
 			rank = i + 1
 	var champion: bool = int(t.champion) == int(c.user)
 	var level: int = c.level
-	var promoted: bool = (rank <= 2 or champion) and level < 3
-	var relegated: bool = rank >= 7 and level > 0 and not promoted
+	var is_player: bool = String(c.kind) == "player"         # in a player career the person moves between leagues, not his team
+	var promoted: bool = (rank <= 2 or champion) and level < 3 and not is_player
+	var relegated: bool = rank >= 7 and level > 0 and not promoted and not is_player
 	var summary := {"season": c.season, "level": level, "rank": rank, "champion": champion, "promoted": promoted, "relegated": relegated,
 		"team": String(user_team(c).name), "moves": []}
 	if champion:
@@ -239,14 +423,36 @@ static func finish_season(c: Dictionary) -> Dictionary:
 			elif hi == level and down_i == user0 and relegated:
 				c.user = up_i
 				c.level = lo
+	if is_player:
+		var pl: Dictionary = c.player
+		var ss: Dictionary = pl.get("season", empty_stats())
+		var avg: float = float(ss.pts) / maxf(float(ss.matches), 1.0)
+		var up: bool = int(ss.matches) >= 3 and level < 3 and avg >= float(CALL_UP[level])
+		var down: bool = int(ss.matches) >= 3 and level > 0 and avg < DROP_BELOW and not up
+		summary["player"] = {"avg": avg, "stats": ss.duplicate(), "called_up": up, "dropped": down}
+		if up:
+			move_player(c, level + 1)
+		elif down:
+			move_player(c, level - 1)
+		pl["season"] = empty_stats()
 	summary["new_level"] = c.level
-	c.history.append({"season": c.season, "level": level, "rank": rank, "champion": champion, "team": summary.team, "promoted": promoted, "relegated": relegated})
+	c.history.append({"season": c.season, "level": level, "rank": rank, "champion": champion, "team": summary.team, "promoted": promoted or bool(summary.get("player", {}).get("called_up", false)), "relegated": relegated or bool(summary.get("player", {}).get("dropped", false))})
 	var ro := rollover(c)
+	if is_player:
+		c.player["focus"] = ""                 # the training chosen for this off-season has been applied by the rollover
+		var me: Dictionary = {}
+		for q in user_team(c).squad:
+			if String(q.id) == ME:
+				me = q
+		summary["player_age"] = int(me.get("age", 0))
+		if int(me.get("age", 0)) >= 40:
+			c.phase = "retired"
 	summary["retired"] = ro.retired
 	c.season = int(c.season) + 1
-	c.prospects = make_prospects(c)
+	c.prospects = make_prospects(c) if not is_player else []
 	c.t = {}
-	c.phase = "offseason"
+	if c.phase != "retired":
+		c.phase = "offseason"
 	return summary
 
 static func start_season(c: Dictionary) -> void:
@@ -278,6 +484,7 @@ static func sim_season(c: Dictionary) -> void:
 		if tag != "L" and res.winner < 0:
 			res.winner = f[0]
 		Tournament.record(t, tag, f[0], f[1], res)
+		record_stats(c, stats_from_lines(res.get("lines", [])))
 		Tournament.advance(t, teams)
 		var g2 := 0
 		while t.stage in ["semi", "final"] and not Tournament.user_alive(t) and g2 < 4:

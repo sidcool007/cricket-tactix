@@ -44,7 +44,7 @@ static func run(kind: String, args: Dictionary) -> void:
 		summary = Game.complete_match()
 		return
 	if kind == "career":
-		Game.start_career("captain", int(args.get("team", 2)), 1)
+		Game.start_career(String(args.get("kind", "captain")), int(args.get("team", 2)), 1, {"name": "Rohit Test", "role": args.get("role", "BAT"), "hand": "R", "kind": "offspin"})
 		for i in int(args.get("seasons", 0)):
 			Career.sim_season(Game.career)
 			var sm := Career.finish_season(Game.career)

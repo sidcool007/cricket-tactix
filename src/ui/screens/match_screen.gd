@@ -49,6 +49,7 @@ var action_holder: PanelContainer
 var banner: Label
 var fh_badge: Label
 var btn_tactics: GButton
+var _focus_auto := false      # true while the balls of other players are being played for you (player career)
 var btn_auto: GButton
 var btn_speed: GButton
 var _tiles: Array = []
@@ -298,6 +299,12 @@ func _next() -> void:
 	if auto_until >= 0:
 		_auto_ball()
 		return
+	if m.focus_mode() and not m.user_acts_now():
+		_focus_auto = true                 # not your ball: the team plays it, instantly, until your player is next involved
+		_clear_action()
+		_auto_ball()
+		return
+	_focus_auto = false
 	_build_action()
 
 func _auto_ball() -> void:
@@ -357,7 +364,7 @@ func _play_bowl(dv: Dictionary) -> void:
 func _present(ev: Dictionary) -> void:
 	Game.save_match()                       # the ball is fully resolved: checkpoint before any visuals
 	_warm_hints()
-	var sp := _speed()
+	var sp := 0.0 if _focus_auto else _speed()
 	Sfx.play("whoosh", 0.5)
 	fv.play(ev, sp)
 	get_tree().create_timer(0.55 / maxf(sp, 1.0)).timeout.connect(func(): if not dead: _sfx(ev))
@@ -428,7 +435,7 @@ func _after(ev: Dictionary) -> void:
 		_show_banner("WIDE", Tok.WARN, 56)
 	elif ev.extra == "noball":
 		_show_banner("NO BALL · FREE HIT", Tok.WARN, 56)
-	var delay := Pacing.after_delay(ev, _speed(), auto_until >= 0)    # presentation timing, shared with tests/experience.gd
+	var delay := Pacing.after_delay(ev, 0.0 if _focus_auto else _speed(), auto_until >= 0 or _focus_auto)    # presentation timing, shared with tests/experience.gd
 	await get_tree().create_timer(delay).timeout
 	if dead:
 		return
@@ -510,11 +517,12 @@ func _hud() -> void:
 	_hud_over()
 	_update_last()
 	var can_field: bool = m.user_is_bowling() and m.s.phase == "play"
-	btn_tactics.visible = m.s.phase == "play"     # while bowling: FIELD (set the field); while batting: ODDS (the exact chances), never a dead control
+	btn_tactics.visible = m.s.phase == "play" and (not m.focus_mode() or (m.user_is_batting() and m.user_acts_now()))     # while bowling: FIELD (set the field); while batting: ODDS (the exact chances), never a dead control; in a player career the captain sets the field
 	btn_tactics.disabled = m.s.phase != "play" or (m.user_is_bowling() and not can_field)
 	btn_tactics.text = "FIELD" if m.user_is_bowling() else "ODDS"
 	btn_tactics.glyph = "field" if m.user_is_bowling() else "odds"
 	coach_panel.visible = coach_panel.visible and m.user_is_batting()
+	btn_auto.visible = not m.focus_mode()           # SIM OVER is for running a whole side; a player career already plays the other balls for you
 
 func _update_last() -> void:
 	## Last-ball panel: derived only from the engine's innings log, so it is identical after a resume.
@@ -723,7 +731,9 @@ func _build_bat_action() -> void:
 		var iv: int = it[0]
 		t.pressed.connect(func(): _play_bat(iv))
 		h.add_child(t)
-	if inn.free_hit:
+	if m.focus_mode():
+		coach_lbl.text = "You are %s. Your call. %s" % [Pl.short_name(m.s.teams[m.s.user].xi[m.focus_idx()]), why]
+	elif inn.free_hit:
 		coach_lbl.text = "FREE HIT: you cannot be dismissed except by a run-out. " + why
 	else:
 		coach_lbl.text = why if why != "" else "avg = runs a ball you can expect, out = chance of a wicket. ODDS shows every outcome. A shot is a chance, never a guarantee."

@@ -168,7 +168,11 @@ func _next_card() -> Control:
 	v.add_child(UI.label("Opposition rating %d  ·  %s difficulty" % [int(ot.tier), String(Difficulty.get_level(t.diff).name)], 17, Tok.TEXT_2, "bold", HORIZONTAL_ALIGNMENT_CENTER))
 	var go := GButton.make("PLAY MATCH", "primary", 30)
 	go.custom_minimum_size = Vector2(0, 64)
-	go.pressed.connect(func(): Game.go("setup", {"mode": "tournament"}))
+	go.pressed.connect(func():
+		if Game.career_active and String(Game.career.kind) == "player":
+			Game.start_tournament_match({})            # a player career has no squad to pick: you are in the XI
+		else:
+			Game.go("setup", {"mode": "tournament"}))
 	v.add_child(go)
 	var sim := GButton.make("SIMULATE (AI PLAYS YOUR SIDE)", "ghost", 18)
 	sim.custom_minimum_size = Vector2(0, 40)
@@ -185,6 +189,7 @@ func _sim_user() -> void:
 	if tag != "L" and res.winner < 0:
 		res.winner = fx[0]
 	Tournament.record(t, tag, fx[0], fx[1], res)
+	Game.career_note_sim(res)
 	Tournament.advance(t, Game.world)
 	var guard := 0
 	while t.stage in ["semi", "final"] and not Tournament.user_alive(t) and guard < 4:

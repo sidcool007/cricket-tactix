@@ -21,13 +21,45 @@ func _render() -> void:
 		_hub()
 
 # ------------------------------------------------------------------------------------------------ new career
+var new_kind := ""
+var spec := {"name": "", "role": "BAT", "hand": "R", "kind": "medium"}
+
 func _new_career() -> void:
-	var intro := UI.label("Take a small club to the top. Each season is a league: finish in the top two to move up a level, the bottom two go down. Players age, develop and retire; academy prospects arrive every year.", 20, Tok.TEXT, "body")
-	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	intro.custom_minimum_size = Vector2(300, 0)
-	body.add_child(intro)
-	body.add_child(UI.label("CHOOSE YOUR CLUB", 17, Tok.GOLD, "bold"))
+	if new_kind == "":
+		var intro := UI.label("Two ways to build a career. Both start at a small club and climb Club, State, Franchise and International. Players age, develop and retire.", 20, Tok.TEXT, "body")
+		intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		intro.custom_minimum_size = Vector2(300, 0)
+		body.add_child(intro)
+		for it in [["CAPTAIN CAREER", "Run the club. You make every decision, pick the team and sign academy youngsters. Finish in the top two to go up.", "captain"],
+				["PLAYER CAREER", "Create your own cricketer. You decide only his batting and bowling; the team plays the rest. Score runs and take wickets to get called up.", "player"]]:
+			var b := GButton.make(it[0], "primary" if it[2] == "player" else "secondary", 30)
+			b.custom_minimum_size = Vector2(0, 76)
+			var kind: String = it[2]
+			b.pressed.connect(func():
+				new_kind = kind
+				_render())
+			body.add_child(b)
+			var d := UI.label(it[1], 18, Tok.TEXT_2, "body")
+			d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			d.custom_minimum_size = Vector2(300, 0)
+			body.add_child(d)
+		return
 	var sel := {"team": 0}
+	if new_kind == "player":
+		body.add_child(UI.label("YOUR CRICKETER", 17, Tok.GOLD, "bold"))
+		var ne := LineEdit.new()
+		ne.placeholder_text = "Name"
+		ne.text = String(spec.name)
+		ne.max_length = Roster.MAX_NAME
+		ne.custom_minimum_size = Vector2(0, UI.TOUCH)
+		ne.add_theme_font_size_override("font_size", 26)
+		ne.text_changed.connect(func(t: String): spec.name = t)
+		body.add_child(ne)
+		body.add_child(_choice_row("ROLE", [["BATTER", "BAT"], ["BOWLER", "BOWL"], ["ALL-ROUNDER", "AR"], ["KEEPER", "WK"]], "role"))
+		body.add_child(_choice_row("BATS", [["RIGHT-HANDED", "R"], ["LEFT-HANDED", "L"]], "hand"))
+		if spec.role in ["BOWL", "AR"]:
+			body.add_child(_choice_row("BOWLS", [["FAST", "fast"], ["MEDIUM", "medium"], ["OFF-SPIN", "offspin"], ["LEG-SPIN", "legspin"], ["LEFT-ARM SPIN", "slow_left"]], "kind"))
+	body.add_child(UI.label("CHOOSE YOUR CLUB", 17, Tok.GOLD, "bold"))
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 6)
@@ -37,7 +69,7 @@ func _new_career() -> void:
 	for i in 8:
 		var d: Dictionary = Career.level_def(0, i)
 		var b := GButton.make(String(d.name), "tab", 20)
-		b.custom_minimum_size = Vector2(0, 84)
+		b.custom_minimum_size = Vector2(0, 76)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.selected = i == 0
 		var ii: int = i
@@ -51,9 +83,28 @@ func _new_career() -> void:
 	var go := GButton.make("START CAREER", "primary", 32)
 	go.custom_minimum_size = Vector2(0, 92)
 	go.pressed.connect(func():
-		Game.start_career("captain", int(sel.team), int(Game.profile.settings.diff))
+		Game.start_career(new_kind, int(sel.team), int(Game.profile.settings.diff), spec.duplicate())
+		new_kind = ""
 		_render())
 	body.add_child(go)
+
+func _choice_row(title: String, options: Array, key: String) -> Control:
+	var row := UI.hbox([UI.label(title, 16, Tok.TEXT_2, "bold")], 6)
+	var btns: Array = []
+	for o in options:
+		var b := GButton.make(String(o[0]), "tab", 18)
+		b.custom_minimum_size = Vector2(0, UI.TOUCH)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.selected = spec[key] == o[1]
+		var val: String = o[1]
+		b.pressed.connect(func():
+			spec[key] = val
+			if key == "role" and val in ["BOWL", "AR"] and spec.kind == "":
+				spec.kind = "medium"
+			_render())
+		row.add_child(b)
+		btns.append(b)
+	return row
 
 # ------------------------------------------------------------------------------------------------ hub
 func _hub() -> void:
@@ -66,8 +117,12 @@ func _hub() -> void:
 	v.add_child(head)
 	v.add_child(_ladder(int(c.level)))
 	v.add_child(UI.label("Seasons played %d  ·  Trophies %d" % [c.history.size(), int(c.trophies)], 18, Tok.TEXT_2, "body"))
+	if String(c.kind) == "player":
+		v.add_child(_player_line(c, team))
 	body.add_child(UI.panel(v, Color(Tok.SURFACE, 0.96), 16, 14, Tok.GOLD_DARK))
-	if c.phase == "offseason":
+	if c.phase == "retired":
+		_retired(c)
+	elif c.phase == "offseason":
 		_offseason(c, team)
 	else:
 		_season(c)
@@ -85,6 +140,23 @@ func _hub() -> void:
 	end.pressed.connect(_confirm_end)
 	row.add_child(end)
 	body.add_child(row)
+
+func _me(team: Dictionary) -> Dictionary:
+	for p in team.squad:
+		if String(p.id) == Career.ME:
+			return p
+	return {}
+
+func _player_line(c: Dictionary, team: Dictionary) -> Control:
+	var me := _me(team)
+	if me.is_empty():
+		return UI.label("", 16)
+	var ss: Dictionary = c.player.get("season", Career.empty_stats())
+	var line := "%s  ·  age %d  ·  rated %d  ·  potential %d" % [String(me.name), int(me.age), Pl.overall(me), int(me.pot)]
+	var l1 := UI.label(line, 19, Tok.GOLD_LIGHT, "bold")
+	l1.clip_text = true
+	var l2 := UI.label("This season: %d matches  ·  %d runs  ·  %d wickets" % [int(ss.matches), int(ss.runs), int(ss.wkts)], 18, Tok.TEXT_2, "body")
+	return UI.vbox([l1, l2], 0)
 
 func _ladder(level: int) -> Control:
 	var h := UI.hbox([], 6)
@@ -143,13 +215,41 @@ func _offseason(c: Dictionary, team: Dictionary) -> void:
 		var fate := "  Promoted." if h.promoted else ("  Relegated." if h.relegated else "")
 		var v := UI.vbox([UI.label("SEASON %d  ·  %s" % [int(h.season), String(Career.LEVELS[int(h.level)].name).to_upper()], 16, Tok.GOLD, "bold"),
 			UI.label(verdict + fate, 28, Tok.TEXT, "display")], 2)
+		if String(c.kind) == "player" and not summary.is_empty() and summary.has("player"):
+			var pr: Dictionary = summary.player
+			var pv := "Called up to the %s." % String(Career.LEVELS[int(c.level)].name) if pr.called_up else ("Dropped down to the %s." % String(Career.LEVELS[int(c.level)].name) if pr.dropped else "You stay at this level.")
+			var pl := UI.label("%s  Your season: %d runs, %d wickets, %.0f match points on average." % [pv, int(pr.stats.runs), int(pr.stats.wkts), float(pr.avg)], 19, Tok.TEXT, "body")
+			pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			pl.custom_minimum_size = Vector2(300, 0)
+			v.add_child(pl)
 		if not summary.is_empty() and not summary.get("retired", []).is_empty():
 			var rl := UI.label("Retired from your squad: " + ", ".join(summary.retired), 18, Tok.TEXT_2, "body")
 			rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			rl.custom_minimum_size = Vector2(300, 0)
 			v.add_child(rl)
 		body.add_child(UI.panel(v, Color(Tok.SURFACE, 0.96), 14, 12, Tok.DIVIDER))
-	if not c.prospects.is_empty():
+	if String(c.kind) == "player":
+		body.add_child(UI.label("TRAINING FOCUS THIS OFF-SEASON", 16, Tok.GOLD, "bold"))
+		var fr := UI.hbox([], 6)
+		var fbtns: Array = []
+		var cur_focus: String = String(c.player.get("focus", ""))
+		for f_name in Career.FOCI:
+			var fb := GButton.make(String(f_name), "tab", 18)
+			fb.custom_minimum_size = Vector2(0, UI.TOUCH)
+			fb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			fb.selected = f_name == cur_focus
+			var fname: String = f_name
+			fb.pressed.connect(func():
+				Game.career.player["focus"] = fname
+				Game.save_career()
+				for k in fbtns:
+					k[1].selected = k[0] == fname)
+			fr.add_child(fb)
+			fbtns.append([f_name, fb])
+		body.add_child(fr)
+		var fl := UI.label("A season of training adds 2 points to those skills.", 18, Tok.TEXT_2, "body")
+		body.add_child(fl)
+	if not c.prospects.is_empty() and String(c.kind) != "player":
 		var slot := Career.replaceable(team)
 		var out_name := String(team.squad[slot].name) if slot >= 0 else ""
 		body.add_child(UI.label("ACADEMY PROSPECTS  ·  SIGN ONE (REPLACES %s)" % out_name.to_upper(), 16, Tok.GOLD, "bold"))
@@ -183,6 +283,15 @@ static func _ordinal(n: int) -> String:
 	if n % 100 < 11 or n % 100 > 13:
 		suf = {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
 	return "%d%s" % [n, suf]
+
+func _retired(c: Dictionary) -> void:
+	var me := _me(Career.user_team(c))
+	var cs: Dictionary = c.player.get("career", Career.empty_stats())
+	var v := UI.vbox([UI.label("RETIRED", 40, Tok.GOLD, "display", HORIZONTAL_ALIGNMENT_CENTER),
+		UI.label("%s hangs up the bat at %d." % [String(me.get("name", "Your cricketer")), int(me.get("age", 40))], 22, Tok.TEXT, "bold", HORIZONTAL_ALIGNMENT_CENTER),
+		UI.label("%d seasons  ·  %d matches  ·  %d runs  ·  %d wickets  ·  %d trophies" % [c.history.size(), int(cs.matches), int(cs.runs), int(cs.wkts), int(c.trophies)], 19, Tok.TEXT_2, "body", HORIZONTAL_ALIGNMENT_CENTER)], 8)
+	body.add_child(UI.panel(v, Color(Tok.SURFACE, 0.96), 16, 16, Tok.GOLD_DARK))
+	body.add_child(UI.spacer())
 
 func _confirm_end() -> void:
 	var layer := Control.new()

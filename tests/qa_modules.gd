@@ -2312,13 +2312,147 @@ func _sec_life() -> void:
 		club_overs and recorded_in_career and base_cup_untouched and counted_once, "club_overs=%s recorded=%s base_untouched=%s once=%s %s" % [str(club_overs), str(recorded_in_career), str(base_cup_untouched), str(counted_once), dbg_rec])
 	G.end_career()
 	G.discard_match()
+	# ---- player career
+	var pc := _player_career("BOWL", 3, 8100)
+	var me0: Dictionary = {}
+	for q in Career.user_team(pc).squad:
+		if q.id == Career.ME:
+			me0 = q
+	var xi_all_ok := true
+	for role in ["BAT", "BOWL", "AR", "WK"]:
+		for ti in 8:
+			var cc := _player_career(role, ti, 8200 + ti)
+			var tm: Dictionary = Career.user_team(cc)
+			var xi := Career.xi_for(tm)
+			var kp := 0
+			var has_me := false
+			for j in xi:
+				if tm.squad[j].role == "WK":
+					kp = j
+				if tm.squad[j].id == Career.ME:
+					has_me = true
+			xi_all_ok = xi_all_ok and has_me and Content.validate_xi(tm, xi, kp) == "" and tm.squad.size() == 15
+	req("Q-LIFE-13", "A created cricketer is in the squad as typed (name cleaned, role, left-hand bat, leg-spin), 18 years old with room to grow, and in all 32 combinations of role and club the squad stays 15 and the XI with him in it is valid",
+		not me0.is_empty() and me0.name == "Rohit Test" and me0.role == "BOWL" and me0.hand == "L" and me0.kind == "legspin" and int(me0.age) == 18 and int(me0.pot) >= Pl.overall(me0) + 15 and xi_all_ok, "me=%s xi_all_ok=%s" % [str(me0.get("name", "")), str(xi_all_ok)])
+	var fm := _focus_match(pc, 8300)
+	var fr := _play_focus(fm)
+	var ai_subs_before := CricketMatch.ai_substitutions
+	req("Q-LIFE-14", "Focus mode: only the person's player is ever the person's decision (%d of %d balls), never anyone else's batting or bowling, the bowler of an over is never chosen by the person, and the match plays to a result" % [fr.acts, fr.balls],
+		fm.focus_mode() and fm.s.phase == "done" and fr.acts > 0 and fr.acts < fr.balls and fr.wrong_turn == 0 and fr.asked_bowler == 0 and ai_subs_before == 0, str(fr))
+	var pst := Career.stats_from_match(fm)
+	var cardsum := 0
+	var wk_sum := 0
+	for ti in 2:
+		for i in 11:
+			if fm.s.teams[ti].xi[i].id == Career.ME:
+				for inn in fm.s.inn:
+					if inn.synthetic or inn.so:
+						continue
+					if inn.bat == ti:
+						cardsum += int(inn.bc[i].runs)
+					if inn.bowl == ti:
+						wk_sum += int(inn.wc[i].wkts)
+	req("Q-LIFE-15", "The player's match figures are read from the real scorecard (runs %d, wickets %d) and match points follow a fixed formula" % [cardsum, wk_sum],
+		int(pst.matches) == 1 and int(pst.runs) == cardsum and int(pst.wkts) == wk_sum and absf(float(pst.pts) - Career.match_points(pst)) < 0.001 and absf(Career.match_points({"runs": 50, "balls": 25, "wkts": 0, "wruns": 0, "wballs": 0}) - 70.0) < 0.001 and absf(Career.match_points({"runs": 0, "balls": 0, "wkts": 3, "wruns": 20, "wballs": 24}) - 66.0) < 0.001, str(pst))
+	# season outcomes
+	var up := _player_career("BAT", 1, 8400)
+	Career.sim_season(up)
+	up.player.season = {"matches": 7, "runs": 300, "balls": 220, "outs": 5, "fours": 20, "sixes": 10, "wkts": 0, "wruns": 0, "wballs": 0, "best_runs": 80, "best_fig": "", "pts": 7 * 40.0}
+	var up_user_id: String = String(Career.user_team(up).id)
+	var sm_up := Career.finish_season(up)
+	var me_up: Dictionary = {}
+	for q in Career.user_team(up).squad:
+		if q.id == Career.ME:
+			me_up = q
+	var old_has_me := false
+	for q in up.levels[0][1].squad:
+		if q.id == Career.ME:
+			old_has_me = true
+	var called_up: bool = sm_up.player.called_up and int(up.level) == 1 and not me_up.is_empty() and not old_has_me and int(up.levels[0][1].squad.size()) == 15 and up.prospects.is_empty() and int(up.player.season.matches) == 0
+	var down := _player_career("BAT", 2, 8500)
+	down.level = 1
+	Career.place_player(down, 1, 2, Career.create_player(down.levels[1][2], {"name": "Dee Test", "role": "BAT", "hand": "R", "kind": ""}, 8501))
+	Career.sim_season(down)
+	down.player.season = {"matches": 7, "runs": 20, "balls": 60, "outs": 6, "fours": 1, "sixes": 0, "wkts": 0, "wruns": 0, "wballs": 0, "best_runs": 9, "best_fig": "", "pts": 7 * 4.0}
+	var sm_dn := Career.finish_season(down)
+	var stay := _player_career("BAT", 4, 8600)
+	Career.sim_season(stay)
+	stay.player.season = {"matches": 7, "runs": 100, "balls": 100, "outs": 5, "fours": 5, "sixes": 2, "wkts": 0, "wruns": 0, "wballs": 0, "best_runs": 30, "best_fig": "", "pts": 7 * 15.0}
+	var sm_st := Career.finish_season(stay)
+	req("Q-LIFE-15b", "A player's season decides his level, not his team's table: strong figures (40 points a match) call him up to the next league and into a squad there; poor figures (4 a match) drop him a level; middling figures keep him; the team itself is never promoted",
+		called_up and sm_dn.player.dropped and int(down.level) == 0 and not sm_st.player.called_up and not sm_st.player.dropped and int(stay.level) == 0 and not sm_up.promoted and not sm_up.relegated, "up=%s down=%s stay=%s" % [str(called_up), str(sm_dn.player.dropped), str(not sm_st.player.called_up)])
+	var old := _player_career("BAT", 0, 8700)
+	for q in Career.user_team(old).squad:
+		if q.id == Career.ME:
+			q["age"] = 39
+	Career.sim_season(old)
+	var sm_old := Career.finish_season(old)
+	var me_old: Dictionary = {}
+	for q in Career.user_team(old).squad:
+		if q.id == Career.ME:
+			me_old = q
+	req("Q-LIFE-16", "A player's career ends at 40: at 39 the next season turns him 40 and the career is marked retired, and before that he is never retired automatically", old.phase == "retired" and int(me_old.age) == 40 and int(sm_old.player_age) == 40)
+	var trained := _player_career("BAT", 6, 8800)
+	var me_t: Dictionary = {}
+	for q in Career.user_team(trained).squad:
+		if q.id == Career.ME:
+			me_t = q
+	var before_power: int = int(me_t.a.power)
+	var before_pace: int = int(me_t.a.pace)
+	trained.player["focus"] = "POWER"
+	var c_ref := _player_career("BAT", 6, 8800)
+	Career.sim_season(trained)
+	Career.sim_season(c_ref)
+	Career.finish_season(trained)
+	Career.finish_season(c_ref)
+	var mt: Dictionary = {}
+	var mr: Dictionary = {}
+	for q in Career.user_team(trained).squad:
+		if q.id == Career.ME:
+			mt = q
+	for q in Career.user_team(c_ref).squad:
+		if q.id == Career.ME:
+			mr = q
+	req("Q-LIFE-17", "The training focus matters: after one off-season with POWER the player's power is higher than the identical player without it (%d against %d) and unrelated skills are the same" % [int(mt.get("a", {}).get("power", 0)), int(mr.get("a", {}).get("power", 0))],
+		not mt.is_empty() and int(mt.a.power) >= int(mr.a.power) + 1 and int(mt.a.pace) == int(mr.a.pace) and trained.player.focus == "" , "power %d vs %d" % [int(mt.get("a", {}).get("power", 0)), int(mr.get("a", {}).get("power", 0))])
+	# focus mode on the real match screen: the team plays your teammates' balls until your player is next involved
+	var fc := _player_career("BAT", 2, 9100)
+	var fmatch := _focus_match(fc, 9101)
+	fmatch.toss(true)
+	if fmatch.s.phase == "toss":
+		fmatch.elect("bat")
+	G.cm = fmatch
+	G.cm_ctx = {"mode": "quick"}
+	var fscr: Control = load("res://src/ui/screens/match_screen.gd").new()
+	fscr.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(fscr)
+	fscr.setup({"resume": true})
+	var reached := false
+	var tiles_now: Array = []
+	for i in 80:
+		await create_timer(0.1).timeout
+		tiles_now = []
+		_collect_tiles(fscr, tiles_now)
+		if tiles_now.size() == 5:
+			reached = true
+			break
+	var turn_ok: bool = reached and fmatch.user_acts_now() and int(fmatch.cur().striker) == fmatch.focus_idx()
+	var ui_ok: bool = reached and not fscr.btn_auto.visible and fscr.btn_tactics.visible and fscr.btn_tactics.text == "ODDS"
+	var balls_before_turn: int = int(fmatch.cur().balls)
+	fscr.queue_free()
+	req("Q-LIFE-19", "On the match screen in a player career the team's other balls are played for you and the five shots appear when your player is on strike; SIM OVER is hidden, ODDS is offered",
+		turn_ok and ui_ok, "reached=%s turn_ok=%s ui_ok=%s balls_before=%d" % [str(reached), str(turn_ok), str(ui_ok), balls_before_turn])
+	G.discard_match()
 	# the career screen: start, off-season (sign, start the season), end
 	var scr: Control = load("res://src/ui/screens/career_screen.gd").new()
 	scr.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(scr)
 	scr.setup({})
 	await process_frame
-	var new_ok: bool = _count_buttons_with(scr, "START CAREER") == 1 and G.career.is_empty()
+	var new_ok: bool = _count_buttons_with(scr, "CAPTAIN CAREER") == 1 and _count_buttons_with(scr, "PLAYER CAREER") == 1 and G.career.is_empty()
+	_press_text(scr, "CAPTAIN CAREER")
+	await process_frame
+	new_ok = new_ok and _count_buttons_with(scr, "START CAREER") == 1
 	_press_text(scr, "START CAREER")
 	await process_frame
 	await process_frame
@@ -2347,11 +2481,103 @@ func _sec_life() -> void:
 	_press_text(scr.get_child(scr.get_child_count() - 1), "END CAREER")        # the confirmation dialog is the last child of the screen
 	await process_frame
 	await process_frame
-	var ended: bool = G.career.is_empty() and _count_buttons_with(scr, "START CAREER") == 1
+	var ended: bool = G.career.is_empty() and _count_buttons_with(scr, "CAPTAIN CAREER") == 1
+	# creating a cricketer through the form
+	_press_text(scr, "PLAYER CAREER")
+	await process_frame
+	var form_shown: bool = _count_buttons_with(scr, "LEG-SPIN") == 0          # bowling styles appear only for bowlers
+	_press_text(scr, "BOWLER")
+	await process_frame
+	await process_frame
+	form_shown = form_shown and _count_buttons_with(scr, "LEG-SPIN") == 1
+	_press_text(scr, "LEG-SPIN")
+	await process_frame
+	_press_text(scr, "LEFT-HANDED")
+	await process_frame
+	var edits: Array = []
+	_collect_line_edits(scr, edits)
+	if not edits.is_empty():
+		edits[0].text = "  Imaan   Khan "
+		edits[0].text_changed.emit(edits[0].text)
+	_press_text(scr, "START CAREER")
+	await process_frame
+	await process_frame
+	var my: Dictionary = {}
+	if not G.career.is_empty() and G.career.kind == "player":
+		for q in Career.user_team(G.career).squad:
+			if q.id == Career.ME:
+				my = q
+	var player_ok: bool = form_shown and not my.is_empty() and my.name == "Imaan Khan" and my.role == "BOWL" and my.hand == "L" and my.kind == "legspin" and _count_buttons_with(scr, "PLAY SEASON") == 1
 	scr.queue_free()
-	req("Q-LIFE-12", "The career screen works end to end: new career offers a club and starts one; after a season it offers three prospects and signing one changes the squad; the next season starts; ending asks first and then deletes the career",
+	req("Q-LIFE-18", "The create-a-cricketer form shows bowling styles only for bowlers and starts a player career with exactly what was chosen (name cleaned, bowler, left-handed, leg-spin)", player_ok, "form=%s my=%s" % [str(form_shown), str(my.get("name", ""))])
+	req("Q-LIFE-12", "The career screen works end to end: new career offers the two kinds and a club and starts one; after a season it offers three prospects and signing one changes the squad; the next season starts; ending asks first and then deletes the career",
 		new_ok and started and signed and season_started and confirm_shown and ended, "new=%s started=%s signed=%s season=%s confirm=%s ended=%s" % [str(new_ok), str(started), str(signed), str(season_started), str(confirm_shown), str(ended)])
 	G.end_career()
+
+func _player_career(role: String, team_i: int, seed_v: int) -> Dictionary:
+	var c := Career.create("player", 0, team_i, seed_v, 1)
+	var me := Career.create_player(Career.user_team(c), {"name": "  Rohit   Test ", "role": role, "hand": "L", "kind": "legspin"}, seed_v)
+	Career.place_player(c, 0, team_i, me)
+	c["player"] = {"id": Career.ME, "focus": "", "season": Career.empty_stats(), "career": Career.empty_stats(), "spec": {}}
+	return c
+
+func _focus_match(c: Dictionary, seed_v: int) -> CricketMatch:
+	var team: Dictionary = Career.user_team(c)
+	var opp_i: int = 5 if int(c.user) != 5 else 4
+	var opp: Dictionary = c.levels[0][opp_i]
+	var xi := Career.xi_for(team)
+	var kp := 0
+	for j in xi.size():
+		if team.squad[xi[j]].role == "WK":
+			kp = j
+	return CricketMatch.create({"teams": [team, opp], "xi": [xi, Content.default_xi(opp)], "captain": [0, 0], "keeper": [kp, 0], "user": 0, "diff": 1,
+		"rules": Rules.t20(10), "venue": Content.pick_venue(RandomNumberGenerator.new()), "seed": seed_v, "meta": {"focus": Career.ME}})
+
+func _play_focus(m: CricketMatch) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 31
+	var out := {"acts": 0, "balls": 0, "wrong_turn": 0, "asked_bowler": 0}
+	var guard := 0
+	while m.s.phase != "done" and guard < 2500:
+		guard += 1
+		if m.s.phase == "toss":
+			m.toss(true)
+			if m.s.phase == "toss":
+				m.elect("bat")
+			continue
+		if m.s.phase == "break":
+			m.continue_after_break()
+			continue
+		m.ai_prepare()
+		var inn := m.cur()
+		if m.user_is_bowling() and inn.bowler < 0:
+			out.asked_bowler += 1
+			m.set_bowler(AI.quick_bowler(m, rng))
+		var mine: bool = m.user_acts_now()
+		if mine:
+			out.acts += 1
+			var me := m.focus_idx()
+			if m.user_is_batting() and int(inn.striker) != me or m.user_is_bowling() and int(inn.bowler) != me:
+				out.wrong_turn += 1
+		var ev: Dictionary
+		if m.user_is_batting():
+			ev = m.step_user_bat(2 if mine else AI.quick_intent(m, rng))
+		else:
+			var dv: Dictionary = {}
+			for d in m.deliveries(m.cur().bowler):
+				if d.ok:
+					dv = {"type": d.type, "line": "stumps", "tactic": "none"}
+					break
+			ev = m.step_user_bowl(dv if mine else AI.quick_delivery(m, rng))
+		if not ev.is_empty():
+			out.balls += 1
+	return out
+
+func _collect_line_edits(n: Node, out: Array) -> void:
+	if n is LineEdit:
+		out.append(n)
+	for c in n.get_children():
+		_collect_line_edits(c, out)
 
 func _count_buttons_with(n: Node, needle: String) -> int:
 	var out: Array = []
