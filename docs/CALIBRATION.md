@@ -113,3 +113,26 @@ Caveat: the targets are the project's own stated ranges, not fitted to real matc
 Team totals can look right while individual outcomes are silly, so this reports per-innings extremes:
 ducks 13.3% of dismissals; 50s per 100 innings 72.7; 100s per 100 innings 3.8 (top score 130); spells of 3+ wickets 5.8%, 5+ wickets 0.21% (best 6); bowler economy p10 / median / p90 = 5.0 / 8.0 / 12.0 (spells of 1+ over); top scorer's share of the innings total: median 37%, p90 53%.
 Reading: plausible for a high-scoring T20 league (about 8 runs an over); ducks run a little high against international T20. No target was fitted to these; they are a sanity check on the shape, and they are not evidence of realism against real match data.
+
+## Matchup pass: do ratings matter? (2026-12-27)
+Question from play: a weak opener against a world-class bowler should have real trouble, and the player should be able to see it. Measured with `tests/rating_sweep.gd` (the same ball, one batter and one bowler scaled to a target rating; per-ball odds for "go big") before any change:
+
+| Batter v bowler | Six | Out |
+|---|---|---|
+| 60 v 85 | 13.8% | 8.7% |
+| 72 v 72 (equal) | 19.2% | 7.0% |
+| 85 v 60 | 25.6% | 5.3% |
+
+The dismissal chance varied only 1.6x between the extremes. Changes and what they cost (all numbers measured, 150 calibration matches and 600 experience matches):
+
+* A larger global `skill` (0.45, 0.5, 0.6) was tried first and rejected as a blunt tool: it also made the equal-rating contest harder, needed a new `offset` to hold the run rate, and raised the strongest-versus-weakest win rate towards 97%.
+* Kept instead: an extra weight that grows with the cube of the mismatch (`CAL.tail` 25, centred on `CAL.mid` -0.28, the gap of two equal players) and applies only to wickets and dots. Ordinary pairings barely move; big mismatches count for more. `offset` 49 to 50 re-centres the run rate.
+* Team tiers are compressed towards the middle (`Content.TIER_SPREAD` 0.3): the strongest side now beats the weakest in about 68% of matches (it was about 92-96%, the open risk recorded above). Squads keep their stars and weak links; only the gap between teams is smaller.
+
+Result: weak v elite 12.7% six / 8.1% out against elite v weak 25.1% six / 4.2% out (the QA scenario; the sweep script gives 12.8 / 9.5 against 27.1 / 4.7), a dismissal chance 1.9-2.0 times higher, with fewer sixes and more dots. Calibration bands stay inside their limits: 8.23 runs/over, 40.9% dots, 16.4% boundaries, 5.91 wickets per innings, chase win 54.7%.
+
+The trade-off, measured: the share of close finishes (the guardrail in `tests/experience.gd`, floor 25%) falls as the mismatch weight grows: tail 0: 32.3%, tail 25: 27.5%, tail 40: 25.3%, tail 60: 23.8% (600 matches each). A stronger rating effect is possible, but it buys it with more one-sided matches. 25 is the strongest setting that keeps a margin above the guardrail. If playtesting shows the effect is still too gentle, the next lever is wider individual ratings in the squads (task I), not a larger `tail`.
+
+### The odds shown to the player
+`Resolver.expected()` computes the exact chances `resolve()` produces for a context: every fielding sector weighted as in play and the batter's execution spread integrated out (5-point Gauss-Hermite). `CricketMatch.intent_odds()` (batting) averages it over the deliveries the bowler can bowl now, because the batter cannot see which one is coming; `delivery_odds()` (bowling) averages over a typical T20 intent mix against the batter on strike. Both are read-only and draw no random numbers. Check Q-ODDS-02 resolves 4 x 20,000 balls and requires every outcome to be within 1.3 points (3 standard errors) of the displayed figure (measured worst difference 0.32 points over 40,000 balls in one situation, 1.0 in another at 12,000). The old `Resolver.probs()` (three likeliest sectors, no execution spread) was 4-5 points off for dots and 1.6 for wickets, which is why it is not used for display.
+Cost: about 30 ms for both on this server CPU; not measured on a phone.

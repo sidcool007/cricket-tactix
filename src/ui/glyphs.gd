@@ -40,6 +40,10 @@ static func draw(ci: CanvasItem, name: String, c: Vector2, s: float, col: Color)
 			ci.draw_rect(Rect2(c.x - r * 0.7, c.y - r * 0.85, r * 1.4, r * 1.7), col, false, w)
 			for i in 3:
 				ci.draw_line(c + Vector2(-r * 0.4, -r * 0.4 + i * r * 0.45), c + Vector2(r * 0.4, -r * 0.4 + i * r * 0.45), col, w * 0.8)
+		"odds":
+			for i in 3:
+				var hh: float = r * [0.8, 1.4, 1.1][i]
+				ci.draw_rect(Rect2(c.x - r * 0.9 + i * r * 0.65, c.y + r * 0.7 - hh, r * 0.45, hh), col)
 		"field":
 			ci.draw_arc(c, r * 0.9, 0, TAU, 28, col, w, true)
 			ci.draw_rect(Rect2(c.x - r * 0.1, c.y - r * 0.4, r * 0.2, r * 0.8), col)

@@ -4,7 +4,7 @@
 # usage: tests/qa_mutation.sh [log-file]       (about 10 minutes)
 cd "$(dirname "$0")/.." || exit 2
 LOG=${1:-build/qa_mutation.log}; mkdir -p "$(dirname "$LOG")"; : > "$LOG"
-FILES="src/app/game.gd src/app/streak.gd src/engine/content.gd src/engine/tournament.gd src/engine/ai.gd src/engine/save_store.gd src/ui/screens/setup_screen.gd src/engine/cricket_match.gd src/engine/commentary.gd src/ui/screens/match_screen.gd"
+FILES="src/app/game.gd src/app/streak.gd src/engine/content.gd src/engine/tournament.gd src/engine/ai.gd src/engine/save_store.gd src/ui/screens/setup_screen.gd src/engine/cricket_match.gd src/engine/commentary.gd src/ui/screens/match_screen.gd src/engine/resolver.gd"
 git diff --quiet -- $FILES || { echo "refusing: uncommitted changes in $FILES"; exit 2; }
 trap 'git checkout -- $FILES' EXIT
 FAILS=0
@@ -86,4 +86,7 @@ mut M31-overlay-writes-early  src/ui/screens/match_screen.gd "				st.bowler = ki
 mut M32-save-exit-no-write    src/ui/screens/match_screen.gd "	save_exit.pressed.connect(func():
 		if not Game.save_match():" "	save_exit.pressed.connect(func():
 		if false:" overlay Q-OVL-03
+mut M33-odds-top3-sectors    src/engine/cricket_match.gd 'var p := Resolver.expected(ball_ctx(it, {"type": t, "line": "stumps", "tactic": "none"}))' 'var p := Resolver.probs(ball_ctx(it, {"type": t, "line": "stumps", "tactic": "none"}))' odds Q-ODDS-02
+mut M34-no-mismatch-weight   src/engine/resolver.gd '"tail": 25.0,' '"tail": 0.0,' odds Q-ODDS-04
+mut M35-tile-shows-wrong-odds src/ui/screens/match_screen.gd '"avg %.1f" % float(odds[int(it[0])].rpb)' '"avg %.1f" % float(odds[int(it[0])].boundary)' odds Q-ODDS-06
 echo; [ $FAILS -eq 0 ] && echo "ALL QA MUTATIONS CAUGHT" || echo "$FAILS NOT CAUGHT"; exit $((FAILS>0))

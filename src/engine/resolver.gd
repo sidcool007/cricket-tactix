@@ -147,7 +147,7 @@ static func sector_weights(c: Dictionary) -> Array:
 	return w
 
 # Calibration knobs (see docs/CALIBRATION.md). offset recentres skill edge so equal teams are neutral.
-static var CAL := {"offset": 49, "skill": 0.3, "close": 2.2, "b4": 0.84, "b6": 0.85, "w": 0.55, "fit": 0.5, "death": 32.0}
+static var CAL := {"offset": 50, "skill": 0.3, "close": 2.2, "b4": 0.84, "b6": 0.85, "w": 0.55, "fit": 0.5, "death": 32.0, "tail": 25.0, "mid": -0.28}
 static var _neutral_cache: Dictionary = {}
 
 static func _fm(cv: Array, fq: float, intent: int) -> Array:
@@ -174,7 +174,10 @@ static func _neutral(intent: int) -> Array:
 static func dist(c: Dictionary, sector: int, eq: float = 0.0) -> Dictionary:
 	var b: Dictionary = BASE[c.intent]
 	var d: Dictionary = DEL[c.dtype]
-	var edge: float = (bat_eff(c) - bow_eff(c) - CAL.offset) / 50.0 * CAL.skill + float(FIT[c.intent][c.dtype]) * CAL.fit - eq * 1.2
+	var gap: float = (bat_eff(c) - bow_eff(c) - CAL.offset) / 50.0 * CAL.skill
+	var off_mid: float = gap - CAL.mid          # CAL.mid is the gap of two equal players; ordinary pairings barely move, big mismatches count for more
+	var gap_w: float = gap + CAL.tail * off_mid * off_mid * off_mid     # only wickets and dots feel the extra weight of a big mismatch; run-scoring keeps its calibrated slope
+	var edge: float = gap + float(FIT[c.intent][c.dtype]) * CAL.fit - eq * 1.2
 	# Decision-driven effects are applied outside the skill compression so tactics keep their full weight:
 	# a bowler repeating a delivery (rep_pen) helps the batter, a batter repeating an intent (read_pen) helps the bowler.
 	edge += (c.rep_pen - float(c.get("read_pen", 0.0))) / 50.0
@@ -185,6 +188,7 @@ static func dist(c: Dictionary, sector: int, eq: float = 0.0) -> Dictionary:
 	match c.tactic:
 		"attack": edge -= 0.0
 	edge = clampf(edge, -1.0, 1.0)
+	var edge_w: float = clampf(edge + (gap_w - gap), -1.0, 1.0)     # same edge plus the mismatch weight
 	var cv: Array = c.cov[sector]
 	var fq: float = c.fq  # team fielding quality factor ~1.0
 	var fm := _fm(cv, fq, c.intent)
@@ -192,8 +196,8 @@ static func dist(c: Dictionary, sector: int, eq: float = 0.0) -> Dictionary:
 	var mb := exp(1.55 * edge)
 	var ms := exp(1.85 * edge)
 	var mr := exp(0.45 * edge)
-	var md: float = exp(-1.0 * edge) * d.dot * fm[5] / nm[5]
-	var mw: float = exp(-1.65 * edge) * d.wk
+	var md: float = exp(-1.0 * edge_w) * d.dot * fm[5] / nm[5]
+	var mw: float = exp(-1.65 * edge_w) * d.wk
 	var m4: float = mb * fm[0] / nm[0] * c.venue.outfield * CAL.b4
 	var m6: float = ms * fm[1] / nm[1] / float(c.venue.size) * CAL.b6
 	var m1: float = mr * fm[2] / nm[2]
@@ -255,6 +259,32 @@ static func probs(c: Dictionary) -> Dictionary:
 		tw += sw[k]
 	for key in out:
 		out[key] /= tw
+	return out
+
+const _GH_X := [-2.856970, -1.355626, 0.0, 1.355626, 2.856970]       # 5-point Gauss-Hermite nodes and weights for a normal variable
+const _GH_W := [0.01125741, 0.2220760, 0.5333333, 0.2220760, 0.01125741]
+
+static func expected(c: Dictionary) -> Dictionary:
+	## The chances that resolve() really produces for this context: every fielding sector weighted as in play, and the batter's execution
+	## (a normal spread, the same one resolve() draws from) integrated out. Wides are excluded. Pure arithmetic, no random numbers.
+	## Keys: dot (no runs off the bat, including byes), 1, 2, 3, 4, 6, W (any dismissal, run-outs included). Sums to 1.
+	var sw := sector_weights(c)
+	var tw := 0.0
+	for w in sw:
+		tw += float(w)
+	var spread := exec_spread(c)
+	var out := {"dot": 0.0, "1": 0.0, "2": 0.0, "3": 0.0, "4": 0.0, "6": 0.0, "W": 0.0}
+	for k in 8:
+		var sk: float = float(sw[k]) / tw
+		for g in _GH_X.size():
+			var d := dist(c, k, float(_GH_X[g]) * spread)
+			var t := 0.0
+			for key in d:
+				t += float(d[key])
+			var wt: float = sk * float(_GH_W[g]) / t
+			for key in ["dot", "1", "2", "3", "4", "6"]:
+				out[key] += wt * float(d[key])
+			out["W"] += wt * (float(d["W"]) + float(d["RO"]))
 	return out
 
 # ---------------------------------------------------------------------------------------------

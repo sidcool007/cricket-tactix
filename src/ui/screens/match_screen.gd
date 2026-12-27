@@ -238,7 +238,7 @@ func _build_bottom() -> Control:
 		h.add_child(b)
 		return b
 	mk.call("PAUSE", _open_pause).glyph = "pause"
-	btn_tactics = mk.call("FIELD", func(): _open_plan(false))
+	btn_tactics = mk.call("FIELD", func(): _open_tactics_or_odds())
 	btn_tactics.visible = false          # shown only while the player is bowling in a live match (see _hud)
 	btn_tactics.glyph = "field"
 	mk.call("CARD", _open_card).glyph = "card"
@@ -510,9 +510,10 @@ func _hud() -> void:
 	_hud_over()
 	_update_last()
 	var can_field: bool = m.user_is_bowling() and m.s.phase == "play"
-	btn_tactics.visible = m.s.phase == "play" and m.user_is_bowling()          # no dead-looking control while batting: the AI sets the field then
-	btn_tactics.disabled = not can_field
-	btn_tactics.text = "FIELD"
+	btn_tactics.visible = m.s.phase == "play"     # while bowling: FIELD (set the field); while batting: ODDS (the exact chances), never a dead control
+	btn_tactics.disabled = m.s.phase != "play" or (m.user_is_bowling() and not can_field)
+	btn_tactics.text = "FIELD" if m.user_is_bowling() else "ODDS"
+	btn_tactics.glyph = "field" if m.user_is_bowling() else "odds"
 	coach_panel.visible = coach_panel.visible and m.user_is_batting()
 
 func _update_last() -> void:
@@ -708,11 +709,14 @@ func _build_bat_action() -> void:
 		var hi := _hint_intent()
 		rec = int(hi.intent)
 		why = hi.why
+	var odds: Dictionary = m.intent_odds()       # real numbers from the same formula the resolver uses
 	for it in INTENTS:
 		var t := Tile.make(str(it[0]), it[1], it[2])
-		t.title_size = 66
+		t.title_size = 60
 		t.risk = int(RISK.get(int(it[0]), 0))
-		t.custom_minimum_size = Vector2(0, 150)
+		if odds.has(int(it[0])):
+			t.odds_lines = ["avg %.1f" % float(odds[int(it[0])].rpb), "out %d%%" % roundi(float(odds[int(it[0])].W) * 100.0)]
+		t.custom_minimum_size = Vector2(0, 176)
 		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if it[0] == rec:
 			t.tag = "COACH"
@@ -722,7 +726,7 @@ func _build_bat_action() -> void:
 	if inn.free_hit:
 		coach_lbl.text = "FREE HIT: you cannot be dismissed except by a run-out. " + why
 	else:
-		coach_lbl.text = why if why != "" else "Risk meter under each shot: more bars, more reward, more danger. An intent is not a guarantee."
+		coach_lbl.text = why if why != "" else "avg = runs a ball you can expect, out = chance of a wicket. ODDS shows every outcome. A shot is a chance, never a guarantee."
 	coach_panel.visible = true
 	UI.appear(h, Vector2.ZERO, 0.18)
 
@@ -766,6 +770,7 @@ func _build_bowl_action() -> void:
 		t.pressed.connect(func(): _sel_delivery(ty))
 		row.add_child(t)
 		_tiles.append([ty, t])
+	_refresh_bowl_odds()
 	var row2 := UI.hbox([], 6)
 	v.add_child(row2)
 	row2.add_child(UI.label("LINE", 16, Tok.TEXT_2, "bold"))
@@ -827,6 +832,18 @@ func _update_tip() -> void:
 		var tc := "NORMAL" if sel_dv.tactic == "none" else String(sel_dv.tactic).to_upper()
 		_sum_lbl.text = "%s  ·  %s  ·  %s" % [dl, ln, tc]
 
+func _refresh_bowl_odds() -> void:
+	## Each delivery tile shows what it is worth against the batter on strike, for the line and plan currently selected.
+	var by_type := {}
+	for o in m.delivery_odds(String(sel_dv.get("line", "stumps")), String(sel_dv.get("tactic", "none"))):
+		by_type[String(o.type)] = o
+	for p in _tiles:
+		var o: Dictionary = by_type.get(String(p[0]), {})
+		if o.is_empty() or not bool(o.ok):
+			continue
+		p[1].sub = "out %d%%  ·  %.1f a ball" % [roundi(float(o.W) * 100.0), float(o.rpb)]
+		p[1].queue_redraw()
+
 func _sel_delivery(t: String) -> void:
 	sel_dv.type = t
 	for p in _tiles:
@@ -837,12 +854,14 @@ func _sel_line(k: String) -> void:
 	sel_dv.line = k
 	for p in _line_btns:
 		p[1].selected = p[0] == k
+	_refresh_bowl_odds()
 	_update_tip()
 
 func _sel_tactic(k: String) -> void:
 	sel_dv.tactic = k
 	for p in _tac_btns:
 		p[1].selected = p[0] == k
+	_refresh_bowl_odds()
 	_update_tip()
 
 # ------------------------------------------------------------------------------------------------ overlays
@@ -1182,6 +1201,56 @@ func _open_plan(new_over: bool) -> void:
 # ---- scorecard
 func _stat_card(child: Control, border: Color = Tok.DIVIDER) -> Control:
 	return UI.panel(child, Color(Tok.SURFACE, 0.94), 14, 10, border)
+
+func _open_tactics_or_odds() -> void:
+	if m.user_is_bowling():
+		_open_plan(false)
+	else:
+		_open_odds()
+
+func _open_odds() -> void:
+	## The exact chances behind the five shots against the bowler now bowling. Nothing here is a hint: it is the engine's own arithmetic.
+	if m.s.phase != "play" or not m.user_is_batting():
+		return
+	var inn := m.cur()
+	var odds: Dictionary = m.intent_odds()
+	if odds.is_empty():
+		return
+	var bt: Dictionary = m.s.teams[inn.bat]
+	var wt: Dictionary = m.s.teams[inn.bowl]
+	var bp: Dictionary = bt.xi[inn.striker]
+	var wp: Dictionary = wt.xi[inn.bowler]
+	var v := UI.vbox([], 8)
+	v.add_child(UI.label("YOUR CHANCES THIS BALL", 28, Tok.GOLD, "display"))
+	v.add_child(UI.label("%s (bat %d)  vs  %s (%s, bowl %d)" % [Pl.short_name(bp), Pl.bat_ovr(bp), Pl.short_name(wp), String(Pl.KIND_LABEL.get(String(wp.kind), "")), Pl.bowl_ovr(wp)], 20, Tok.TEXT, "bold"))
+	var grid := GridContainer.new()
+	grid.columns = 8
+	grid.add_theme_constant_override("h_separation", 2)
+	grid.add_theme_constant_override("v_separation", 6)
+	for h in ["SHOT", "DOT", "1", "2", "3", "4", "6", "OUT"]:
+		var l := UI.label(h, 20, Tok.TEXT_2, "bold", HORIZONTAL_ALIGNMENT_CENTER)
+		l.custom_minimum_size = Vector2(84 if h == "SHOT" else 68, 0)
+		grid.add_child(l)
+	for it in INTENTS:
+		var o: Dictionary = odds[int(it[0])]
+		var name_l := UI.label(str(it[0]), 30, it[2], "display", HORIZONTAL_ALIGNMENT_CENTER)
+		name_l.custom_minimum_size = Vector2(84, 0)
+		grid.add_child(name_l)
+		for k in ["dot", "1", "2", "3", "4", "6", "W"]:
+			var pc := roundi(float(o[k]) * 100.0)
+			var col: Color = Tok.DANGER_LIGHT if k == "W" else (Tok.GOLD_LIGHT if (k == "4" or k == "6") else Tok.TEXT)
+			var cl := UI.label("%d%%" % pc if pc > 0 or float(o[k]) < 0.005 else "<1%", 20, col, "bold", HORIZONTAL_ALIGNMENT_CENTER)
+			cl.custom_minimum_size = Vector2(68, 0)
+			grid.add_child(cl)
+	v.add_child(grid)
+	var note := UI.label("Chances per ball for each shot, averaged over every delivery this bowler can bowl: you cannot see which one is coming. Extras are not included. A better batter or a weaker bowler moves these numbers; a shot is a chance, never a promise.", 18, Tok.TEXT_2, "body")
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(note)
+	var close := GButton.make("CLOSE", "primary", 28)
+	close.custom_minimum_size = Vector2(0, 84)
+	close.pressed.connect(_restore_phase_ui)
+	v.add_child(close)
+	_modal(v, 696.0, 0.5, true)
 
 func _open_card() -> void:
 	if m.s.cur < 0 or m.s.inn.is_empty():

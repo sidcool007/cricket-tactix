@@ -19,14 +19,14 @@ func _initialize() -> void:
 	stub.set_script(load("res://tests/stub_main.gd"))
 	G.main = stub
 	var only: Array = OS.get_cmdline_user_args()
-	for sec in ["cup", "daily", "career", "challenges", "settings", "data", "profile", "recovery", "arch", "setup", "acc", "comm", "overlay"]:
+	for sec in ["cup", "daily", "career", "challenges", "settings", "data", "profile", "recovery", "arch", "setup", "acc", "comm", "overlay", "odds"]:
 		if only.is_empty() or only.has(sec):
 			G.profile = G._default_profile()
 			G.discard_match()
 			await call("_sec_" + sec)
 	# A check that never ran (the section stopped early) must not look like a pass: every ID written in this file for the sections
 	# that were requested has to have reported a result.
-	var prefixes := {"cup": ["Q-CUP-"], "daily": ["Q-DAILY-"], "career": ["Q-CAR-", "Q-ACH-"], "challenges": ["Q-CHAL-"], "settings": ["Q-SET-"], "data": ["Q-DATA-"], "profile": ["Q-PROF-"], "recovery": ["Q-REC-"], "arch": ["Q-ARCH-"], "setup": ["Q-SETUP-"], "acc": ["Q-ACC-"], "comm": ["Q-COMM-"], "overlay": ["Q-OVL-", "Q-HOW-"]}
+	var prefixes := {"cup": ["Q-CUP-"], "daily": ["Q-DAILY-"], "career": ["Q-CAR-", "Q-ACH-"], "challenges": ["Q-CHAL-"], "settings": ["Q-SET-"], "data": ["Q-DATA-"], "profile": ["Q-PROF-"], "recovery": ["Q-REC-"], "arch": ["Q-ARCH-"], "setup": ["Q-SETUP-"], "acc": ["Q-ACC-"], "comm": ["Q-COMM-"], "overlay": ["Q-OVL-", "Q-HOW-"], "odds": ["Q-ODDS-"]}
 	var self_src := FileAccess.get_file_as_string("res://tests/qa_modules.gd")
 	var rx := RegEx.new()
 	rx.compile("req\\(\"(Q-[A-Z]+-[0-9]+)\"")
@@ -1595,3 +1595,220 @@ func _sec_overlay() -> void:
 	var menu_src := FileAccess.get_file_as_string("res://src/ui/screens/menu_screen.gd")
 	var set_src := FileAccess.get_file_as_string("res://src/ui/screens/settings_screen.gd")
 	req("Q-HOW-02", "How To Play opens automatically once on the first launch, can be skipped, and can be reopened from the menu and from Settings", menu_src.contains('seen_help') and menu_src.contains("HowTo.open") and set_src.contains("HowTo.open") and how_src.contains('"SKIP"'))
+
+# ================================================================================================== ODDS SHOWN TO THE PLAYER, AND RATINGS THAT MATTER
+func _scaled_player(p: Dictionary, target: float, kind: String) -> Dictionary:
+	var q: Dictionary = p.duplicate(true)
+	var base: float = float(Pl.bat_ovr(p)) if kind == "bat" else float(Pl.bowl_ovr(p))
+	var k: float = target / maxf(base, 1.0)
+	for key in q.a:
+		if key in ["stamina", "temperament"]:
+			continue
+		q.a[key] = clampf(float(q.a[key]) * k, 5.0, 99.0)
+	return q
+
+func _odds_match(bat: bool, seed_v: int) -> CricketMatch:
+	G.world = Content.world()          # earlier sections may have edited squads
+	var venue: Dictionary = G.new_match_for(0, 1, {"seed": 1, "diff": 1, "overs": 20}).s.venue.duplicate(true)
+	var m: CricketMatch = null
+	for k in 40:                       # find a seed where the user has the wanted role (the toss decides who bats)
+		var cand: CricketMatch = G.new_match_for(0, 1, {"seed": seed_v + k * 37, "diff": 1, "overs": 20, "venue": venue.duplicate(true)})
+		cand.toss(true)
+		if cand.s.phase == "toss":
+			cand.elect("bat" if bat else "bowl")
+		if cand.user_is_batting() == bat:
+			m = cand
+			seed_v += k * 37
+			break
+	for i in 14:
+		if m.s.phase == "break":
+			m.continue_after_break()
+		m.ai_prepare()
+		if m.cur().bowler < 0:
+			var rr := RandomNumberGenerator.new()
+			rr.seed = seed_v + i
+			m.set_bowler(AI.quick_bowler(m, rr))
+		m.step_quick()
+	m.ai_prepare()
+	return m
+
+func _first_legal(m: CricketMatch) -> String:
+	for d in m.deliveries(m.cur().bowler):
+		if d.ok:
+			return String(d.type)
+	return "stock"
+
+func _sec_odds() -> void:
+	var m := _odds_match(true, 4100)
+	var before := var_to_bytes(m.s)
+	var oi: Dictionary = m.intent_odds()
+	var od: Array = m.delivery_odds()
+	var sums_ok: bool = oi.size() == 5 and od.size() >= 2
+	for it in oi:
+		var t := 0.0
+		for k in ["dot", "1", "2", "3", "4", "6", "W"]:
+			t += float(oi[it][k])
+		sums_ok = sums_ok and absf(t - 1.0) < 0.005
+	for o in od:
+		var t2 := 0.0
+		for k in ["dot", "1", "2", "3", "4", "6", "W"]:
+			t2 += float(o[k])
+		sums_ok = sums_ok and absf(t2 - 1.0) < 0.005
+	req("Q-ODDS-01", "The odds for all five shots and for every delivery add up to 100%, and asking for them changes nothing in the match and gives the same answer twice",
+		sums_ok and var_to_bytes(m.s) == before and var_to_bytes(m.intent_odds()) == var_to_bytes(oi), "sizes %d/%d" % [oi.size(), od.size()])
+	# honesty: what is shown is what the resolver produces
+	var worst := 0.0
+	var wdetail := ""
+	for cfg in [[4100, 6, "good"], [4101, 4, "stock"], [4102, 1, "stock"], [4103, 2, "stock"]]:
+		var mm := _odds_match(true, cfg[0])
+		var dv := {"type": _first_legal(mm), "line": "stumps", "tactic": "none"}
+		var c := mm.ball_ctx(cfg[1], dv)
+		var shown := Resolver.expected(c)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 7
+		var cnt := {"dot": 0, "1": 0, "2": 0, "3": 0, "4": 0, "6": 0, "W": 0}
+		var legal := 0
+		for i in 20000:
+			var r := Resolver.resolve(c, rng)
+			if r.extra == "wide":
+				continue
+			legal += 1
+			if not r.wicket.is_empty():
+				cnt["W"] += 1
+			elif r.boundary == 4:
+				cnt["4"] += 1
+			elif r.boundary == 6:
+				cnt["6"] += 1
+			elif r.bat_runs >= 1 and r.bat_runs <= 3:
+				cnt[str(r.bat_runs)] += 1
+			else:
+				cnt["dot"] += 1
+		for k in cnt:
+			var dd: float = absf(float(shown[k]) - float(cnt[k]) / legal) * 100.0
+			if dd > worst:
+				worst = dd
+				wdetail = "intent %d %s shown %.1f real %.1f" % [cfg[1], k, float(shown[k]) * 100.0, 100.0 * cnt[k] / legal]
+	req("Q-ODDS-02", "The percentages shown are what the resolver really produces: 4 situations x 20,000 resolved balls, every outcome within 1.3 percentage points of the displayed figure (3 standard errors of the sample; the old top-3-sector estimate was 4-5 points off)", worst < 1.3, "worst difference %.2f points (%s)" % [worst, wdetail])
+	# ratings matter, in the right direction and by a useful amount
+	var base := m.ball_ctx(6, {"type": _first_legal(m), "line": "stumps", "tactic": "none"})
+	var res := {}
+	for pair in [[60, 85], [72, 72], [85, 60], [60, 60], [85, 85]]:
+		var cc: Dictionary = base.duplicate(true)
+		cc.batter = _scaled_player(base.batter, pair[0], "bat")
+		cc.bowler = _scaled_player(base.bowler, pair[1], "bow")
+		res["%d_%d" % [pair[0], pair[1]]] = Resolver.expected(cc)
+	var weak_elite: Dictionary = res["60_85"]
+	var elite_weak: Dictionary = res["85_60"]
+	var equal: Dictionary = res["72_72"]
+	var dir_ok: bool = float(res["85_60"]["W"]) < float(res["60_60"]["W"]) and float(res["60_85"]["W"]) > float(res["60_60"]["W"]) and float(res["85_85"]["6"]) > float(res["60_85"]["6"]) and float(res["85_60"]["6"]) > float(res["60_60"]["6"])
+	req("Q-ODDS-03", "Ratings move the odds the right way: a better batter is dismissed less and hits more sixes; a better bowler dismisses more and concedes fewer sixes", dir_ok)
+	var ratios: Array = []
+	var all_ok := true
+	var sdetail := ""
+	for sd in [4100, 4300, 4500, 4700]:
+		var ms := _odds_match(true, sd)
+		var bc := ms.ball_ctx(6, {"type": _first_legal(ms), "line": "stumps", "tactic": "none"})
+		var r3 := {}
+		for pair in [[60, 85], [72, 72], [85, 60]]:
+			var c3: Dictionary = bc.duplicate(true)
+			c3.batter = _scaled_player(bc.batter, pair[0], "bat")
+			c3.bowler = _scaled_player(bc.bowler, pair[1], "bow")
+			r3[pair[0]] = Resolver.expected(c3)
+		var we: Dictionary = r3[60]
+		var eq3: Dictionary = r3[72]
+		var ew: Dictionary = r3[85]
+		var ratio: float = float(we["W"]) / float(ew["W"])
+		ratios.append(ratio)
+		var ok3: bool = ratio >= 1.6 and float(we["W"]) >= 1.12 * float(eq3["W"]) and float(ew["6"]) >= 1.5 * float(we["6"]) and float(we["dot"]) >= float(eq3["dot"]) + 0.03
+		all_ok = all_ok and ok3
+		sdetail += " [seed %d: weak v elite out %.1f%% six %.1f%% dot %.1f%% | equal out %.1f%% | elite v weak out %.1f%% six %.1f%%]" % [sd, float(we["W"]) * 100.0, float(we["6"]) * 100.0, float(we["dot"]) * 100.0, float(eq3["W"]) * 100.0, float(ew["W"]) * 100.0, float(ew["6"]) * 100.0]
+	var mean_ratio := 0.0
+	for r in ratios:
+		mean_ratio += float(r) / ratios.size()
+	req("Q-ODDS-04", "A weak opener (60) against a world-class bowler (85) is in real trouble, in 4 different situations: dismissal chance at least 1.6x (on average 1.8x) that of an elite batter against a weak bowler and 1.12x an equal contest, at least 1.5x fewer sixes, 3 points more dots",
+		all_ok and mean_ratio >= 1.8, "mean ratio %.2f;%s" % [mean_ratio, sdetail])
+	# no peeking: the odds cannot depend on the random stream or on the AI's next delivery
+	var m2 := _odds_match(true, 4100)
+	var o_before := var_to_bytes(m2.intent_odds())
+	m2.s.seed = int(m2.s.seed) + 12345
+	m2.s.ball_counter = int(m2.s.ball_counter) + 99
+	req("Q-ODDS-05", "The odds depend only on what the batter can see: changing the random seed and ball counter (the hidden future) does not change them", var_to_bytes(m2.intent_odds()) == o_before)
+	# the screen shows the engine's numbers
+	var scr: Control = load("res://src/ui/screens/match_screen.gd").new()
+	G.cm = m
+	G.cm_ctx = {"mode": "quick"}
+	scr.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(scr)
+	scr.setup({"resume": true})
+	await process_frame
+	await process_frame
+	var tiles: Array = []
+	_collect_tiles(scr, tiles)
+	var ui_ok: bool = tiles.size() == 5
+	var udetail := ""
+	var intents := [1, 2, 3, 4, 6]
+	for i in tiles.size():
+		var o: Dictionary = m.intent_odds()[intents[i]]
+		var want: Array = ["avg %.1f" % float(o.rpb), "out %d%%" % roundi(float(o.W) * 100.0)]
+		if tiles[i].odds_lines != want:
+			ui_ok = false
+			udetail += " tile %d shows %s, engine says %s;" % [intents[i], str(tiles[i].odds_lines), str(want)]
+	var odds_btn_ok: bool = scr.btn_tactics.visible and scr.btn_tactics.text == "ODDS"
+	var dbg := "phase=%s batting=%s tiles=%d" % [m.s.phase, str(m.user_is_batting()), tiles.size()]
+	scr._open_odds()
+	await process_frame
+	var ov_ok: bool = scr.overlay != null and is_instance_valid(scr.overlay)
+	var labels: Array = []
+	_collect_label_text(scr.overlay, labels)
+	var oi2: Dictionary = m.intent_odds()
+	var want6 := "%d%%" % roundi(float(oi2[6]["6"]) * 100.0)
+	var want_out := "%d%%" % roundi(float(oi2[6]["W"]) * 100.0)
+	var has_numbers: bool = labels.has(want6) and labels.has(want_out)
+	scr.queue_free()
+	req("Q-ODDS-06", "The five shot tiles show 'avg' and 'out' equal to the engine's numbers, the ODDS button is there while batting, and its table shows the engine's six and out chances", ui_ok and odds_btn_ok and ov_ok and has_numbers, udetail + " odds_btn=%s overlay=%s numbers=%s %s" % [str(odds_btn_ok), str(ov_ok), str(has_numbers), dbg])
+	# bowling side
+	var mb := _odds_match(false, 4200)
+	G.cm = mb
+	G.cm_ctx = {"mode": "quick"}
+	var scr2: Control = load("res://src/ui/screens/match_screen.gd").new()
+	scr2.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(scr2)
+	scr2.setup({"resume": true})
+	await process_frame
+	await process_frame
+	var bowl_ok := true
+	var bdetail := ""
+	if mb.cur().bowler < 0:
+		var rb := RandomNumberGenerator.new()
+		rb.seed = 4242
+		mb.set_bowler(AI.quick_bowler(mb, rb))
+		scr2._build_action()
+		scr2._hud()
+	var dodds: Array = mb.delivery_odds(scr2.sel_dv.line, scr2.sel_dv.tactic)
+	var btiles: Array = []
+	_collect_tiles(scr2, btiles)
+	for p in scr2._tiles:
+		for o in dodds:
+			if String(o.type) == String(p[0]) and bool(o.ok):
+				var want_s := "out %d%%  ·  %.1f a ball" % [roundi(float(o.W) * 100.0), float(o.rpb)]
+				if String(p[1].sub) != want_s:
+					bowl_ok = false
+					bdetail += " %s shows '%s' wants '%s';" % [p[0], p[1].sub, want_s]
+	var field_btn_ok: bool = scr2.btn_tactics.text == "FIELD"
+	scr2.queue_free()
+	G.discard_match()
+	req("Q-ODDS-07", "While bowling, each delivery tile shows the engine's wicket chance and runs a ball for the chosen line and plan, and the button reads FIELD", bowl_ok and field_btn_ok and dodds.size() >= 2, bdetail + " field_btn=%s deliveries=%d" % [str(field_btn_ok), dodds.size()])
+
+func _collect_tiles(n: Node, out: Array) -> void:
+	if n is Button and n.get("odds_lines") != null and n.is_visible_in_tree() and str(n.get("title")) in ["1", "2", "3", "4", "6"]:
+		out.append(n)          # duck-typed: naming the Tile class here would compile it before the autoloads exist
+	for c in n.get_children():
+		_collect_tiles(c, out)
+
+func _collect_label_text(n: Node, out: Array) -> void:
+	if n == null:
+		return
+	if n is Label:
+		out.append(str(n.text))
+	for c in n.get_children():
+		_collect_label_text(c, out)

@@ -152,6 +152,8 @@ static func after(kind: String, main: Node) -> void:
 					break
 		"pause":
 			scr._open_pause()
+		"odds":
+			scr._open_odds()
 		"toss_call":
 			for bb in _buttons(scr):
 				if bb.text == "HEADS":

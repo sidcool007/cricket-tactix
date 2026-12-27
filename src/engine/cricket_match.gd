@@ -306,6 +306,65 @@ func ball_ctx(intent: int, dv: Dictionary, preset: String = "") -> Dictionary:
 	}
 	return c
 
+# ---------------------------------------------------------------------------------- odds (read-only, no randomness)
+const BAT_MIX := {1: 0.30, 2: 0.20, 3: 0.15, 4: 0.20, 6: 0.15}      # how a typical T20 batter spreads his intents (used only to summarise a delivery)
+const ODDS_KEYS := ["dot", "1", "2", "3", "4", "6", "W"]
+
+static func _blank_odds() -> Dictionary:
+	return {"dot": 0.0, "1": 0.0, "2": 0.0, "3": 0.0, "4": 0.0, "6": 0.0, "W": 0.0}
+
+static func _runs_per_ball(o: Dictionary) -> float:
+	return float(o["1"]) + 2.0 * float(o["2"]) + 3.0 * float(o["3"]) + 4.0 * float(o["4"]) + 6.0 * float(o["6"])
+
+func intent_odds() -> Dictionary:
+	## What each batting intent is worth right now against the bowler now bowling: {intent: {dot,1,2,3,4,6,W, rpb, boundary}} as fractions of legal bat-on-ball outcomes.
+	## It uses only what the batting player can see (batter, bowler, field, conditions). The delivery the bowler will choose is not known to the batter,
+	## so every delivery in that bowler's repertoire that is legal now counts equally. Same formula the resolver uses; it changes nothing and draws no random number.
+	var out := {}
+	if s.cur < 0 or s.phase != "play":
+		return out
+	var inn := cur()
+	if inn.bowler < 0 or inn.done:
+		return out
+	var legal: Array = []
+	for d in deliveries(inn.bowler):
+		if d.ok:
+			legal.append(d.type)
+	if legal.is_empty():
+		return out
+	for it in INTENTS:
+		var acc := _blank_odds()
+		for t in legal:
+			var p := Resolver.expected(ball_ctx(it, {"type": t, "line": "stumps", "tactic": "none"}))
+			for k in ODDS_KEYS:
+				acc[k] += float(p[k]) / legal.size()
+		acc["rpb"] = _runs_per_ball(acc)
+		acc["boundary"] = float(acc["4"]) + float(acc["6"])
+		out[it] = acc
+	return out
+
+func delivery_odds(line: String = "stumps", tactic: String = "none") -> Array:
+	## For the bowler: every delivery he can bowl now with its chance of a wicket, a boundary, a dot and the runs it costs per ball, against the batter
+	## on strike, averaged over the intents a typical batter would choose (BAT_MIX). Read-only.
+	var out: Array = []
+	if s.cur < 0 or s.phase != "play":
+		return out
+	var inn := cur()
+	if inn.bowler < 0 or inn.done:
+		return out
+	for d in deliveries(inn.bowler):
+		var acc := _blank_odds()
+		for it in INTENTS:
+			var p := Resolver.expected(ball_ctx(it, {"type": d.type, "line": line, "tactic": tactic}))
+			for k in ODDS_KEYS:
+				acc[k] += float(p[k]) * float(BAT_MIX[it])
+		acc["rpb"] = _runs_per_ball(acc)
+		acc["boundary"] = float(acc["4"]) + float(acc["6"])
+		acc["type"] = d.type
+		acc["ok"] = d.ok
+		out.append(acc)
+	return out
+
 # ---------------------------------------------------------------------------------- playing a ball
 func _rng_for_ball() -> RandomNumberGenerator:
 	var rng := RandomNumberGenerator.new()

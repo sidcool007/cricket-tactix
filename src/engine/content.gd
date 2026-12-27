@@ -3,6 +3,8 @@ extends RefCounted
 ## Original, fictional content (no real teams, players or marks). See docs/ASSET_REGISTER.md.
 
 const WORLD_SEED := 2026121
+const TIER_MEAN := 69.5       # team strength gaps are compressed towards the middle: stars and weak links inside a squad matter, but the best side must lose now and then
+const TIER_SPREAD := 0.3
 
 const TEAMS := [
 	{"id": "ITN", "name": "Indus Titans", "region": "sa", "tier": 76, "c1": "1F5FD1", "c2": "F2A900", "bio": "Deep batting, spin-friendly home tracks."},
@@ -72,7 +74,7 @@ static func gen_player(rng: RandomNumberGenerator, td: Dictionary, role: String,
 	while nm == "" or used.has(nm):
 		nm = "%s %s" % [pool[0][rng.randi() % pool[0].size()], pool[1][rng.randi() % pool[1].size()]]
 	used[nm] = true
-	var tier: float = td.tier
+	var tier: float = TIER_MEAN + (float(td.tier) - TIER_MEAN) * TIER_SPREAD
 	var bat_m: float = tier + 4
 	var bowl_m: float = tier - 24
 	var kind := ""

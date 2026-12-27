@@ -16,6 +16,9 @@ func _initialize() -> void:
 	var a := OS.get_cmdline_user_args()
 	if a.size() > 0:
 		n = int(a[0])
+	for extra in a.slice(1):                       # optional CAL overrides for tuning experiments: skill=0.4 offset=41
+		var kv: PackedStringArray = extra.split("=")
+		Resolver.CAL[kv[0]] = float(kv[1])
 	var close := 0
 	var chases := 0
 	var alive_late := 0

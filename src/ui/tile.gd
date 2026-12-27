@@ -10,6 +10,7 @@ var badge := ""
 var title_size := 44
 var tag := ""   # small top-left tag e.g. "RECOMMENDED"
 var risk := 0   # 0 = none; 1..5 draws a risk meter of pips along the bottom edge
+var odds_lines: Array = []   # up to two short lines of real odds under the caption, e.g. ["avg 1.5", "out 7%"]; the last one is tinted as the danger
 
 static func make(t: String, s: String, acc: Color = Tok.GOLD) -> Tile:
 	var b := Tile.new()
@@ -62,7 +63,8 @@ func _draw() -> void:
 	var sf := Tok.font("bold")
 	var ss := UI.MIN_FONT
 	var has_sub := sub != ""
-	var total := th + (sf.get_height(ss) + 2 if has_sub else 0.0)
+	var lh: float = sf.get_height(ss) + 2.0
+	var total := th + (lh if has_sub else 0.0) + lh * odds_lines.size()
 	var y0 := (size.y - total) * 0.5 - (6.0 if risk > 0 else 0.0)
 	# gloss + accent bar
 	if not disabled:
@@ -71,6 +73,11 @@ func _draw() -> void:
 	if has_sub:
 		var sc: Color = accent.lerp(Tok.TEXT, 0.35) if not disabled else Color(Tok.TEXT_2, 0.4)
 		draw_string(sf, Vector2(4, y0 + th + sf.get_ascent(ss) + 2), sub, HORIZONTAL_ALIGNMENT_CENTER, size.x - 8, ss, sc)
+	for oi in odds_lines.size():
+		var oc: Color = Tok.TEXT_2 if oi < odds_lines.size() - 1 else Tok.DANGER_LIGHT
+		if disabled and not selected:
+			oc = Color(oc, 0.4)
+		draw_string(sf, Vector2(4, y0 + th + (lh if has_sub else 0.0) + lh * oi + sf.get_ascent(ss) + 2), String(odds_lines[oi]), HORIZONTAL_ALIGNMENT_CENTER, size.x - 8, ss, oc)
 	if risk > 0:
 		var pw := 14.0
 		var gap := 5.0
