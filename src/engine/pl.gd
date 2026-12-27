@@ -149,3 +149,7 @@ static func tags(p: Dictionary) -> Array:
 	var ordered: Array = (bowl_tags + out) if String(p.role) in ["BOWL", "AR"] else (out + bowl_tags)      # a bowler's bowling comes first
 	return ordered.slice(0, 3)
 
+static func poss(name: String) -> String:
+	## Possessive of a name: "Titans'" and "Kulkar's".
+	return name + ("'" if name.ends_with("s") or name.ends_with("S") else "'s")
+

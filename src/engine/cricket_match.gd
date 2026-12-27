@@ -254,13 +254,14 @@ func _pressure(inn: Dictionary, card: Dictionary) -> float:
 		p += 0.08
 	return clampf(p, 0.0, 0.9)
 
-func ball_ctx(intent: int, dv: Dictionary, preset: String = "") -> Dictionary:
+func ball_ctx(intent: int, dv: Dictionary, preset: String = "", bowler_i: int = -1) -> Dictionary:
 	var inn := cur()
 	var bt: Dictionary = s.teams[inn.bat]
 	var wt: Dictionary = s.teams[inn.bowl]
 	var card: Dictionary = inn.bc[inn.striker]
-	var bw: Dictionary = wt.xi[inn.bowler]
-	var wcard: Dictionary = inn.wc[inn.bowler]
+	var bi: int = inn.bowler if bowler_i < 0 else bowler_i      # a candidate bowler can be asked about without being selected
+	var bw: Dictionary = wt.xi[bi]
+	var wcard: Dictionary = inn.wc[bi]
 	var over: int = inn.balls / 6
 	var pos := field_positions(inn, preset)
 	var fsum := 0.0
@@ -271,7 +272,7 @@ func ball_ctx(intent: int, dv: Dictionary, preset: String = "") -> Dictionary:
 	var rep := 0
 	var h: Array = inn.hist
 	for k in range(h.size() - 1, maxi(h.size() - 5, -1), -1):
-		if h[k].b == inn.bowler and h[k].bt == inn.striker and h[k].d == dv.type:
+		if h[k].b == bi and h[k].bt == inn.striker and h[k].d == dv.type:
 			rep += 1
 		else:
 			break
@@ -288,7 +289,7 @@ func ball_ctx(intent: int, dv: Dictionary, preset: String = "") -> Dictionary:
 	var rep_pen: float = 3.8 * maxi(rep - 1, 0) * (0.5 if dv.get("tactic", "") == "variation" else 1.0)
 	var recent := 0
 	for k in range(h.size() - 1, maxi(h.size() - 7, -1), -1):
-		if h[k].b == inn.bowler and h[k].bd >= 4:
+		if h[k].b == bi and h[k].bd >= 4:
 			recent += 1
 	var fat: float = 0.0
 	if wcard.balls > 6:
@@ -341,6 +342,28 @@ func intent_odds() -> Dictionary:
 		acc["rpb"] = _runs_per_ball(acc)
 		acc["boundary"] = float(acc["4"]) + float(acc["6"])
 		out[it] = acc
+	return out
+
+func bowler_matchup(bi: int) -> Dictionary:
+	## How a candidate bowler looks against the batter on strike right now: {W (wicket chance per ball), rpb (runs conceded per ball), bowl (his rating)}.
+	## Averaged over everything he can bowl and over a typical intent mix. Read-only; the bowler need not be selected.
+	var out := {}
+	if s.cur < 0 or s.phase != "play":
+		return out
+	var inn := cur()
+	var p: Dictionary = s.teams[inn.bowl].xi[bi]
+	var types: Array = Pl.repertoire(p)
+	if types.is_empty():
+		return out
+	var acc := _blank_odds()
+	for t in types:
+		for it in INTENTS:
+			var e := Resolver.expected(ball_ctx(it, {"type": t, "line": "stumps", "tactic": "none"}, "", bi), true)
+			for k in ODDS_KEYS:
+				acc[k] += float(e[k]) * float(BAT_MIX[it]) / types.size()
+	out["W"] = acc["W"]
+	out["rpb"] = _runs_per_ball(acc)
+	out["bowl"] = Pl.bowl_ovr(p)
 	return out
 
 func delivery_odds(line: String = "stumps", tactic: String = "none") -> Array:

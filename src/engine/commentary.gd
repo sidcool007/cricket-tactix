@@ -36,7 +36,7 @@ static func line(m: CricketMatch, ev: Dictionary) -> String:
 		var w: Dictionary = ev.wicket
 		var who: String = sur(w.out_name)
 		match w.kind:
-			"bowled": out = head + "BOWLED! %s's stumps are shattered." % who
+			"bowled": out = head + "BOWLED! %s stumps are shattered." % Pl.poss(who)
 			"lbw": out = head + "LBW! Plumb in front, %s has to go." % who
 			"caught_behind": out = head + "CAUGHT BEHIND! %s gets a thin edge." % who
 			"stumped": out = head + "STUMPED! %s is beaten and the keeper whips off the bails." % who

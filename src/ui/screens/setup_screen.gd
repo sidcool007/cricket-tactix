@@ -178,7 +178,10 @@ func _step_match() -> void:
 			_save_prefs()
 			_render())
 		fr.add_child(t)
-	var later := UI.label("ODI and Test arrive in a later update.", 15, Tok.TEXT_2, "body")
+	var mins := {20: 28, 10: 14, 5: 7}
+	var later := UI.label("T%d takes about %d minutes at normal speed. SIM OVER and SKIP make it shorter." % [overs, int(mins.get(overs, 20))], 18, Tok.TEXT_2, "body")
+	later.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	later.custom_minimum_size = Vector2(300, 0)
 	content.add_child(later)
 	content.add_child(UI.spacer(false, 4))
 	content.add_child(UI.label("DIFFICULTY", 16, Tok.GOLD, "bold"))

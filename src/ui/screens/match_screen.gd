@@ -1079,14 +1079,20 @@ func _open_plan(new_over: bool) -> void:
 	var bbtns := {}
 	if pick_bowler:
 		var first_ok := -1
-		for b in m.available_bowlers():
+		var avail: Array = m.available_bowlers()
+		avail.sort_custom(func(x, y): return Pl.bowl_ovr(x.p) > Pl.bowl_ovr(y.p))       # best bowler first (neutral: the order is by rating, not a recommendation)
+		for b in avail:
 			var wc: Dictionary = b.card
 			var nm: String = Pl.short_name(b.p)
 			var line2: String
+			var line3 := ""
 			if b.ok:
 				line2 = "%s-%d-%d-%d  ·  %d ov left" % [UI.overs_text(wc.balls), wc.maidens, wc.runs, wc.wkts, maxi(int(b.left) / 6, 0)]
 				if b.i == coach_b:
 					line2 += "  ·  COACH"
+				var mu: Dictionary = m.bowler_matchup(int(b.i))        # what he is worth against the batter now on strike
+				if not mu.is_empty():
+					line3 = "rated %d  ·  out %d%%  ·  %.1f a ball" % [int(mu.bowl), roundi(float(mu.W) * 100.0), float(mu.rpb)]
 			else:
 				line2 = String(b.reason)
 			var btn := GButton.make("", "tab", 17)
@@ -1095,6 +1101,8 @@ func _open_plan(new_over: bool) -> void:
 			var tail := "  ·  " + String(Pl.KIND_LABEL.get(String(b.p.kind), ""))
 			# a very long name is trimmed with an ellipsis so the style and figures always stay readable inside the card
 			btn.text = "%s%s\n%s" % [UI.fit(nm, bf, bfs, 296.0 - bf.get_string_size(tail, HORIZONTAL_ALIGNMENT_LEFT, -1, bfs).x), tail, UI.fit(line2, bf, bfs, 296.0)]
+			if line3 != "":
+				btn.text += "\n" + UI.fit(line3, bf, bfs, 296.0)
 			btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			btn.clip_text = true
 			btn.disabled = not b.ok

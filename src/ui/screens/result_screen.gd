@@ -198,6 +198,59 @@ class MenuXp extends Control:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.10))
 		draw_rect(Rect2(Vector2.ZERO, Vector2(size.x * clampf(frac, 0.0, 1.0), size.y)), Tok.GOLD)
 
+class Worm extends Control:
+	## Runs after each over for both innings: the shape of the match at a glance (drawn from the stored ball record only).
+	var series: Array = []      # [{"pts": [cumulative runs after each over], "col": Color, "label": String}]
+	var max_overs := 20
+	func _draw() -> void:
+		var f := Tok.font("bold")
+		var left := 6.0
+		var bottom := size.y - 30.0
+		var top := 24.0
+		var hi := 10.0
+		for sr in series:
+			for v in sr.pts:
+				hi = maxf(hi, float(v))
+		hi = ceilf(hi / 20.0) * 20.0
+		for g in 4:
+			var y: float = bottom - (bottom - top) * g / 3.0
+			draw_line(Vector2(left, y), Vector2(size.x - 6.0, y), Color(1, 1, 1, 0.10 if g > 0 else 0.25), 1.0)
+		draw_string(f, Vector2(left, size.y - 6.0), "0", HORIZONTAL_ALIGNMENT_LEFT, -1, UI.MIN_FONT, Tok.TEXT_2)
+		draw_string(f, Vector2(size.x - 120.0, size.y - 6.0), "%d overs" % max_overs, HORIZONTAL_ALIGNMENT_RIGHT, 114.0, UI.MIN_FONT, Tok.TEXT_2)
+		draw_string(f, Vector2(left + 6.0, top - 4.0), "%d" % int(hi), HORIZONTAL_ALIGNMENT_LEFT, -1, UI.MIN_FONT, Tok.TEXT_2)
+		for sr in series:
+			var pl := PackedVector2Array([Vector2(left, bottom)])
+			for i in sr.pts.size():
+				pl.append(Vector2(left + (size.x - 12.0) * float(i + 1) / float(max_overs), bottom - (bottom - top) * float(sr.pts[i]) / hi))
+			if pl.size() >= 2:
+				draw_polyline(pl, sr.col, 4.0, true)
+				draw_circle(pl[pl.size() - 1], 6.0, sr.col)
+
+func _worm_card() -> Control:
+	var w := Worm.new()
+	w.custom_minimum_size = Vector2(0, 230)
+	w.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	w.max_overs = int(m.s.inn[0].rules.overs)
+	var legend := UI.hbox([], 16)
+	for inn in m.s.inn:
+		if inn.synthetic or inn.so or inn.overs.is_empty():
+			continue
+		var pts: Array = []
+		var run := 0
+		for ov in inn.overs:
+			if ov.is_empty():
+				continue
+			for b in ov:
+				run += int(b.runs)
+			pts.append(run)
+		var tm: Dictionary = m.team(inn.bat)
+		var col := Color(tm.c1).lightened(0.25)
+		w.series.append({"pts": pts, "col": col})
+		legend.add_child(UI.label("%s %d/%d" % [tm.abbr, inn.runs, inn.wkts], 20, col, "bold"))
+	if w.series.is_empty():
+		return null
+	return _card(UI.vbox([UI.label("RUNS OVER THE MATCH", 16, Tok.GOLD, "bold"), legend, w], 4))
+
 func _tab_summary() -> Control:
 	var r: Dictionary = m.s.result
 	var ctx: Dictionary = info.get("ctx", {})
@@ -210,6 +263,9 @@ func _tab_summary() -> Control:
 	var hl := _highlights()
 	if hl != "":
 		left.add_child(_card(UI.vbox([UI.label("MATCH HIGHLIGHTS", 16, Tok.GOLD, "bold"), _wrapped(hl, 19)], 2)))
+	var worm := _worm_card()
+	if worm != null:
+		left.add_child(worm)
 	if ctx.get("mode", "") == "scenario":
 		var st: int = info.get("stars", 0)
 		left.add_child(_card(UI.vbox([UI.label("CHALLENGE", 16, Tok.GOLD, "bold"),
@@ -299,7 +355,7 @@ func _tab_analysis() -> Control:
 			for bl in n.overs[oi]:
 				tot += int(bl.runs)
 			if tot > tp.runs:
-				tp = {"runs": tot, "txt": "Over %d of %s's innings went for %d runs." % [oi + 1, m.team(n.bat).name, tot], "bat": n.bat}
+				tp = {"runs": tot, "txt": "Over %d of %s innings went for %d runs." % [oi + 1, Pl.poss(String(m.team(n.bat).name)), tot], "bat": n.bat}
 	if tp.runs >= 10:
 		var good: bool = tp.bat == user
 		out.add_child(_card(UI.vbox([UI.label("TURNING POINT", 16, Tok.GOLD, "bold"), _wrapped(tp.txt + (" The momentum was yours." if good else " That over swung it against you."), 20)], 4)))

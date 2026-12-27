@@ -19,14 +19,14 @@ func _initialize() -> void:
 	stub.set_script(load("res://tests/stub_main.gd"))
 	G.main = stub
 	var only: Array = OS.get_cmdline_user_args()
-	for sec in ["cup", "daily", "career", "challenges", "settings", "data", "profile", "recovery", "arch", "setup", "acc", "comm", "overlay", "odds", "content"]:
+	for sec in ["cup", "daily", "career", "challenges", "settings", "data", "profile", "recovery", "arch", "setup", "acc", "comm", "overlay", "odds", "content", "ux"]:
 		if only.is_empty() or only.has(sec):
 			G.profile = G._default_profile()
 			G.discard_match()
 			await call("_sec_" + sec)
 	# A check that never ran (the section stopped early) must not look like a pass: every ID written in this file for the sections
 	# that were requested has to have reported a result.
-	var prefixes := {"cup": ["Q-CUP-"], "daily": ["Q-DAILY-"], "career": ["Q-CAR-", "Q-ACH-"], "challenges": ["Q-CHAL-"], "settings": ["Q-SET-"], "data": ["Q-DATA-"], "profile": ["Q-PROF-"], "recovery": ["Q-REC-"], "arch": ["Q-ARCH-"], "setup": ["Q-SETUP-"], "acc": ["Q-ACC-"], "comm": ["Q-COMM-"], "overlay": ["Q-OVL-", "Q-HOW-"], "odds": ["Q-ODDS-"], "content": ["Q-CONT-"]}
+	var prefixes := {"cup": ["Q-CUP-"], "daily": ["Q-DAILY-"], "career": ["Q-CAR-", "Q-ACH-"], "challenges": ["Q-CHAL-"], "settings": ["Q-SET-"], "data": ["Q-DATA-"], "profile": ["Q-PROF-"], "recovery": ["Q-REC-"], "arch": ["Q-ARCH-"], "setup": ["Q-SETUP-"], "acc": ["Q-ACC-"], "comm": ["Q-COMM-"], "overlay": ["Q-OVL-", "Q-HOW-"], "odds": ["Q-ODDS-"], "content": ["Q-CONT-"], "ux": ["Q-UX-"]}
 	var self_src := FileAccess.get_file_as_string("res://tests/qa_modules.gd")
 	var rx := RegEx.new()
 	rx.compile("req\\(\"(Q-[A-Z]+-[0-9]+)\"")
@@ -1891,3 +1891,94 @@ func _collect_label_text(n: Node, out: Array) -> void:
 		out.append(str(n.text))
 	for c in n.get_children():
 		_collect_label_text(c, out)
+
+# ================================================================================================== PLAYER-FACING CLARITY (picker, result, menu, text)
+func _sec_ux() -> void:
+	# possessives
+	req("Q-UX-01", "Possessives are written correctly: Kulkar's, Titans', Hossen's (no \"Titans's\")",
+		Pl.poss("Kulkar") == "Kulkar's" and Pl.poss("Indus Titans") == "Indus Titans'" and Pl.poss("Hossen") == "Hossen's" and Pl.poss("Husbands") == "Husbands'")
+	# the bowler picker
+	var m := _odds_match(false, 4200)
+	var scr: Control = load("res://src/ui/screens/match_screen.gd").new()
+	G.cm = m
+	G.cm_ctx = {"mode": "quick"}
+	scr.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(scr)
+	scr.setup({"resume": true})
+	await process_frame
+	await process_frame
+	if m.cur().bowler >= 0:
+		m.cur().bowler = -1
+	scr._open_plan(true)
+	await process_frame
+	var cards: Array = []
+	_collect_buttons_with(scr.overlay, "rated ", cards)
+	var ok := cards.size() >= 4
+	var detail := ""
+	var ratings: Array = []
+	var avail: Array = m.available_bowlers()
+	for c in cards:
+		var txt: String = str(c.get("text"))
+		var first_line: String = txt.split("\n")[0]
+		var matched := false
+		for b in avail:
+			var nm: String = Pl.short_name(b.p)
+			if first_line.begins_with(nm.left(6)) and b.ok:
+				var mu: Dictionary = m.bowler_matchup(int(b.i))
+				var want := "rated %d  ·  out %d%%  ·  %.1f a ball" % [int(mu.bowl), roundi(float(mu.W) * 100.0), float(mu.rpb)]
+				if txt.contains(want):
+					matched = true
+					ratings.append(int(mu.bowl))
+					break
+		if not matched:
+			ok = false
+			detail += " card '%s' does not match the engine;" % txt.replace("\n", " | ").left(70)
+	var sorted_ok := true
+	for i in range(1, ratings.size()):
+		sorted_ok = sorted_ok and ratings[i] <= ratings[i - 1]
+	scr.queue_free()
+	req("Q-UX-02", "The bowler picker shows, for every available bowler, his rating, wicket chance and runs a ball against the batter on strike (equal to the engine's figures), best-rated first", ok and sorted_ok, detail + " cards=%d sorted=%s" % [cards.size(), str(sorted_ok)])
+	# the result summary chart
+	var fm := SimLib.make_match(4300, 0, 1, 1, 20)
+	SimLib.play_out(fm, true)
+	var rs: Control = load("res://src/ui/screens/result_screen.gd").new()
+	rs.set("m", fm)
+	var wcard: Control = rs._worm_card()
+	var worm: Control = null
+	if wcard != null:
+		worm = _find_with_prop(wcard, "series")
+	var worm_ok: bool = worm != null and worm.series.size() == 2
+	if worm_ok:
+		var k := 0
+		for inn in fm.s.inn:
+			if inn.synthetic or inn.so or inn.overs.is_empty():
+				continue
+			var pts: Array = worm.series[k].pts
+			worm_ok = worm_ok and pts.size() > 0 and int(pts[pts.size() - 1]) == int(inn.runs)
+			for i in range(1, pts.size()):
+				worm_ok = worm_ok and int(pts[i]) >= int(pts[i - 1])
+			k += 1
+	rs.free()
+	req("Q-UX-03", "The result summary shows runs over the match for both innings: each line ends on the innings total and never goes down", worm_ok)
+	# menu structure
+	var menu_src := FileAccess.get_file_as_string("res://src/ui/screens/menu_screen.gd")
+	var modes_src := FileAccess.get_file_as_string("res://src/ui/screens/modes_screen.gd")
+	req("Q-UX-04", "The menu has no duplicated entry: PLAY leads to the mode choice (Quick Match, Cup, Challenges) and the card grid holds only Teams, My Stats, How To Play and Settings; a Cup in progress is one tap away",
+		menu_src.contains('Game.go("modes")') and not menu_src.contains('"Quick Match"') and menu_src.contains('"My Stats"') and menu_src.contains("HowTo.open") and menu_src.contains("TACTIX CUP") and modes_src.contains("QUICK MATCH"))
+
+func _collect_buttons_with(n: Node, needle: String, out: Array) -> void:
+	if n == null:
+		return
+	if n is BaseButton and str(n.get("text")).contains(needle):
+		out.append(n)
+	for c in n.get_children():
+		_collect_buttons_with(c, needle, out)
+
+func _find_with_prop(n: Node, prop: String) -> Control:
+	if n.get(prop) != null:
+		return n
+	for c in n.get_children():
+		var r: Control = _find_with_prop(c, prop)
+		if r != null:
+			return r
+	return null

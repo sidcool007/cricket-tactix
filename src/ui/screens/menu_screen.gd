@@ -45,19 +45,30 @@ func _ready() -> void:
 		play.glyph = "play"
 		play.pressed.connect(func(): Game.go("modes"))
 		col.add_child(play)
+	# a Cup in progress is one tap away from the menu; everything else about modes lives behind PLAY
+	var tour: Dictionary = Game.profile.tournament
+	if not tour.is_empty() and tour.stage != "done":
+		var where: String = ("Round %d of 7" % (int(tour.round) + 1)) if tour.stage == "league" else ("Semi-finals" if tour.stage == "semi" else "The Final")
+		var cup := GButton.make("TACTIX CUP  ·  %s" % where.to_upper(), "secondary", 24)
+		cup.custom_minimum_size = Vector2(0, UI.TOUCH)
+		cup.glyph = "trophy"
+		cup.pressed.connect(func(): Game.go("tournament"))
+		col.add_child(cup)
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 12)
 	var items := [
-		["Quick Match", "Play right now", "bolt", "setup"], ["Tactix Cup", "Win the trophy", "trophy", "tournament"],
-		["Challenges", "Beat the scenario", "target", "challenges"], ["Teams", "Squads and stars", "teams", "teams"],
-		["Career", "Stats and records", "stats", "stats"], ["Settings", "Sound and play", "gear", "settings"]]
+		["Teams", "Squads and stars", "teams", "teams"], ["My Stats", "Records and awards", "stats", "stats"],
+		["How To Play", "The rules in a minute", "target", "help"], ["Settings", "Sound and play", "gear", "settings"]]
 	for it in items:
 		var mc := MenuCard.make(it[0], it[1], it[2])
 		mc.custom_minimum_size = Vector2(0, 136)
 		var scr: String = it[3]
-		mc.pressed.connect(func(): Game.go(scr, {"mode": "quick"} if scr == "setup" else {}))
+		if scr == "help":
+			mc.pressed.connect(func(): HowTo.open(self))
+		else:
+			mc.pressed.connect(func(): Game.go(scr, {}))
 		grid.add_child(mc)
 	col.add_child(grid)
 	col.add_child(_daily_card())

@@ -171,10 +171,12 @@ static func _neutral(intent: int) -> Array:
 		_neutral_cache[intent] = _fm(acc, 1.0, intent)
 	return _neutral_cache[intent]
 
-static func dist(c: Dictionary, sector: int, eq: float = 0.0) -> Dictionary:
+static func dist(c: Dictionary, sector: int, eq: float = 0.0, raw_edge: float = INF) -> Dictionary:
+	## raw_edge (optional) is bat_eff - bow_eff when the caller has already worked it out; it does not depend on sector or execution.
 	var b: Dictionary = BASE[c.intent]
 	var d: Dictionary = DEL[c.dtype]
-	var gap: float = (bat_eff(c) - bow_eff(c) - CAL.offset) / 50.0 * CAL.skill
+	var raw: float = raw_edge if raw_edge != INF else bat_eff(c) - bow_eff(c)
+	var gap: float = (raw - CAL.offset) / 50.0 * CAL.skill
 	var off_mid: float = gap - CAL.mid          # CAL.mid is the gap of two equal players; ordinary pairings barely move, big mismatches count for more
 	var gap_w: float = gap + CAL.tail * off_mid * off_mid * off_mid     # only wickets and dots feel the extra weight of a big mismatch; run-scoring keeps its calibrated slope
 	var edge: float = gap + float(FIT[c.intent][c.dtype]) * CAL.fit - eq * 1.2
@@ -263,8 +265,10 @@ static func probs(c: Dictionary) -> Dictionary:
 
 const _GH_X := [-2.856970, -1.355626, 0.0, 1.355626, 2.856970]       # 5-point Gauss-Hermite nodes and weights for a normal variable
 const _GH_W := [0.01125741, 0.2220760, 0.5333333, 0.2220760, 0.01125741]
+const _GH3_X := [-1.732051, 0.0, 1.732051]                      # 3-point version: about 40% cheaper, used where a rounded figure is enough
+const _GH3_W := [0.1666667, 0.6666667, 0.1666667]
 
-static func expected(c: Dictionary) -> Dictionary:
+static func expected(c: Dictionary, fast: bool = false) -> Dictionary:
 	## The chances that resolve() really produces for this context: every fielding sector weighted as in play, and the batter's execution
 	## (a normal spread, the same one resolve() draws from) integrated out. Wides are excluded. Pure arithmetic, no random numbers.
 	## Keys: dot (no runs off the bat, including byes), 1, 2, 3, 4, 6, W (any dismissal, run-outs included). Sums to 1.
@@ -273,15 +277,18 @@ static func expected(c: Dictionary) -> Dictionary:
 	for w in sw:
 		tw += float(w)
 	var spread := exec_spread(c)
+	var raw_edge: float = bat_eff(c) - bow_eff(c)
 	var out := {"dot": 0.0, "1": 0.0, "2": 0.0, "3": 0.0, "4": 0.0, "6": 0.0, "W": 0.0}
 	for k in 8:
 		var sk: float = float(sw[k]) / tw
-		for g in _GH_X.size():
-			var d := dist(c, k, float(_GH_X[g]) * spread)
+		var nodes: Array = _GH3_X if fast else _GH_X
+		var wts: Array = _GH3_W if fast else _GH_W
+		for g in nodes.size():
+			var d := dist(c, k, float(nodes[g]) * spread, raw_edge)
 			var t := 0.0
 			for key in d:
 				t += float(d[key])
-			var wt: float = sk * float(_GH_W[g]) / t
+			var wt: float = sk * float(wts[g]) / t
 			for key in ["dot", "1", "2", "3", "4", "6"]:
 				out[key] += wt * float(d[key])
 			out["W"] += wt * (float(d["W"]) + float(d["RO"]))
