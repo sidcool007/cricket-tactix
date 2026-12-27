@@ -75,7 +75,23 @@ static func place_player(c: Dictionary, level: int, team_i: int, p: Dictionary) 
 	c.user = team_i
 
 static func xi_for(team: Dictionary) -> Array:
-	## The default XI with the person's player guaranteed a place (replacing the weakest of the others).
+	## The default XI with the person's player guaranteed a place (replacing the weakest of the others) and a batting position that suits his role:
+	## batters, keepers and all-rounders at number three, bowlers at number eight. Otherwise a lower-order player might never bat.
+	var xi: Array = _xi_with_me(team)
+	var at := -1
+	for j in xi.size():
+		if String(team.squad[xi[j]].id) == ME:
+			at = j
+	if at < 0:
+		return xi
+	var role := String(team.squad[xi[at]].role)
+	var target: int = {"BAT": 2, "WK": 2, "AR": 2, "BOWL": 7}.get(role, at)
+	var me_i: int = xi[at]
+	xi.remove_at(at)
+	xi.insert(clampi(target, 0, xi.size()), me_i)
+	return xi
+
+static func _xi_with_me(team: Dictionary) -> Array:
 	var xi: Array = Content.default_xi(team)
 	for i in team.squad.size():
 		if String(team.squad[i].id) == ME and not xi.has(i):

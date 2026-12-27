@@ -72,6 +72,23 @@ func focus_idx() -> int:
 			return i
 	return -1
 
+func _focus_bowler_pick() -> int:
+	## A captain who trusts the person's bowler: he is given every second over until his quota is used (when the rules allow it),
+	## so a player career is not a string of matches in which he never gets the ball.
+	if not (focus_mode() and user_is_bowling()):
+		return -1
+	var inn := cur()
+	var fi := focus_idx()
+	var p: Dictionary = s.teams[inn.bowl].xi[fi]
+	if not Pl.can_bowl(p) or Pl.bowl_ovr(p) < 35:
+		return -1
+	if inn.balls / 6 % 2 != 1 or int(inn.wc[fi].balls) / 6 >= int(inn.rules.max_bowler_overs):
+		return -1
+	for b in available_bowlers():
+		if int(b.i) == fi and b.ok:
+			return fi
+	return -1
+
 func user_acts_now() -> bool:
 	## True when the person must decide the next ball: always in a normal match; in focus mode only when his player is on strike
 	## or is the bowler of the over.
@@ -815,7 +832,8 @@ func ai_prepare() -> void:
 		return
 	if s.user != inn.bowl or focus_mode():          # in focus mode the AI captain also runs the user's side
 		if inn.bowler < 0:
-			set_bowler(AI.choose_bowler(self))
+			var fp := _focus_bowler_pick()
+			set_bowler(fp if fp >= 0 else AI.choose_bowler(self))
 		if inn.field_stale:
 			set_field(AI.choose_field(self))
 

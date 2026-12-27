@@ -2361,6 +2361,27 @@ func _sec_life() -> void:
 						wk_sum += int(inn.wc[i].wkts)
 	req("Q-LIFE-15", "The player's match figures are read from the real scorecard (runs %d, wickets %d) and match points follow a fixed formula" % [cardsum, wk_sum],
 		int(pst.matches) == 1 and int(pst.runs) == cardsum and int(pst.wkts) == wk_sum and absf(float(pst.pts) - Career.match_points(pst)) < 0.001 and absf(Career.match_points({"runs": 50, "balls": 25, "wkts": 0, "wruns": 0, "wballs": 0}) - 70.0) < 0.001 and absf(Career.match_points({"runs": 0, "balls": 0, "wkts": 3, "wruns": 20, "wballs": 24}) - 66.0) < 0.001, str(pst))
+	# involvement: a created player must actually get to play (not sit out matches)
+	var inv_ok := true
+	var inv_detail := ""
+	for role in [["BAT", 0.9, 0.0], ["WK", 0.85, 0.0], ["AR", 0.8, 0.8], ["BOWL", 0.0, 0.9]]:
+		var batted := 0
+		var bowled := 0
+		var n_inv := 10
+		for k in n_inv:
+			var ic := _player_career(role[0], (k * 3 + 1) % 8, 9500 + k)
+			var im := _focus_match(ic, 9600 + k)
+			_play_focus(im)
+			var is_ := Career.stats_from_match(im)
+			if int(is_.balls) > 0:
+				batted += 1
+			if int(is_.wballs) > 0:
+				bowled += 1
+		var bf := float(batted) / n_inv
+		var wf := float(bowled) / n_inv
+		inv_detail += " %s bat %.0f%% bowl %.0f%%;" % [role[0], bf * 100.0, wf * 100.0]
+		inv_ok = inv_ok and bf >= float(role[1]) and wf >= float(role[2])
+	req("Q-LIFE-20", "A created player gets to play: over 10 matches each, batters and keepers face a ball in at least 85-90% of them, all-rounders bat and bowl in at least 80%, bowlers bowl in at least 90% (never a string of matches without involvement)", inv_ok, inv_detail)
 	# season outcomes
 	var up := _player_career("BAT", 1, 8400)
 	Career.sim_season(up)
