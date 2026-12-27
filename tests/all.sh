@@ -51,7 +51,7 @@ print("CALIB OK "+", ".join(f"{n} {v}" for n,v,_,_ in checks) if not bad else "C
 PY
 verdict "calibration bands (150 matches)" "$R/logs/calib.check" "CALIB OK" "CALIB FAIL"
 T=300 gd strength tests/strength_probe.gd -- 100;  verdict "team strength spread (best v worst 50-78%)" "$R/logs/strength.log" "team 0 beats team 7: (5[0-9]|6[0-9]|7[0-8])% of" "SCRIPT ERROR"
-T=400 gd experience tests/experience.gd -- 120;  verdict "experience guardrails (tension, boredom)" "$R/logs/experience.log" "EXPERIENCE SUMMARY 0 guardrails failed" "EXPERIENCE FAIL|SCRIPT ERROR"
+T=900 gd experience tests/experience.gd -- 500;  verdict "experience guardrails (tension, boredom)" "$R/logs/experience.log" "EXPERIENCE SUMMARY 0 guardrails failed" "EXPERIENCE FAIL|SCRIPT ERROR"
 
 if [ "$MODE" = full ]; then
   T=1500 gd strat tests/strategies.gd -- 30 10 2
