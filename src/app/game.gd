@@ -10,6 +10,7 @@ const SCREENS := {
 	"teams": "res://src/ui/screens/teams_screen.gd", "stats": "res://src/ui/screens/stats_screen.gd",
 	"settings": "res://src/ui/screens/settings_screen.gd", "tournament": "res://src/ui/screens/tournament_screen.gd",
 	"challenges": "res://src/ui/screens/challenges_screen.gd", "credits": "res://src/ui/screens/credits_screen.gd",
+	"roster": "res://src/ui/screens/roster_screen.gd",
 }
 const ACHIEVEMENTS := {
 	"first_win": ["First Victory", "Win your first match."],
@@ -41,8 +42,8 @@ var main: Control
 var _stack: Array = []
 
 func _ready() -> void:
-	world = Content.world()
 	load_profile()
+	rebuild_world()
 
 func load_profile() -> void:
 	## Defaults first, then the saved profile merged over them (so a profile saved by an older build gains any new fields).
@@ -62,7 +63,7 @@ func _default_profile() -> Dictionary:
 	return {"v": 1, "settings": {"master": 0.9, "sfx": 0.9, "crowd": 0.5, "music": 0.6, "mute": false, "anim": 1, "hints": true, "vibrate": true, "calm": false, "diff": 1, "team": 0, "overs": 20},
 		"stats": {"matches": 0, "wins": 0, "runs": 0, "wickets": 0, "fours": 0, "sixes": 0, "best": 0, "best_name": "", "best_fig": ""},
 		"history": [], "stars": {}, "ach": {}, "cups": 0, "tournament": {},
-		"daily": {"done_day": -1, "streak": 0, "best": 0, "wins": 0}, "xp": 0}
+		"daily": {"done_day": -1, "streak": 0, "best": 0, "wins": 0}, "xp": 0, "roster": {"v": 1, "teams": {}, "players": {}}}
 
 func _merge(dst: Dictionary, src: Dictionary) -> void:
 	for k in src:
@@ -74,10 +75,21 @@ func _merge(dst: Dictionary, src: Dictionary) -> void:
 func reset_career() -> void:
 	## Erases stats, stars, achievements, history, the cup, daily progress and XP. Settings are kept. Any saved match goes too.
 	var keep: Dictionary = profile.settings
+	var keep_roster: Dictionary = profile.get("roster", Roster.empty())      # the names the player typed are content, not progress
 	profile = _default_profile()
 	profile.settings = keep
+	profile.roster = keep_roster
 	discard_match()
 	save_profile()
+
+func rebuild_world() -> void:
+	## The built-in fictional world with the player's own name edits layered on top.
+	world = Roster.apply(Content.world(), profile.get("roster", Roster.empty()))
+
+func set_roster(ov: Dictionary) -> void:
+	profile["roster"] = ov
+	save_profile()
+	rebuild_world()
 
 func save_profile() -> void:
 	SaveStore.write("profile", profile)

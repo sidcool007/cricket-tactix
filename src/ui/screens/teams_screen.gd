@@ -49,6 +49,10 @@ func _fill() -> void:
 	var t: Dictionary = Game.world[sel]
 	squad_box.add_child(UI.hbox([Crest.make(t, 50), _hdr(t), UI.spacer(),
 		UI.vbox([UI.label(str(int(t.tier)), 36, Tok.GOLD, "display", HORIZONTAL_ALIGNMENT_CENTER), UI.label("TEAM RATING", 12, Tok.TEXT_2, "bold")], -4)], 12))
+	var edit := GButton.make("EDIT NAMES", "ghost", 20)
+	edit.custom_minimum_size = Vector2(0, UI.TOUCH)
+	edit.pressed.connect(func(): Game.go("roster", {"team": sel}))
+	squad_box.add_child(edit)
 	var order: Array = range(t.squad.size())
 	order.sort_custom(func(a, b): return Pl.overall(t.squad[a]) > Pl.overall(t.squad[b]))
 	for i in order:

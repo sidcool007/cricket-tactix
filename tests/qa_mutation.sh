@@ -4,7 +4,7 @@
 # usage: tests/qa_mutation.sh [log-file]       (about 10 minutes)
 cd "$(dirname "$0")/.." || exit 2
 LOG=${1:-build/qa_mutation.log}; mkdir -p "$(dirname "$LOG")"; : > "$LOG"
-FILES="src/app/game.gd src/app/streak.gd src/engine/content.gd src/engine/tournament.gd src/engine/ai.gd src/engine/save_store.gd src/ui/screens/setup_screen.gd src/engine/cricket_match.gd src/engine/commentary.gd src/ui/screens/match_screen.gd src/engine/resolver.gd src/engine/pl.gd src/ui/screens/result_screen.gd"
+FILES="src/app/game.gd src/app/streak.gd src/engine/content.gd src/engine/tournament.gd src/engine/ai.gd src/engine/save_store.gd src/ui/screens/setup_screen.gd src/engine/cricket_match.gd src/engine/commentary.gd src/ui/screens/match_screen.gd src/engine/resolver.gd src/engine/pl.gd src/ui/screens/result_screen.gd src/engine/roster.gd"
 git diff --quiet -- $FILES || { echo "refusing: uncommitted changes in $FILES"; exit 2; }
 trap 'git checkout -- $FILES' EXIT
 FAILS=0
@@ -94,4 +94,10 @@ mut M37-possessive-wrong      src/engine/pl.gd 'if name.ends_with("s") or name.e
 mut M38-worm-skips-last-ball  src/ui/screens/result_screen.gd '			for b in ov:
 				run += int(b.runs)' '			for b in ov.slice(0, maxi(ov.size() - 1, 0)):
 				run += int(b.runs)' ux Q-UX-03
+mut M39-paste-ignores-version src/engine/roster.gd 'if not parsed.has("v") or int(parsed.v) != VERSION:' 'if false:' roster Q-ROST-04
+mut M40-reset-wipes-roster    src/app/game.gd '	profile.roster = keep_roster' '	pass' roster Q-ROST-05
+mut M41-apply-edits-in-place  src/engine/roster.gd '	var out: Array = world.duplicate(true)
+	var teams: Dictionary = ov.get("teams", {})' '	var out: Array = world
+	var teams: Dictionary = ov.get("teams", {})' roster Q-ROST-02
+mut M42-control-chars-kept    src/engine/roster.gd 'if code < 32 or code == 127 or (code >= 0x80 and code < 0xA0) or code == 0x200B or code == 0x202E or code == 0x2066 or code == 0x2067:' 'if code == 127:' roster Q-ROST-01
 echo; [ $FAILS -eq 0 ] && echo "ALL QA MUTATIONS CAUGHT" || echo "$FAILS NOT CAUGHT"; exit $((FAILS>0))

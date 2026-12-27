@@ -19,14 +19,14 @@ func _initialize() -> void:
 	stub.set_script(load("res://tests/stub_main.gd"))
 	G.main = stub
 	var only: Array = OS.get_cmdline_user_args()
-	for sec in ["cup", "daily", "career", "challenges", "settings", "data", "profile", "recovery", "arch", "setup", "acc", "comm", "overlay", "odds", "content", "ux"]:
+	for sec in ["cup", "daily", "career", "challenges", "settings", "data", "profile", "recovery", "arch", "setup", "acc", "comm", "overlay", "odds", "content", "ux", "roster"]:
 		if only.is_empty() or only.has(sec):
 			G.profile = G._default_profile()
 			G.discard_match()
 			await call("_sec_" + sec)
 	# A check that never ran (the section stopped early) must not look like a pass: every ID written in this file for the sections
 	# that were requested has to have reported a result.
-	var prefixes := {"cup": ["Q-CUP-"], "daily": ["Q-DAILY-"], "career": ["Q-CAR-", "Q-ACH-"], "challenges": ["Q-CHAL-"], "settings": ["Q-SET-"], "data": ["Q-DATA-"], "profile": ["Q-PROF-"], "recovery": ["Q-REC-"], "arch": ["Q-ARCH-"], "setup": ["Q-SETUP-"], "acc": ["Q-ACC-"], "comm": ["Q-COMM-"], "overlay": ["Q-OVL-", "Q-HOW-"], "odds": ["Q-ODDS-"], "content": ["Q-CONT-"], "ux": ["Q-UX-"]}
+	var prefixes := {"cup": ["Q-CUP-"], "daily": ["Q-DAILY-"], "career": ["Q-CAR-", "Q-ACH-"], "challenges": ["Q-CHAL-"], "settings": ["Q-SET-"], "data": ["Q-DATA-"], "profile": ["Q-PROF-"], "recovery": ["Q-REC-"], "arch": ["Q-ARCH-"], "setup": ["Q-SETUP-"], "acc": ["Q-ACC-"], "comm": ["Q-COMM-"], "overlay": ["Q-OVL-", "Q-HOW-"], "odds": ["Q-ODDS-"], "content": ["Q-CONT-"], "ux": ["Q-UX-"], "roster": ["Q-ROST-"]}
 	var self_src := FileAccess.get_file_as_string("res://tests/qa_modules.gd")
 	var rx := RegEx.new()
 	rx.compile("req\\(\"(Q-[A-Z]+-[0-9]+)\"")
@@ -1982,3 +1982,89 @@ func _find_with_prop(n: Node, prop: String) -> Control:
 		if r != null:
 			return r
 	return null
+
+# ================================================================================================== ROSTER EDITING (player-typed names)
+func _sec_roster() -> void:
+	var base: Array = Content.world()
+	var messy := "  Mo\u202Ehammed \t  Ali\u0007  "
+	var long_name := "A".repeat(60)
+	req("Q-ROST-01", "Typed names are cleaned: control and direction-override characters removed, spaces collapsed, trimmed, limited to 24 characters, and a name without any letter is refused",
+		Roster.clean(messy, 24) == "Mohammed Ali" and Roster.clean(long_name, 24).length() == 24 and Roster.clean("1234 !!", 24) == "" and Roster.clean("   ", 24) == "" and Roster.clean_abbr("ab1") == "AB1" and Roster.clean_abbr("x") == "" and Roster.clean_abbr("toolong") == "TOOL")
+	var before := var_to_bytes(base)
+	var ov := Roster.empty()
+	ov.teams["ITN"] = {"name": "Mumbai Strikers", "abbr": "mum"}
+	ov.players["ITN00"] = {"name": "Test Player"}
+	ov.players["NOPE99"] = {"name": "Ghost"}
+	var edited: Array = Roster.apply(base, ov)
+	var ratings_same := true
+	for i in 8:
+		for k in base[i].squad.size():
+			ratings_same = ratings_same and var_to_bytes(base[i].squad[k].a) == var_to_bytes(edited[i].squad[k].a) and base[i].squad[k].id == edited[i].squad[k].id and base[i].squad[k].role == edited[i].squad[k].role
+	req("Q-ROST-02", "Applying edits renames the team, its code and the player, ignores unknown ids, never touches ratings, roles or ids, and does not modify the world it was given",
+		edited[0].name == "Mumbai Strikers" and edited[0].abbr == "MUM" and edited[0].squad[0].name == "Test Player" and ratings_same and var_to_bytes(base) == before and edited[1].name == base[1].name)
+	var text := Roster.to_text(edited)
+	var back := Roster.from_text(text, base)
+	var again: Array = Roster.apply(base, back.overrides)
+	req("Q-ROST-03", "Copy then paste is lossless: exporting every name and importing it again rebuilds exactly the same world", back.ok and var_to_bytes(again) == var_to_bytes(edited) and int(back.ignored) == 0)
+	var bad_cases := {
+		"empty": "", "not json": "hello {", "a list": "[1,2,3]", "future format": "{\"v\": 2, \"teams\": {}, \"players\": {}}", "no version": "{\"teams\": {}}",
+		"teams not a dict": "{\"v\": 1, \"teams\": 5, \"players\": {}}", "player without name": "{\"v\": 1, \"teams\": {}, \"players\": {\"ITN01\": {}}}",
+		"letterless name": "{\"v\": 1, \"teams\": {}, \"players\": {\"ITN01\": {\"name\": \"12345\"}}}", "bad team code": "{\"v\": 1, \"teams\": {\"ITN\": {\"abbr\": \"!\"}}, \"players\": {}}",
+		"too long": "{\"v\": 1, \"pad\": \"" + "x".repeat(61000) + "\"}"}
+	var rej_ok := true
+	var rdetail := ""
+	for k in bad_cases:
+		var r := Roster.from_text(bad_cases[k], base)
+		if r.ok or String(r.error) == "" or not r.overrides.teams.is_empty() or not r.overrides.players.is_empty():
+			rej_ok = false
+			rdetail += " %s was not rejected cleanly;" % k
+	var part := Roster.from_text("{\"v\": 1, \"teams\": {\"ZZZ\": {\"name\": \"X\"}}, \"players\": {\"ITN02\": {\"name\": \"Real Name\"}}}", base)
+	req("Q-ROST-04", "A bad paste (empty, not JSON, wrong format, damaged entries, nameless players, bad codes, oversize) is rejected with a message and changes nothing; unknown ids in an otherwise good paste are counted and skipped",
+		rej_ok and part.ok and int(part.changed) == 1 and int(part.ignored) == 1 and part.overrides.players["ITN02"].name == "Real Name", rdetail)
+	# persistence: saved in the profile, survives a restart and a career reset
+	G.profile = G._default_profile()
+	G.rebuild_world()
+	G.set_roster(ov)
+	var on_disk := SaveStore.read("profile")
+	var saved_ok: bool = not on_disk.is_empty() and on_disk.roster.teams.ITN.name == "Mumbai Strikers" and G.world[0].name == "Mumbai Strikers"
+	G.load_profile()
+	G.rebuild_world()
+	var restart_ok: bool = G.world[0].name == "Mumbai Strikers" and G.world[0].squad[0].name == "Test Player"
+	G.reset_career()
+	G.rebuild_world()
+	var reset_ok: bool = G.world[0].name == "Mumbai Strikers"
+	G.set_roster(Roster.empty())
+	req("Q-ROST-05", "Edits are saved in the profile, are still there after a restart, and survive a career reset (they are content, not progress); an empty roster restores the original world",
+		saved_ok and restart_ok and reset_ok and G.world[0].name == base[0].name and G.world[0].squad[0].name == base[0].squad[0].name)
+	# edited names reach the match: scorecard, commentary and the match save
+	var ov2 := Roster.empty()
+	ov2.players["ITN00"] = {"name": "Zorro Quintanilla"}
+	ov2.teams["ORB"] = {"name": "Perth Pirates", "abbr": "PRP"}
+	G.set_roster(ov2)
+	var m: CricketMatch = G.new_match_for(0, 1, {"seed": 9100, "diff": 1, "overs": 5})
+	SimLib.play_out(m, true)
+	var found_player := false
+	var in_text := false
+	for inn in m.s.inn:
+		for e in inn.log:
+			if String(e.batter).contains("Quintanilla") or String(e.bowler).contains("Quintanilla"):
+				found_player = true
+			if String(e.text).contains("Quintanilla"):
+				in_text = true
+	var saved_names: bool = var_to_str(SaveStore.unpack(SaveStore.pack({"m": m.s})).m).contains("Zorro Quintanilla")
+	req("Q-ROST-06", "A renamed player and team appear in the match: team names and abbreviations in the state, the player in the ball log, commentary and the saved match",
+		m.s.teams[1].name == "Perth Pirates" and m.s.teams[1].abbr == "PRP" and found_player and in_text and saved_names, "player_in_log=%s in_text=%s saved=%s" % [str(found_player), str(in_text), str(saved_names)])
+	G.set_roster(Roster.empty())
+	# the editor screen writes what was typed, and blank goes back to the original
+	var scr: Control = load("res://src/ui/screens/roster_screen.gd").new()
+	scr.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(scr)
+	scr.setup({"team": 2})
+	scr.name_edit.text = "Lahore Lions"
+	scr.player_edits[0][1].text = "  Imaan   Farooq "
+	scr.player_edits[1][1].text = ""
+	var oe: Dictionary = scr.current_overrides()
+	var tid: String = String(base[2].id)
+	var ui_ok: bool = oe.teams[tid].name == "Lahore Lions" and not oe.teams[tid].has("abbr") and oe.players[String(base[2].squad[0].id)].name == "Imaan Farooq" and not oe.players.has(String(base[2].squad[1].id))
+	scr.queue_free()
+	req("Q-ROST-07", "The editor screen produces exactly the edits typed (cleaned), and a blank field means the original name", ui_ok, str(oe).left(200))
