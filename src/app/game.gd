@@ -143,7 +143,7 @@ func _default_profile() -> Dictionary:
 	return {"v": 1, "settings": {"master": 0.9, "sfx": 0.9, "crowd": 0.5, "music": 0.6, "mute": false, "anim": 1, "hints": true, "vibrate": true, "calm": false, "diff": 1, "team": 0, "overs": 20},
 		"stats": {"matches": 0, "wins": 0, "runs": 0, "wickets": 0, "fours": 0, "sixes": 0, "best": 0, "best_name": "", "best_fig": ""},
 		"history": [], "stars": {}, "ach": {}, "cups": 0, "tournament": {},
-		"daily": {"done_day": -1, "streak": 0, "best": 0, "wins": 0}, "xp": 0, "roster": {"v": 1, "teams": {}, "players": {}}}
+		"daily": {"done_day": -1, "streak": 0, "best": 0, "wins": 0}, "xp": 0, "roster": {"v": 1, "teams": {}, "players": {}}, "tips": {}}
 
 func _merge(dst: Dictionary, src: Dictionary) -> void:
 	for k in src:
@@ -156,9 +156,11 @@ func reset_career() -> void:
 	## Erases stats, stars, achievements, history, the cup, daily progress and XP. Settings are kept. Any saved match goes too.
 	var keep: Dictionary = profile.settings
 	var keep_roster: Dictionary = profile.get("roster", Roster.empty())      # the names the player typed are content, not progress
+	var keep_tips: Dictionary = profile.get("tips", {})
 	profile = _default_profile()
 	profile.settings = keep
 	profile.roster = keep_roster
+	profile.tips = keep_tips
 	discard_match()
 	save_profile()
 
@@ -207,6 +209,17 @@ func stack_empty() -> bool:
 
 func clear_stack() -> void:
 	_stack.clear()
+
+func show_tip(id: String, text: String) -> bool:
+	## A short hint shown once, at the moment it is useful (never a long tutorial). Returns true if it was shown now.
+	var tips: Dictionary = profile.get("tips", {})
+	if tips.has(id):
+		return false
+	tips[id] = true
+	profile["tips"] = tips
+	save_profile()
+	notify(text, "info")
+	return true
 
 func notify(text: String, kind: String = "info") -> void:
 	toast.emit(text, kind)

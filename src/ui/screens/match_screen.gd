@@ -717,6 +717,7 @@ func _build_bat_action() -> void:
 		var hi := _hint_intent()
 		rec = int(hi.intent)
 		why = hi.why
+	Game.show_tip("bat", "Tap a shot. Under each: the runs you can expect a ball and your chance of getting out. ODDS shows every outcome.")
 	var odds: Dictionary = m.intent_odds()       # real numbers from the same formula the resolver uses
 	for it in INTENTS:
 		var t := Tile.make(str(it[0]), it[1], it[2])
@@ -1078,6 +1079,8 @@ func _open_plan(new_over: bool) -> void:
 	var pick_bowler: bool = new_over and inn.bowler < 0
 	var st := {"field": String(inn.field), "bowler": -1}   # nothing is written to the match until the player confirms
 	var vp_h: float = get_viewport_rect().size.y
+	if pick_bowler:
+		Game.show_tip("bowl", "Each bowler shows his rating and how he looks against the batter on strike: out % and runs a ball.")
 	var v := UI.vbox([], 8)
 	var title := ("OVER %d  ·  SELECT BOWLER" % (inn.balls / 6 + 1)) if pick_bowler else "SET THE FIELD"
 	v.add_child(UI.label(title, 30, Tok.GOLD, "display"))

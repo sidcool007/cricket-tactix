@@ -55,6 +55,14 @@ func _ready() -> void:
 		cup.glyph = "trophy"
 		cup.pressed.connect(func(): Game.go("tournament"))
 		col.add_child(cup)
+	if not Game.career.is_empty():
+		var cr: Dictionary = Game.career
+		var ph := "RETIRED" if cr.phase == "retired" else ("OFF-SEASON" if cr.phase == "offseason" else "SEASON %d" % int(cr.season))
+		var cb := GButton.make("CAREER  ·  %s  ·  %s" % [String(Career.LEVELS[int(cr.level)].short), ph], "secondary", 24)
+		cb.custom_minimum_size = Vector2(0, UI.TOUCH)
+		cb.glyph = "stats"
+		cb.pressed.connect(func(): Game.go("career"))
+		col.add_child(cb)
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 12)

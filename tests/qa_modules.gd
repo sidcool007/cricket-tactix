@@ -1965,6 +1965,19 @@ func _sec_ux() -> void:
 	var modes_src := FileAccess.get_file_as_string("res://src/ui/screens/modes_screen.gd")
 	req("Q-UX-04", "The menu has no duplicated entry: PLAY leads to the mode choice (Quick Match, Cup, Challenges) and the card grid holds only Teams, My Stats, How To Play and Settings; a Cup in progress is one tap away",
 		menu_src.contains('Game.go("modes")') and not menu_src.contains('"Quick Match"') and menu_src.contains('"My Stats"') and menu_src.contains("HowTo.open") and menu_src.contains("TACTIX CUP") and modes_src.contains("QUICK MATCH"))
+	_sec_tips()
+
+func _sec_tips() -> void:
+	G.profile = G._default_profile()
+	var first: bool = G.show_tip("t_test", "Hello")
+	var again: bool = G.show_tip("t_test", "Hello")
+	var on_disk := SaveStore.read("profile")
+	G.reset_career()
+	var kept: bool = G.profile.tips.has("t_test") and not G.show_tip("t_test", "Hello")
+	var menu_src := FileAccess.get_file_as_string("res://src/ui/screens/menu_screen.gd")
+	var ms_src := FileAccess.get_file_as_string("res://src/ui/screens/match_screen.gd")
+	req("Q-UX-05", "Tips are shown once, at the moment they matter (first batting decision, first bowler choice), are remembered on disk and survive a career reset; the menu offers the career in progress",
+		first and not again and on_disk.tips.has("t_test") and kept and ms_src.contains('show_tip("bat"') and ms_src.contains('show_tip("bowl"') and menu_src.contains('"CAREER  ·  %s  ·  %s"'))
 
 func _collect_buttons_with(n: Node, needle: String, out: Array) -> void:
 	if n == null:
