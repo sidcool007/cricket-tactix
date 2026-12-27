@@ -101,6 +101,11 @@ for sz in 540x960 720x1280; do
   AUDIT="st_${sz}_achievements" tests/shot.sh stats "$R/shots/st_${sz}_achievements.png" $sz 1.0 '{}' '' tab_achievements >> "$R/logs/shots.log" 2>&1
   AUDIT="st_${sz}_playercard" tests/shot.sh teams "$R/shots/st_${sz}_playercard.png" $sz 1.0 '{}' '' playercard >> "$R/logs/shots.log" 2>&1
   AUDIT="st_${sz}_odds" tests/shot.sh match "$R/shots/st_${sz}_odds.png" $sz 1.5 '{"role":"bat","balls":7}' match odds >> "$R/logs/shots.log" 2>&1
+  XDG_DATA_HOME=$(mktemp -d) AUDIT="st_${sz}_career_new" tests/shot.sh career "$R/shots/st_${sz}_career_new.png" $sz 1.2 '{}' >> "$R/logs/shots.log" 2>&1
+  XDG_DATA_HOME=$(mktemp -d) AUDIT="st_${sz}_career_mid" tests/shot.sh career "$R/shots/st_${sz}_career_mid.png" $sz 1.2 '{"midseason":true}' career >> "$R/logs/shots.log" 2>&1
+  XDG_DATA_HOME=$(mktemp -d) AUDIT="st_${sz}_career_off" tests/shot.sh career "$R/shots/st_${sz}_career_off.png" $sz 1.2 '{"seasons":1}' career >> "$R/logs/shots.log" 2>&1
+  XDG_DATA_HOME=$(mktemp -d) AUDIT="st_${sz}_career_player" tests/shot.sh career "$R/shots/st_${sz}_career_player.png" $sz 1.2 '{"kind":"player","seasons":1}' career >> "$R/logs/shots.log" 2>&1
+  AUDIT="st_${sz}_roster" tests/shot.sh roster "$R/shots/st_${sz}_roster.png" $sz 1.2 '{"team":3}' >> "$R/logs/shots.log" 2>&1
   AUDIT="st_${sz}_twoline" tests/shot.sh match "$R/shots/st_${sz}_twoline.png" $sz 1.5 '{"role":"bat","balls":7,"twoline":true}' match >> "$R/logs/shots.log" 2>&1
   AUDIT="st_${sz}_over14" tests/shot.sh match "$R/shots/st_${sz}_over14.png" $sz 1.5 '{"role":"bat","balls":7}' match overdemo14 >> "$R/logs/shots.log" 2>&1
   AUDIT="st_${sz}_result_sc" tests/shot.sh result "$R/shots/st_${sz}_result_sc.png" $sz 1.0 '{}' result tab_scorecard >> "$R/logs/shots.log" 2>&1
