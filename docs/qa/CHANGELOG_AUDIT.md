@@ -15,6 +15,8 @@ Every change made under the QA mandate, in commit order (oldest first), with the
 | M7 | 3164b31, 4646d02 | CI-breaking line-number mutation fixed; layout audit hardened; commentary for wicket-on-extra shortened; best-bowling tie check; mutations repaired; gate G1 (qa-mutation stage FAILED, explained) and G2 (all stages PASS) | T-07, T-08, T-09, QA-D016 | `evidence/G1-*`, `evidence/G2-*` |
 | M8 | (final commit set) | Match-screen scenery baked into one texture (**not visible**, same picture; 1946-2993 -> 134-179 draw calls), draw-call budget in the gate, version 0.3.5 (code 9), CHANGELOG, `docs/.gdignore`, generated traceability matrix, the five QA documents | QA-D017, QA-D013 | `evidence/perf_drawcalls_before_after.txt`, `evidence/G4-*` |
 
+| M9 | 2ea845c..1371bfd | Player-perspective round (tasks A, I, H, B, C, D, J): odds on screen and a measured rating effect, content quality, UI clarity, roster editor, Captain and Player Career, tips. 66 new checks (Q-ODDS, Q-CONT, Q-UX, Q-ROST, Q-LIFE), 20 new mutations | QA-D019..D023 | `evidence/G5-*`, `evidence/G6-*` |
+
 ## What was not changed
 
 * Calibration constants, ratings, outcome probabilities, difficulty behaviour: unchanged. The calibration bands were re-measured in every gate (see TEST_COVERAGE).
