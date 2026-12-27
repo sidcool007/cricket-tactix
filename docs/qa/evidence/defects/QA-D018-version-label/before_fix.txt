@@ -1,0 +1,1 @@
+QA Q-ARCH-10 FAIL The version number shown in the game (project.godot) equals the version of the Android build (export preset): the menu must not say a different version from the APK  [in-game '0.3.4' vs build '0.3.5']

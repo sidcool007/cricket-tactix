@@ -1,0 +1,2 @@
+QA Q-ARCH-10 PASS The version number shown in the game (project.godot) equals the version of the Android build (export preset): the menu must not say a different version from the APK
+QA SUMMARY 10 checks, 0 failed

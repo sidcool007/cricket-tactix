@@ -1062,6 +1062,15 @@ func _sec_arch() -> void:
 	req("Q-ARCH-07", "No credentials or tokens committed in game code, tests or tools", secrets.is_empty(), str(secrets))
 	req("Q-ARCH-08", "Debug and developer hooks are inert in a normal launch: every dev mode needs an explicit command-line flag or a marker file the player never creates",
 		FileAccess.get_file_as_string("res://src/app/main.gd").contains("OS.get_cmdline_user_args()") and FileAccess.get_file_as_string("res://src/app/main.gd").contains("user://autotest"))
+	var ver_pg := ""
+	for ln in ini.split("\n"):
+		if ln.begins_with("config/version="):
+			ver_pg = ln.split("=")[1].strip_edges().trim_prefix("\"").trim_suffix("\"")
+	var ver_exp := ""
+	for ln in exp.split("\n"):
+		if ln.begins_with("version/name="):
+			ver_exp = ln.split("=")[1].strip_edges().trim_prefix("\"").trim_suffix("\"")
+	req("Q-ARCH-10", "The version number shown in the game (project.godot) equals the version of the Android build (export preset): the menu must not say a different version from the APK", ver_pg != "" and ver_pg == ver_exp, "in-game '%s' vs build '%s'" % [ver_pg, ver_exp])
 	# save schema is versioned, and every persisted structure carries a version
 	var d: Dictionary = G._default_profile()
 	req("Q-ARCH-09", "Saved structures are versioned: the save wrapper has a format version, the profile has 'v', rules have 'version', a match has 'v'",
