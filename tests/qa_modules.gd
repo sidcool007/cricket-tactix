@@ -1659,36 +1659,40 @@ func _sec_odds() -> void:
 	# honesty: what is shown is what the resolver produces
 	var worst := 0.0
 	var wdetail := ""
-	for cfg in [[4100, 6, "good"], [4101, 4, "stock"], [4102, 1, "stock"], [4103, 2, "stock"]]:
+	for cfg in [[4100, 6], [4101, 4], [4102, 1], [4103, 2]]:
 		var mm := _odds_match(true, cfg[0])
-		var dv := {"type": _first_legal(mm), "line": "stumps", "tactic": "none"}
-		var c := mm.ball_ctx(cfg[1], dv)
-		var shown := Resolver.expected(c)
+		var shown: Dictionary = mm.intent_odds()[cfg[1]]          # the figures the screen is given, not a helper's output
+		var legal_types: Array = []
+		for d in mm.deliveries(mm.cur().bowler):
+			if d.ok:
+				legal_types.append(String(d.type))
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 7
 		var cnt := {"dot": 0, "1": 0, "2": 0, "3": 0, "4": 0, "6": 0, "W": 0}
 		var legal := 0
-		for i in 20000:
-			var r := Resolver.resolve(c, rng)
-			if r.extra == "wide":
-				continue
-			legal += 1
-			if not r.wicket.is_empty():
-				cnt["W"] += 1
-			elif r.boundary == 4:
-				cnt["4"] += 1
-			elif r.boundary == 6:
-				cnt["6"] += 1
-			elif r.bat_runs >= 1 and r.bat_runs <= 3:
-				cnt[str(r.bat_runs)] += 1
-			else:
-				cnt["dot"] += 1
+		for t in legal_types:
+			var c := mm.ball_ctx(cfg[1], {"type": t, "line": "stumps", "tactic": "none"})
+			for i in 20000 / legal_types.size():
+				var r := Resolver.resolve(c, rng)
+				if r.extra == "wide":
+					continue
+				legal += 1
+				if not r.wicket.is_empty():
+					cnt["W"] += 1
+				elif r.boundary == 4:
+					cnt["4"] += 1
+				elif r.boundary == 6:
+					cnt["6"] += 1
+				elif r.bat_runs >= 1 and r.bat_runs <= 3:
+					cnt[str(r.bat_runs)] += 1
+				else:
+					cnt["dot"] += 1
 		for k in cnt:
 			var dd: float = absf(float(shown[k]) - float(cnt[k]) / legal) * 100.0
 			if dd > worst:
 				worst = dd
 				wdetail = "intent %d %s shown %.1f real %.1f" % [cfg[1], k, float(shown[k]) * 100.0, 100.0 * cnt[k] / legal]
-	req("Q-ODDS-02", "The percentages shown are what the resolver really produces: 4 situations x 20,000 resolved balls, every outcome within 1.3 percentage points of the displayed figure (3 standard errors of the sample; the old top-3-sector estimate was 4-5 points off)", worst < 1.3, "worst difference %.2f points (%s)" % [worst, wdetail])
+	req("Q-ODDS-02", "The percentages the engine hands to the screen are what the resolver really produces: 4 situations x 20,000 resolved balls (spread over every delivery the bowler can bowl), every outcome within 1.3 percentage points of the displayed figure (3 standard errors of the sample; the old top-3-sector estimate was 4-5 points off)", worst < 1.3, "worst difference %.2f points (%s)" % [worst, wdetail])
 	# ratings matter, in the right direction and by a useful amount
 	var base := m.ball_ctx(6, {"type": _first_legal(m), "line": "stumps", "tactic": "none"})
 	var res := {}
