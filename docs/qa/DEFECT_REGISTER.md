@@ -63,6 +63,7 @@ Commit hashes are in `git log`. They are listed so the register is complete; the
 | T-09 | Mutations M20-M23 planted a line before `extends` and so did not compile; the harness called that "stayed green" | gate G1 | Harness reports BROKEN when the suite gives no result for the named check; mutations corrected |
 | T-10 | Q-ODDS-02 compared a helper's output, not the figures handed to the screen, so a mutation swapping the estimator was missed | mutation M33 | Compares `intent_odds()` against resolved frequencies |
 | T-11 | Q-LIFE-15 passed with a wrong card read because the player did not bat or bowl in the sample match | mutation M51 | Uses an all-rounder who really batted and bowled |
+| T-12 | The experience guardrail used 120 matches: the close-finish share has about +-4 points of sampling noise there, so the gate failed once at 24.2% on a true value of about 28.5% (floor 25%) | gate G6 first run | 500 matches (about +-2 points) |
 | T-06 | Q-REC-06 compared two matches that differed only by a random venue | failing test, investigated | Same explicit venue is passed |
 
 ## Known issues and limitations (not defects of this build)

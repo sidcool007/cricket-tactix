@@ -1,0 +1,6 @@
+QA gate G6-v0.4.0  2026-12-27T22:21:02Z  commit 6d9d570
+all-full                           PASS  (2446s)
+journeys                           PASS  (539s)
+journey-kill                       PASS  (197s)
+qa-mutation                        FAIL  (1720s)
+engine-mutation                    PASS  (15s)

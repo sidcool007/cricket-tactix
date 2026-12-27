@@ -1,0 +1,25 @@
+Cricket Tactix test report (full) 2026-12-27T21:39:51Z
+import / compile                   PASS  cannot connect to daemon at tcp:5037: Address family not supported by protocol
+engine unit tests                  PASS  13678 checks, 0 failures
+engine fuzzer (100 matches)        PASS  FUZZ RESULT: no violations
+Cup integrity (no free retries)    PASS  CUP INTEGRITY OK
+executable rules and design spec   PASS  SPEC SUMMARY 65 requirements, 0 failed
+module QA checks (cup, daily, career, challenges, settings, data, profile) PASS  QA SUMMARY 146 checks, 0 failed
+smoke (one full simulated match)   PASS  done in 7804ms { "type": "win", "winner": 0, "by": "runs", "margin": 25, "text": "INDUS TI
+calibration bands (150 matches)    PASS  CALIB OK runs/over 8.3, dot% 40.4, boundary% 16.6, wkts/inn 5.8, chase win% 53.3
+team strength spread (best v worst 50-78%) PASS  team 0 beats team 7: 53% of 100 decided
+experience guardrails (tension, boredom) PASS  EXPERIENCE SUMMARY 0 guardrails failed
+batting exploit sweep              PASS  STRAT OK smart 27 vs best fixed 13
+bowling exploit sweep              PASS  BOWL OK best fixed 20 vs hint 50
+UI bot: full match                 PASS  DRIVE OK presses=273 matches=1 seen={ "NEXT": 2, "START MATCH": 1, "HEADS": 1, "BAT FIRST"
+new player: taps to first decision (<= 14) PASS  DRIVE FIRST_DECISION taps=6 ms=2198
+pacing (match duration at 1x/2x)   PASS  PACING OK guardrails: T20 at 5 s thinking 20-45 min (got 28.0), T5 under 10 min (got 7.0),
+UI bot: Tactix Cup                 PASS  DRIVE OK presses=233 matches=1 seen={ "START THE CUP": 1, "PLAY MATCH": 2, "HEADS": 1, "BA
+UI chaos soak (3000 actions)       PASS  CHAOS actions=3001 screens={ "menu": 426, "match": 1552, "modes": 80, "teams": 381, "caree
+touch targets >= 82 px             PASS  CHAOS small touch targets (<82 px tall at 720 wide): 0
+draw calls per frame (<= 600)      PASS  DRAWCALLS OK 101 screens measured, worst st_540x960_commentary = 226 per frame (budget 600
+layout audit (touch, clip, overlap, size) PASS  AUDIT OK 101 screens audited, 0 layout errors (4 graceful ellipsis warnings under the long
+screenshot matrix (4 sizes)        PASS  SHOTS OK 101 screenshots, none blank, contact sheets in build/test-report/sheet_*.png
+script errors while rendering      PASS  none
+
+ALL PASS
