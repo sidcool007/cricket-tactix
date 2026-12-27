@@ -16,7 +16,7 @@ spec = read("spec_report.md"); qa = read("logs", "qa.log"); summary = read("summ
 journeys = read("journeys", "summary.txt"); kill = read("journey6-kill-resume", "summary.txt"); ci = read("ci", "android_emulators.txt")
 res = {}
 for m in re.finditer(r"^\| (R-[A-Z0-9-]+) \| (PASS|FAIL) \|", spec, re.M): res[m.group(1)] = m.group(2)
-for m in re.finditer(r"^QA (Q-[A-Z]+-\d+) (PASS|FAIL)", qa, re.M): res[m.group(1)] = m.group(2)
+for m in re.finditer(r"^QA (Q-[A-Z]+-\d+[a-z]?) (PASS|FAIL)", qa, re.M): res[m.group(1)] = m.group(2)
 for m in re.finditer(r"^JOURNEY (J\d+) (PASS|FAIL)", journeys, re.M): res["JOURNEY:" + m.group(1)] = m.group(2)
 for m in re.finditer(r"^JOURNEY ([a-z0-9-]+) (PASS|FAIL)", kill, re.M): res["JK:" + m.group(1)] = m.group(2)
 chk = []

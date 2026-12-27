@@ -1,0 +1,6 @@
+Gate run G6 at commit 6d9d570 (source identical to HEAD: only tests and docs changed afterwards).
+Stages: all.sh full PASS, journeys PASS, kill/resume PASS, engine mutations PASS (3 of 3), QA mutations FAIL in this run because two mutation patterns were stale:
+  M16 (recovery does nothing): the recovery code gained a career-alignment call, the planted-change text no longer matched.
+  M34 (matchup weight removed): the weight was raised from 25 to 45 earlier in the same session.
+Both patterns were refreshed in commit "QA: refresh two stale mutation patterns" and the two mutations were re-run on the same source:
+both caught (mutation/qa_mutation_rerun_M16_M34.log). The other 49 mutations were caught in this run.

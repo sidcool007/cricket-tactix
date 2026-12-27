@@ -24,7 +24,7 @@ for line in summary.splitlines()[1:]:
 w("")
 w("## Module checks (`tests/qa_modules.gd`)\n\n| Module | Checks | Passed | Failed |\n|---|---|---|---|")
 cnt = collections.OrderedDict()
-for m in re.finditer(r"^QA (Q-[A-Z]+)-\d+ (PASS|FAIL)", qa, re.M):
+for m in re.finditer(r"^QA (Q-[A-Z]+)-\d+[a-z]? (PASS|FAIL)", qa, re.M):
     c = cnt.setdefault(m.group(1), [0, 0]); c[0 if m.group(2) == "PASS" else 1] += 1
 names = {"Q-CUP": "Tactix Cup", "Q-DAILY": "Daily Challenge", "Q-CAR": "Career and statistics", "Q-ACH": "Achievements", "Q-CHAL": "Challenges", "Q-SET": "Settings", "Q-DATA": "Teams and player data", "Q-PROF": "Profile and damaged files", "Q-REC": "Interrupted match and recovery", "Q-ARCH": "Architecture, privacy, configuration", "Q-SETUP": "Match setup screen", "Q-ACC": "Scoreboard and scorecard accuracy", "Q-COMM": "Commentary", "Q-OVL": "Overlays and pause", "Q-HOW": "How To Play"}
 tp = tf = 0
@@ -35,8 +35,19 @@ rp = len(re.findall(r"^\| R-[A-Z0-9-]+ \| PASS \|", spec, re.M)); rf = len(re.fi
 w("## Rules and design requirements (`tests/spec_rules.gd`)\n\n%d requirements: %d pass, %d fail (`spec_report.md`).\n" % (rp + rf, rp, rf))
 w("## Journeys against the real app\n\n```\n%s\n```\n" % "\n".join(l[:200] for l in (jr + "\n" + kill).splitlines() if l.startswith("JOURNEY")))
 w("## Checks that can fail (re-introduced defects)\n")
-caught = len(re.findall(r"^MUTATION .*: caught", mut, re.M)); allm = len(re.findall(r"^MUTATION ", mut, re.M))
-w("QA module checks: %d of %d re-introduced defects were caught by the named check (`mutation/qa_mutation.log`).\n" % (caught, allm))
+status = {}
+for m in re.finditer(r"^MUTATION (\S+?): (caught|MISSED|SKIPPED|BROKEN)", mut, re.M): status[m.group(1)] = m.group(2)
+rerun = ""
+mdir = os.path.join(ev, "mutation")
+if os.path.isdir(mdir):
+    for fn in sorted(os.listdir(mdir)):
+        if fn.startswith("qa_mutation_rerun"): rerun += open(os.path.join(mdir, fn), errors="replace").read()
+rerun_ids = []
+for m in re.finditer(r"^MUTATION (\S+?): (caught|MISSED|SKIPPED|BROKEN)", rerun, re.M):
+    if status.get(m.group(1)) in ("SKIPPED", "BROKEN", "MISSED"): rerun_ids.append(m.group(1))
+    status[m.group(1)] = m.group(2)
+caught = sum(1 for v in status.values() if v == "caught"); allm = len(status)
+w("QA module checks: %d of %d re-introduced defects were caught by the named check (`mutation/qa_mutation.log`)%s.\n" % (caught, allm, (", %d of them in a documented re-run of the same source after a stale pattern was refreshed: %s" % (len(rerun_ids), ", ".join(rerun_ids))) if rerun_ids else ""))
 ecaught = len(re.findall(r"^MUTATION .*: caught", emut, re.M)); eall = len(re.findall(r"^MUTATION ", emut, re.M))
 w("Engine and calibration: %d of %d deliberate engine bugs were caught (`mutation/engine_mutation.txt`).\n" % (ecaught, eall))
 w("## Android emulators (GitHub Actions)\n\n| Job | Result |\n|---|---|")

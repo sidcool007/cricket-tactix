@@ -139,3 +139,14 @@ Cost: about 30 ms for both on this server CPU; not measured on a phone.
 
 ### Re-measured after the content rewrite (2026-12-27, later)
 The new name pools, ages and the class spread inside squads changed every generated player. With `tail` 25 the QA matchup check (4 situations, weak batter 60 against bowler 85) averaged 1.79 times the elite-batter dismissal chance, just under its 1.8 target, so `tail` was raised to 45. Measured with 400 matches each: close finishes 29.5% (tail 25) against 28.5% (tail 45); 150-match calibration 8.30 runs/over, 40.4% dots, 16.6% boundaries, 5.80 wickets, chase win 53.3%; strongest side beats the weakest in about 61% of matches. The effect to expect: about 1.7 to 2.0 times the dismissal chance in an elite-v-weak mismatch compared with the reverse.
+
+### Team strength against close finishes (measured 2026-12-27, 200-300 matches each)
+`Content.TIER_SPREAD` sets how far apart the eight base teams are. It trades against the close-finish share (`tests/experience.gd` floor 25%):
+
+| TIER_SPREAD | Strongest beats weakest | Close finishes |
+|---|---|---|
+| 0.3 (shipped) | 58% | 27.0% to 28.8% |
+| 0.5 | 67% | 23.3% (below the floor) |
+| 0.7 | 78% | 24.3% (below the floor) |
+
+The shipped setting makes the eight base teams nearly even (a strong side is only slightly favoured). If players find that choosing a strong team means too little, raise it and accept fewer close finishes, or lower the guardrail on purpose. The career leagues are separate: each level is clearly stronger than the one below (mean XI rating about 58, 66, 73, 76), so promotion and relegation feel like moving between standards even though sides inside one league are close.
