@@ -106,3 +106,46 @@ static func short_name(p: Dictionary) -> String:
 	if parts.size() < 2:
 		return String(p.name)
 	return "%s. %s" % [parts[0].substr(0, 1), " ".join(parts.slice(1))]
+
+static func tags(p: Dictionary) -> Array:
+	## Up to three plain-language strengths and weaknesses read from the player's own numbers (shown on the card and in the matchup panels).
+	## Batting tags compare a skill with the batter's own average, so "weak vs short ball" means weaker there than elsewhere; bowling tags are absolute.
+	var out: Array = []
+	var bowl_tags: Array = []
+	var a: Dictionary = p.a
+	if bat_ovr(p) >= 40:
+		var vs := {"vs_pace": "pace", "vs_spin": "spin", "vs_short": "the short ball", "vs_yorker": "yorkers"}
+		var mean := 0.0
+		for k in vs:
+			mean += float(a[k]) / vs.size()
+		var worst := ""
+		var best := ""
+		for k in vs:
+			if worst == "" or float(a[k]) < float(a[worst]):
+				worst = k
+			if best == "" or float(a[k]) > float(a[best]):
+				best = k
+		if mean - float(a[worst]) >= 7.0:
+			out.append("Struggles against %s" % vs[worst])
+		if float(a[best]) - mean >= 7.0:
+			out.append("Strong against %s" % vs[best])
+		if int(a.power) >= 80:
+			out.append("Big hitter")
+		elif int(a.technique) >= 80 and int(a.power) < 70:
+			out.append("Classical accumulator")
+		if int(a.temperament) <= 55:
+			out.append("Nervy under pressure")
+	if can_bowl(p) and bowl_ovr(p) >= 55:
+		if int(a.accuracy) >= 80:
+			bowl_tags.append("Pinpoint accuracy")
+		if is_spin(p) and int(a.spin) >= 80:
+			bowl_tags.append("Big turn")
+		if is_pace(p) and int(a.pace) >= 82:
+			bowl_tags.append("Genuine pace")
+		if int(a.variation) >= 80:
+			bowl_tags.append("Hard to read")
+		if int(a.stamina) <= 55:
+			bowl_tags.append("Tires quickly")
+	var ordered: Array = (bowl_tags + out) if String(p.role) in ["BOWL", "AR"] else (out + bowl_tags)      # a bowler's bowling comes first
+	return ordered.slice(0, 3)
+

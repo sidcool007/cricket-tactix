@@ -19,14 +19,14 @@ func _initialize() -> void:
 	stub.set_script(load("res://tests/stub_main.gd"))
 	G.main = stub
 	var only: Array = OS.get_cmdline_user_args()
-	for sec in ["cup", "daily", "career", "challenges", "settings", "data", "profile", "recovery", "arch", "setup", "acc", "comm", "overlay", "odds"]:
+	for sec in ["cup", "daily", "career", "challenges", "settings", "data", "profile", "recovery", "arch", "setup", "acc", "comm", "overlay", "odds", "content"]:
 		if only.is_empty() or only.has(sec):
 			G.profile = G._default_profile()
 			G.discard_match()
 			await call("_sec_" + sec)
 	# A check that never ran (the section stopped early) must not look like a pass: every ID written in this file for the sections
 	# that were requested has to have reported a result.
-	var prefixes := {"cup": ["Q-CUP-"], "daily": ["Q-DAILY-"], "career": ["Q-CAR-", "Q-ACH-"], "challenges": ["Q-CHAL-"], "settings": ["Q-SET-"], "data": ["Q-DATA-"], "profile": ["Q-PROF-"], "recovery": ["Q-REC-"], "arch": ["Q-ARCH-"], "setup": ["Q-SETUP-"], "acc": ["Q-ACC-"], "comm": ["Q-COMM-"], "overlay": ["Q-OVL-", "Q-HOW-"], "odds": ["Q-ODDS-"]}
+	var prefixes := {"cup": ["Q-CUP-"], "daily": ["Q-DAILY-"], "career": ["Q-CAR-", "Q-ACH-"], "challenges": ["Q-CHAL-"], "settings": ["Q-SET-"], "data": ["Q-DATA-"], "profile": ["Q-PROF-"], "recovery": ["Q-REC-"], "arch": ["Q-ARCH-"], "setup": ["Q-SETUP-"], "acc": ["Q-ACC-"], "comm": ["Q-COMM-"], "overlay": ["Q-OVL-", "Q-HOW-"], "odds": ["Q-ODDS-"], "content": ["Q-CONT-"]}
 	var self_src := FileAccess.get_file_as_string("res://tests/qa_modules.gd")
 	var rx := RegEx.new()
 	rx.compile("req\\(\"(Q-[A-Z]+-[0-9]+)\"")
@@ -1075,6 +1075,81 @@ func _sec_arch() -> void:
 	var d: Dictionary = G._default_profile()
 	req("Q-ARCH-09", "Saved structures are versioned: the save wrapper has a format version, the profile has 'v', rules have 'version', a match has 'v'",
 		SaveStore.VERSION >= 2 and d.has("v") and Rules.t20(20).has("version") and G.new_match_for(0, 1, {"seed": 1}).s.has("v"))
+
+# ================================================================================================== CONTENT QUALITY (names, ages, spread, tags)
+const REAL_SURNAME_DENYLIST := ["kohli", "sharma", "dhoni", "tendulkar", "dravid", "ganguly", "sehwag", "kumble", "bumrah", "jadeja", "ashwin", "pant", "shami", "siraj", "dhawan", "rahane", "pujara", "gaikwad", "samson", "kishan", "chahal", "pandya", "yadav", "smith", "warner", "starc", "cummins", "hazlewood", "labuschagne", "maxwell", "marsh", "head", "carey", "lyon", "root", "stokes", "buttler", "archer", "anderson", "broad", "bairstow", "brook", "woakes", "livingstone", "rashid", "babar", "afridi", "rizwan", "shaheen", "naseem", "haris", "imam", "fakhar", "shadab", "williamson", "southee", "boult", "latham", "conway", "santner", "neesham", "phillips", "mitchell", "ferguson", "bracewell", "rabada", "ngidi", "nortje", "markram", "miller", "klaasen", "maharaj", "steyn", "amla", "kallis", "pollard", "russell", "narine", "holder", "hope", "pooran", "hetmyer", "brathwaite", "gayle", "bravo", "joseph", "shakib", "tamim", "mushfiqur", "mustafizur", "taskin", "mahmudullah", "nabi", "rahmanullah", "gurbaz", "hasaranga", "mathews", "malinga", "shanaka", "theekshana", "pretorius", "du plessis", "de kock", "de villiers"]
+
+func _sec_content() -> void:
+	var w: Array = Content.world()
+	var surnames := {}
+	var squad_ok := true
+	var denied: Array = []
+	for t in w:
+		var ts := {}
+		for p in t.squad:
+			var parts: PackedStringArray = String(p.name).split(" ")
+			var sur: String = String(p.name).trim_prefix(parts[0] + " ").to_lower()
+			surnames[sur] = true
+			if ts.has(sur):
+				squad_ok = false
+			ts[sur] = true
+			for part in sur.replace("-", " ").split(" "):
+				if REAL_SURNAME_DENYLIST.has(part) or REAL_SURNAME_DENYLIST.has(sur):
+					denied.append(String(p.name))
+	req("Q-CONT-01", "Every squad has 15 different surnames (no clone families) and all %d players in the world have different surnames" % 120, squad_ok and surnames.size() == 120, "distinct surnames %d" % surnames.size())
+	req("Q-CONT-02", "No surname or part of a surname on the best-effort list of well-known real cricketers (a guard, not a legal clearance)", denied.is_empty(), str(denied.slice(0, 5)))
+	var age_ok := true
+	var pot_ok := true
+	var young_headroom := 0.0
+	var young_n := 0
+	var old_headroom := 0.0
+	var old_n := 0
+	for t in w:
+		for p in t.squad:
+			age_ok = age_ok and p.has("age") and int(p.age) >= 18 and int(p.age) <= 39
+			pot_ok = pot_ok and p.has("pot") and int(p.pot) >= Pl.overall(p) and int(p.pot) <= 97
+			if int(p.age) <= 22:
+				young_headroom += float(int(p.pot) - Pl.overall(p))
+				young_n += 1
+			elif int(p.age) >= 30:
+				old_headroom += float(int(p.pot) - Pl.overall(p))
+				old_n += 1
+	req("Q-CONT-03", "Every player has an age (18 to 39) and a potential that is at least his current rating; players of 22 or younger have more room to grow than players of 30 or older",
+		age_ok and pot_ok and young_n >= 5 and old_n >= 5 and young_headroom / maxf(young_n, 1) > old_headroom / maxf(old_n, 1) + 3.0, "young %.1f (%d) old %.1f (%d)" % [young_headroom / maxf(young_n, 1), young_n, old_headroom / maxf(old_n, 1), old_n])
+	var lo := 999
+	var hi := 0
+	var spread_ok := true
+	for t in w:
+		var xs: Array = []
+		for p in t.squad:
+			xs.append(float(Pl.overall(p)))
+		var mean := 0.0
+		for x in xs:
+			mean += x / xs.size()
+		var var_sum := 0.0
+		for x in xs:
+			var_sum += (x - mean) * (x - mean)
+		var sd := sqrt(var_sum / xs.size())
+		spread_ok = spread_ok and sd >= 4.5
+		for x in xs:
+			lo = mini(lo, int(x))
+			hi = maxi(hi, int(x))
+	req("Q-CONT-04", "Inside every squad there are stars and weak links (rating spread of at least 4.5) and the world runs from at most 62 to at least 85", spread_ok and lo <= 62 and hi >= 85, "range %d to %d" % [lo, hi])
+	var wk := {"a": {"technique": 70, "timing": 70, "power": 70, "placement": 70, "running": 70, "vs_pace": 78, "vs_spin": 78, "vs_short": 45, "vs_yorker": 78, "temperament": 70, "aggression": 60, "pace": 15, "spin": 15, "accuracy": 15, "swing": 20, "variation": 15, "stamina": 70, "control": 15, "catching": 60, "throwing": 60, "ground": 60, "agility": 60, "keeping": 30}, "kind": "", "role": "BAT"}
+	var tg: Array = Pl.tags(wk)
+	var strong := {"a": wk.a.duplicate(), "kind": "legspin", "role": "BOWL"}
+	strong.a["spin"] = 88
+	strong.a["accuracy"] = 85
+	strong.a["variation"] = 82
+	strong.a["control"] = 80
+	var tg2: Array = Pl.tags(strong)
+	req("Q-CONT-05", "Plain-language tags read the player's own numbers: a batter weak against the short ball is told so, a leg-spinner with big turn, accuracy and variation is told so, and never more than three tags",
+		tg.has("Struggles against the short ball") and tg2.has("Big turn") and tg2.has("Pinpoint accuracy") and tg.size() <= 3 and tg2.size() <= 3, str(tg) + " " + str(tg2))
+	var gen_ok := true
+	for t in w:
+		var again: Dictionary = Content.make_team(w.find(t))
+		gen_ok = gen_ok and var_to_bytes(again) == var_to_bytes(t)
+	req("Q-CONT-06", "The world is generated identically every time (same seed gives the same players, ages and potentials)", gen_ok)
 
 # ================================================================================================== MATCH SETUP SCREEN (the real screen object)
 func _make_setup(args: Dictionary) -> Control:

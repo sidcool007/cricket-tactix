@@ -9,7 +9,7 @@
 | Stadium, field, crowd | Procedurally drawn (`backdrop.gd`, `field_view.gd`, `menu_screen.gd` hero) | Project | No photographs or third-party art. |
 | Confetti, vector glyphs and stars | Procedurally drawn (`confetti.gd`, `glyphs.gd`, `stars.gd`) | Project | No icon fonts or third-party icon sets. |
 | Sound effects (28), crowd loop and four adaptive music stems (`assets/audio/*.ogg`) | Rendered offline by `tools/make_audio.py` (numpy synthesis: oscillators, filtered noise, FFT reverb) and encoded with ffmpeg to OGG Vorbis | Project | No samples, no third-party recordings. Music is an original progression (Bm-G-D-A, 100 BPM). Regenerate with `python3 tools/make_audio.py`. |
-| Teams, players, venues, tournament names | Invented (`src/engine/content.gd`) | Project | Resemblance to real people or clubs is coincidental. Real content requires a rights review first (see CLAUDE.md). |
+| Teams, players, venues, tournament names | Invented (`src/engine/content.gd`) | Project | Name pools rewritten 2026-12-27: the earlier pools contained real cricketers' surnames (e.g. Southee, Latham, Neesham, Bracewell, Brathwaite) that could combine with first names into real people. The new pools are invented only and Q-CONT-01/02 enforce unique surnames per squad and a best-effort deny list of famous real surnames; this is a guard, not a legal clearance. Resemblance to real people or clubs is otherwise coincidental. Real content requires a rights review first (see CLAUDE.md). |
 
 No telemetry, network access, ads, analytics or purchases exist in the project.
 

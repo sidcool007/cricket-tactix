@@ -5,6 +5,7 @@ extends RefCounted
 const WORLD_SEED := 2026121
 const TIER_MEAN := 69.5       # team strength gaps are compressed towards the middle: stars and weak links inside a squad matter, but the best side must lose now and then
 const TIER_SPREAD := 0.3
+const CLASS_SD := 5.0         # spread of individual quality inside a squad (stars and weak links)
 
 const TEAMS := [
 	{"id": "ITN", "name": "Indus Titans", "region": "sa", "tier": 76, "c1": "1F5FD1", "c2": "F2A900", "bio": "Deep batting, spin-friendly home tracks."},
@@ -17,15 +18,25 @@ const TEAMS := [
 	{"id": "DTG", "name": "Delta Tigers", "region": "bd", "tier": 63, "c1": "0A8F7A", "c2": "E03A3E", "bio": "Spin-heavy and fearless."},
 ]
 
+# Invented names only. Each region is used by exactly one team, so a squad of 15 draws 15 different surnames from 40. A best-effort deny list in
+# tests/qa_modules.gd (Q-DATA-08) rejects well-known real cricketers' surnames; it is not a legal clearance (see docs/ASSET_REGISTER.md).
 const NAMES := {
-	"sa": [["Arjun", "Rohan", "Vikram", "Karan", "Dev", "Nikhil", "Sameer", "Ishan", "Rahul", "Manav", "Kabir", "Tarun"], ["Mehta", "Rao", "Sethi", "Nair", "Bhatt", "Kulkar", "Joshi", "Menon", "Iyer", "Pillai", "Desai", "Varma"]],
-	"oc": [["Jack", "Cam", "Liam", "Mitch", "Josh", "Brody", "Nate", "Riley", "Tom", "Ben", "Lachie", "Zane"], ["Harlow", "Dunmore", "Craddock", "Pearce", "Whitlock", "Marsden", "Tulloch", "Ridley", "Hargrave", "Coxon", "Brannigan", "Foley"]],
-	"eu": [["Harry", "Oliver", "Will", "Jamie", "Callum", "Sam", "Rory", "Alfie", "Ethan", "Freddie", "Max", "Toby"], ["Ashworth", "Pemberton", "Hartley", "Wickham", "Thornton", "Bellamy", "Cavendish", "Fairfax", "Lockwood", "Stanhope", "Radcliffe", "Mowbray"]],
-	"af": [["Thabo", "Pieter", "Sipho", "Dewald", "Kagiso", "Jaco", "Lungi", "Riaan", "Themba", "Hennie", "Zandile", "Bheki"], ["Mokoena", "Van Rooyen", "Dlamini", "Botha", "Nkosi", "Steyn", "Mabaso", "Pretorius", "Khumalo", "Du Plooy", "Radebe", "Venter"]],
-	"ca": [["Kemar", "Dwayne", "Jerome", "Shai", "Andre", "Roston", "Obed", "Nicholas", "Darren", "Akeal", "Jason", "Fabian"], ["Brathwaite", "Holdsworth", "Pinnock", "Greaves", "Haynesford", "Lashley", "Maynard", "Sealy", "Cottrell", "Walcott", "Bonnick", "Joseph"]],
-	"pc": [["Kane", "Tim", "Rachin", "Matt", "Finn", "Devon", "Trent", "Glenn", "Adam", "Lockie", "Mark", "Jimmy"], ["Whitaker", "Southee", "Mitchener", "Ferguson", "Latham", "Boulton", "Rutherby", "Henrick", "Taurima", "Neesham", "Santnor", "Bracewell"]],
-	"wa": [["Babar", "Shadab", "Imran", "Haris", "Fakhir", "Naseem", "Rizwan", "Asif", "Saud", "Hasan", "Usman", "Zahid"], ["Khanzada", "Afridan", "Qureshi", "Malik", "Chaudhry", "Rauf", "Siddiqui", "Baig", "Yousafzai", "Durrani", "Lodhi", "Mirza"]],
-	"bd": [["Tamim", "Mushfiq", "Taskin", "Litton", "Mahmud", "Najmul", "Shoriful", "Afif", "Soumya", "Mehedi", "Rubel", "Nurul"], ["Chowdhury", "Sarkar", "Rahmani", "Haque", "Hossen", "Talukdar", "Islam", "Mondal", "Barua", "Majumdar", "Khandaker", "Biswas"]],
+	"sa": [["Aarav", "Advait", "Anirudh", "Arnav", "Atharv", "Bhavin", "Daksh", "Darshan", "Eshan", "Girish", "Harsh", "Jivan", "Kunal", "Lakshay", "Mihir", "Nakul", "Omkar", "Parth", "Pranav", "Raghav", "Rudra", "Sachit", "Samar", "Tanay", "Uday", "Veer", "Viraj", "Yash", "Zubin", "Chetan", "Hemant", "Jatin", "Kiran", "Manoj", "Naveen", "Piyush"],
+		["Deshpande", "Kamath", "Bhosale", "Naidu", "Sawant", "Trivedi", "Hegde", "Pawar", "Rane", "Salvi", "Wagh", "Tendle", "Bapat", "Kelkar", "Limaye", "Phadke", "Sathe", "Apte", "Ghatge", "Mahajan", "Kirloskar", "Gokhale", "Joglekar", "Karnik", "Lele", "Mhatre", "Nene", "Oak", "Paranjpe", "Ranade", "Sabnis", "Tilak", "Vaidya", "Walimbe", "Dandekar", "Godbole", "Inamdar", "Jadhav", "Khare", "Lonkar"]],
+	"oc": [["Archie", "Beau", "Callan", "Dane", "Elliot", "Flynn", "Griffin", "Hamish", "Jett", "Kyle", "Lachlan", "Mason", "Nash", "Oakley", "Paddy", "Quinn", "Rhys", "Spencer", "Taj", "Wade", "Xavier", "Angus", "Bodhi", "Clay", "Darcy", "Ewan", "Finlay", "Gus", "Heath", "Jarrah", "Kade", "Lenny", "Marlin", "Norman", "Owen", "Ryder"],
+		["Harlow", "Dunmore", "Craddock", "Pearce", "Whitlock", "Marsden", "Tulloch", "Ridley", "Hargrave", "Coxon", "Brannigan", "Foley", "Kittredge", "Lowther", "Mulholland", "Naughton", "Ormsby", "Prendergast", "Quayle", "Rockley", "Sherriff", "Threlfall", "Underhill", "Vaughan-Reed", "Westacott", "Yarrow", "Ainsley", "Bexley", "Cullinane", "Dempsey", "Everitt", "Fothergill", "Garrity", "Holloway", "Ingleby", "Jessop", "Kinsella", "Lorimer", "Maddox", "Nuttall"]],
+	"eu": [["Alistair", "Barnaby", "Caspian", "Edmund", "Fergus", "Gideon", "Hugo", "Ivor", "Jasper", "Kit", "Leopold", "Monty", "Nathaniel", "Orlando", "Percy", "Rupert", "Sebastian", "Tobias", "Ulric", "Vincent", "Wilfred", "Algie", "Bertie", "Crispin", "Dominic", "Evan", "Felix", "Giles", "Horace", "Isaac", "Julian", "Kenneth", "Linus", "Miles", "Noel", "Piers"],
+		["Ashworth", "Pemberton", "Hartley", "Wickham", "Thornton", "Bellamy", "Cavendish", "Fairfax", "Lockwood", "Stanhope", "Radcliffe", "Mowbray", "Aldridge", "Brackenbury", "Chesterton", "Darnell", "Eversleigh", "Fenwick", "Gresham", "Hollingworth", "Ickworth", "Jervis", "Kingsley", "Lyttleton", "Marchbanks", "Netherby", "Osgood", "Penhaligon", "Quennell", "Ravenscroft", "Sedgwick", "Tattersall", "Upfield", "Vavasour", "Winterbourne", "Yeoman", "Ambrose", "Blanchard", "Carrington", "Dunstable"]],
+	"af": [["Andile", "Bongani", "Cebo", "Dumisani", "Elias", "Fanie", "Gerrit", "Hendrik", "Isaac", "Johan", "Kobus", "Lwazi", "Mandla", "Neo", "Oupa", "Pule", "Quintin", "Reuben", "Sizwe", "Tumelo", "Unathi", "Vusi", "Wian", "Xolani", "Yusuf", "Zane", "Ruan", "Jannie", "Stiaan", "Tshepo", "Lindani", "Morne", "Nico", "Pierre", "Siya", "Werner"],
+		["Mokoena", "Van Rooyen", "Dlamini", "Nkosi", "Mabaso", "Khumalo", "Du Plooy", "Radebe", "Venter", "Zulu", "Ndlovu", "Moloi", "Sithole", "Maseko", "Cele", "Bezuidenhout", "Coetzer", "De Beer", "Engelbrecht", "Fourie", "Grobler", "Hattingh", "Jooste", "Kruger-Smit", "Labuschagne-Roux", "Maritz", "Naude", "Oosthuizen", "Prinsloo", "Rautenbach", "Swanepoel", "Terblanche", "Uys", "Viljoen", "Wessels", "Zondi", "Mthembu", "Ngcobo", "Shange", "Tshabalala"]],
+	"ca": [["Alvin", "Brandon", "Clyde", "Delroy", "Errol", "Floyd", "Garfield", "Hubert", "Ivan", "Jermaine", "Keston", "Lennox", "Marlon", "Nelson", "Orville", "Percival", "Quincy", "Rawle", "Seymour", "Tyrone", "Urban", "Vernon", "Winston", "Xavier", "Yannick", "Zachary", "Amari", "Brenton", "Cuthbert", "Dillon", "Everton", "Fitzroy", "Glenroy", "Hayden", "Jomel", "Kirk"],
+		["Holdsworth", "Pinnock", "Haynesford", "Lashley", "Maynard", "Sealy", "Bonnick", "Alleyne", "Bascombe", "Cumberbatch", "Depeiza", "Edghill", "Forde", "Gittens", "Hinds-Clarke", "Inniss", "Jordan-Hall", "Knight-Rawle", "Lovell", "Marshalleck", "Nurse-Gill", "Othello", "Padmore", "Quashie", "Rudder", "Skeete", "Trotman", "Underwood-Lee", "Vaughn-Best", "Worrell-Ince", "Yearwood", "Archer-Mose", "Blackman-Hyde", "Callender", "Daniel-Rock", "Estwick", "Farrell-Yard", "Greenidge-Pyle", "Husbands", "Impey"]],
+	"pc": [["Aroha", "Bryn", "Cooper", "Dion", "Eru", "Fraser", "Gareth", "Hemi", "Iain", "Jarrod", "Kieran", "Liam", "Manaia", "Nikau", "Ollie", "Pita", "Rawiri", "Scott", "Tane", "Wiremu", "Ari", "Beau", "Corey", "Dylan", "Ethan", "Hone", "Jed", "Kaleb", "Luke", "Maui", "Nolan", "Reuben", "Troy", "Zac", "Kahu", "Rangi"],
+		["Whitaker", "Mitchener", "Rutherby", "Taurima", "Aperahama", "Brooksby", "Cawthray", "Dunnett", "Elmslie", "Fitzpatrick-Moa", "Grenfell", "Harawira", "Ihaka", "Jenkinson", "Karaka", "Lomax", "Matenga", "Nathan-Pere", "Ormond", "Paraone", "Quilter", "Rewi", "Stonehouse", "Tamihana", "Urquhart", "Vercoe", "Wihongi", "Ashby", "Bidois", "Cherrington", "Dalziel", "Eparaima", "Gillespie-Moke", "Hohepa", "Inglis-Tui", "Joyce-Manu", "Kingi", "Lambert-Roa", "Mahuta", "Ngata-Wiki"]],
+	"wa": [["Adnan", "Bilal", "Danish", "Ehsan", "Faizan", "Ghulam", "Hamza", "Ijaz", "Junaid", "Kamran", "Luqman", "Mubashir", "Noman", "Owais", "Qasim", "Raza", "Sarmad", "Tahir", "Umair", "Waqar-ud", "Yasir", "Zeeshan", "Arslan", "Basit", "Daud", "Farhan", "Gulzar", "Hammad", "Irtaza", "Jawad", "Khalid", "Mansoor", "Nadeem", "Osama", "Rehan", "Sohail"],
+		["Khanzada", "Durrani", "Lodhi", "Mirza", "Yousafzai", "Baig", "Chaudhry", "Siddiqui", "Qureshi", "Abbasi", "Bhatti", "Cheema", "Dar", "Effendi", "Farooqi", "Gilani", "Hashmi", "Ismail-Khel", "Jatoi", "Kakar", "Leghari", "Mahsud", "Niazi", "Orakzai", "Pasha", "Qazi", "Rind", "Sheikhani", "Talpur", "Usmani", "Vardag", "Warraich", "Yazdani", "Zaidi", "Awan", "Bugti", "Chishti", "Dogar", "Gondal", "Hotiana"]],
+	"bd": [["Abir", "Bayezid", "Chanchal", "Dipu", "Emon", "Faisal-ur", "Golam", "Habib", "Imtiaz", "Jahid", "Kawsar", "Limon", "Masud", "Nayeem", "Opu", "Parvez", "Qamrul", "Rakib", "Sabbir", "Tanvir", "Ujjal", "Wasim-ul", "Yeasin", "Zahir", "Anam", "Biplob", "Dulal", "Enamul", "Fahim", "Giasuddin", "Hridoy", "Iqbal-ul", "Jibon", "Kabir", "Liton-ur", "Munna"],
+		["Rahmani", "Hossen", "Talukdar", "Mondal", "Barua", "Majumdar", "Khandaker", "Biswas", "Sarker", "Akand", "Bhuiyan", "Chakma", "Dewan", "Faruqui", "Gazi", "Howlader", "Imran-Sheikh", "Jamadar", "Kazi", "Lashkar", "Mallik", "Nath", "Pramanik", "Quddus", "Roy-Chowdhury", "Shikdar", "Tarafdar", "Uddin-Pathan", "Vuiyan", "Zaman-Mia", "Adhikari", "Bepari", "Chanda", "Debnath", "Ghosal", "Haldar", "Khan-Majlis", "Mridha", "Paul-Dey", "Sikder"]],
 }
 
 const PITCHES := {
@@ -71,9 +82,12 @@ static func _clampa(v: float) -> int:
 static func gen_player(rng: RandomNumberGenerator, td: Dictionary, role: String, k: int, used: Dictionary, nopool: Array) -> Dictionary:
 	var pool: Array = NAMES[td.region]
 	var nm := ""
-	while nm == "" or used.has(nm):
-		nm = "%s %s" % [pool[0][rng.randi() % pool[0].size()], pool[1][rng.randi() % pool[1].size()]]
+	var sur_pick := ""
+	while nm == "" or used.has(nm) or used.has("s:" + sur_pick):      # no two players of a squad share a surname
+		sur_pick = pool[1][rng.randi() % pool[1].size()]
+		nm = "%s %s" % [pool[0][rng.randi() % pool[0].size()], sur_pick]
 	used[nm] = true
+	used["s:" + sur_pick] = true
 	var tier: float = TIER_MEAN + (float(td.tier) - TIER_MEAN) * TIER_SPREAD
 	var bat_m: float = tier + 4
 	var bowl_m: float = tier - 24
@@ -97,7 +111,9 @@ static func gen_player(rng: RandomNumberGenerator, td: Dictionary, role: String,
 		kind = "left_fast"
 	var hand := "L" if rng.randf() < (0.28 if role != "BOWL" else 0.18) else "R"
 	var sd := 6.5
-	var b := func(m: float, extra: float = 0.0) -> int: return _clampa(rng.randfn(m + extra, sd))
+	var cls := rng.randfn(0.0, CLASS_SD)       # an all-round quality factor: some players are simply better (or weaker) than their squad's tier
+	var age := clampi(roundi(rng.randfn(27.5, 4.6)), 18, 39)
+	var b := func(m: float, extra: float = 0.0) -> int: return _clampa(rng.randfn(m + cls + extra, sd))
 	var a := {}
 	var flair := rng.randfn(0.0, 7.0)  # power-hitter vs accumulator axis
 	a["technique"] = b.call(bat_m, -flair * 0.6)
@@ -127,7 +143,10 @@ static func gen_player(rng: RandomNumberGenerator, td: Dictionary, role: String,
 	a["ground"] = b.call(tier - 2)
 	a["agility"] = b.call(tier - 2)
 	a["keeping"] = b.call(tier + 12) if role == "WK" else b.call(30, 0)
-	return {"id": "%s%02d" % [td.id, k], "name": nm, "no": nopool[rng.randi() % nopool.size()], "role": role, "hand": hand, "kind": kind, "team": td.id, "a": a}
+	var headroom: float = maxf(0.0, float(26 - age)) * rng.randf_range(0.9, 1.7)       # a young player still has growing to do
+	var player := {"id": "%s%02d" % [td.id, k], "age": age, "pot": 0, "name": nm, "no": nopool[rng.randi() % nopool.size()], "role": role, "hand": hand, "kind": kind, "team": td.id, "a": a}
+	player["pot"] = clampi(Pl.overall(player) + roundi(headroom + rng.randf_range(0.0, 3.0)), 30, 97)
+	return player
 
 static func default_xi(team: Dictionary) -> Array:
 	## Best balanced XI as squad indices, in batting order.

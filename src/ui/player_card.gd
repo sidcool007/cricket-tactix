@@ -34,13 +34,16 @@ static func open(host: Control, p: Dictionary, team: Dictionary) -> Control:
 	panel.add_child(v)
 	var head := UI.hbox([Crest.make(team, 54), UI.vbox([
 		UI.label(String(p.name).to_upper(), 32, Tok.TEXT, "display"),
-		UI.label("%s  ·  #%d" % [Pl.role_name(p), int(p.no)], 17, Tok.TEXT_2, "bold")], -2)], 14)
+		UI.label("%s  ·  #%d  ·  age %d  ·  potential %d" % [Pl.role_name(p), int(p.no), int(p.get("age", 0)), int(p.get("pot", Pl.overall(p)))], 17, Tok.TEXT_2, "bold")], -2)], 14)
 	var ov := UI.hbox([], 14)
 	for k in [["BAT", Pl.bat_ovr(p)], ["BOWL", Pl.bowl_ovr(p)], ["FIELD", Pl.field_ovr(p)]]:
 		ov.add_child(UI.vbox([UI.label(str(k[1]) if k[1] > 0 else "-", 34, Tok.GOLD, "display", HORIZONTAL_ALIGNMENT_CENTER),
 			UI.label(k[0], 13, Tok.TEXT_2, "bold", HORIZONTAL_ALIGNMENT_CENTER)], -4))
 	head.add_child(ov)
 	v.add_child(head)
+	var tg: Array = Pl.tags(p)
+	if not tg.is_empty():
+		v.add_child(UI.label("  ·  ".join(tg), 20, Tok.GOLD_LIGHT, "bold"))
 	v.add_child(UI.divider())
 	var cols := GridContainer.new()
 	cols.columns = 2
