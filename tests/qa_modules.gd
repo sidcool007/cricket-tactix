@@ -2334,8 +2334,15 @@ func _sec_life() -> void:
 			xi_all_ok = xi_all_ok and has_me and Content.validate_xi(tm, xi, kp) == "" and tm.squad.size() == 15
 	req("Q-LIFE-13", "A created cricketer is in the squad as typed (name cleaned, role, left-hand bat, leg-spin), 18 years old with room to grow, and in all 32 combinations of role and club the squad stays 15 and the XI with him in it is valid",
 		not me0.is_empty() and me0.name == "Rohit Test" and me0.role == "BOWL" and me0.hand == "L" and me0.kind == "legspin" and int(me0.age) == 18 and int(me0.pot) >= Pl.overall(me0) + 15 and xi_all_ok, "me=%s xi_all_ok=%s" % [str(me0.get("name", "")), str(xi_all_ok)])
-	var fm := _focus_match(pc, 8300)
-	var fr := _play_focus(fm)
+	var fm: CricketMatch = null
+	var fr := {}
+	for tryseed in 8:            # an all-rounder, in a match where he really batted and bowled, so every figure below is non-trivial
+		var apc := _player_career("AR", 3, 8110 + tryseed)
+		fm = _focus_match(apc, 8300 + tryseed)
+		fr = _play_focus(fm)
+		var probe := Career.stats_from_match(fm)
+		if int(probe.balls) >= 6 and int(probe.wballs) >= 6:
+			break
 	var ai_subs_before := CricketMatch.ai_substitutions
 	req("Q-LIFE-14", "Focus mode: only the person's player is ever the person's decision (%d of %d balls), never anyone else's batting or bowling, the bowler of an over is never chosen by the person, and the match plays to a result" % [fr.acts, fr.balls],
 		fm.focus_mode() and fm.s.phase == "done" and fr.acts > 0 and fr.acts < fr.balls and fr.wrong_turn == 0 and fr.asked_bowler == 0 and ai_subs_before == 0, str(fr))
