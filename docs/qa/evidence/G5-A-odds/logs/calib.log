@@ -1,0 +1,13 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+
+matches=150 time=10472ms (69.8 ms/match)
+avg inn1 171.4/5.7  inn2 154.3/6.2
+runs/over 8.23  dot% 40.9  4s/inn 13.2  6s/inn 5.4  boundary% 16.4
+wkts/inn 5.91  wides/inn 4.6  nb/inn 0.80  chase win 54.7%  inn1 all-out 10.7%  ties 3
+PP rpo 8.85  mid rpo 7.53  death rpo 9.21
+dismissals: caught 954 bowled 294 lbw 166 stumped 81 runout 279
+intent 1: n=7208 rpb(bat) 0.79  W% 2.1  dot% 40.5
+intent 2: n=5594 rpb(bat) 1.18  W% 4.3  dot% 35.9
+intent 3: n=6922 rpb(bat) 1.42  W% 5.6  dot% 38.8
+intent 4: n=8737 rpb(bat) 1.58  W% 5.3  dot% 41.9
+intent 6: n=5654 rpb(bat) 1.80  W% 9.3  dot% 47.3

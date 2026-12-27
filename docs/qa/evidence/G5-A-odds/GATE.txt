@@ -1,0 +1,6 @@
+QA gate G5-A-odds  2026-12-27T16:35:32Z  commit 2ea845c
+all-full                           PASS  (1646s)
+journeys                           PASS  (440s)
+journey-kill                       PASS  (175s)
+qa-mutation                        PASS  (270s)
+engine-mutation                    PASS  (11s)

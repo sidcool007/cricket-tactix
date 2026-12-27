@@ -1,0 +1,6 @@
+Android emulator (Android 10, Nexus 5 (low-end, 1.5 GB RAM, cutout overlay))|success|https://github.com/sidcool007/cricket-tactix/actions/runs/52133313255/job/161206060268
+Android emulator (Android 14, Pixel 6 (modern))|success|https://github.com/sidcool007/cricket-tactix/actions/runs/52133313255/job/161206060288
+Android emulator (Android 15, Pixel 6 (current))|success|https://github.com/sidcool007/cricket-tactix/actions/runs/52133313255/job/161206060227
+Android emulator (Android 16, Pixel 6 (latest))|success|https://github.com/sidcool007/cricket-tactix/actions/runs/52133313255/job/161206060309
+Debug APK and release-invariant checks|success|https://github.com/sidcool007/cricket-tactix/actions/runs/52133313255/job/161205730428
+Tests and level validation|success|https://github.com/sidcool007/cricket-tactix/actions/runs/52133313255/job/161205017372

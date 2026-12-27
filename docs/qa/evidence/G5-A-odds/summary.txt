@@ -1,0 +1,24 @@
+Cricket Tactix test report (full) 2026-12-27T16:20:36Z
+import / compile                   PASS  cannot connect to daemon at tcp:5037: Address family not supported by protocol
+engine unit tests                  PASS  13738 checks, 0 failures
+engine fuzzer (100 matches)        PASS  FUZZ RESULT: no violations
+Cup integrity (no free retries)    PASS  CUP INTEGRITY OK
+executable rules and design spec   PASS  SPEC SUMMARY 65 requirements, 0 failed
+module QA checks (cup, daily, career, challenges, settings, data, profile) PASS  QA SUMMARY 107 checks, 0 failed
+smoke (one full simulated match)   PASS  done in 5689ms { "type": "win", "winner": 0, "by": "runs", "margin": 9, "text": "INDUS TIT
+calibration bands (150 matches)    PASS  CALIB OK runs/over 8.23, dot% 40.9, boundary% 16.4, wkts/inn 5.91, chase win% 54.7
+experience guardrails (tension, boredom) PASS  EXPERIENCE SUMMARY 0 guardrails failed
+batting exploit sweep              PASS  STRAT OK smart 37 vs best fixed 17
+bowling exploit sweep              PASS  BOWL OK best fixed 20 vs hint 75
+UI bot: full match                 PASS  DRIVE OK presses=277 matches=1 seen={ "NEXT": 2, "START MATCH": 1, "HEADS": 1, "PLAY BALL"
+new player: taps to first decision (<= 14) PASS  DRIVE FIRST_DECISION taps=6 ms=1538
+pacing (match duration at 1x/2x)   PASS  PACING OK guardrails: T20 at 5 s thinking 20-45 min (got 28.0), T5 under 10 min (got 7.0),
+UI bot: Tactix Cup                 PASS  DRIVE OK presses=218 matches=1 seen={ "START THE CUP": 1, "PLAY MATCH": 2, "HEADS": 1, "PL
+UI chaos soak (3000 actions)       PASS  CHAOS actions=3001 screens={ "menu": 296, "stats": 128, "teams": 229, "tournament": 171, "
+touch targets >= 82 px             PASS  CHAOS small touch targets (<82 px tall at 720 wide): 0
+draw calls per frame (<= 600)      PASS  DRAWCALLS OK 91 screens measured, worst st_540x960_commentary = 227 per frame (budget 600)
+layout audit (touch, clip, overlap, size) PASS  AUDIT OK 91 screens audited, 0 layout errors (5 graceful ellipsis warnings under the long-
+screenshot matrix (4 sizes)        PASS  SHOTS OK 91 screenshots, none blank, contact sheets in build/test-report/sheet_*.png
+script errors while rendering      PASS  none
+
+ALL PASS
