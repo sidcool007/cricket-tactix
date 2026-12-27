@@ -4,8 +4,8 @@ var sel := 0
 var squad_box: VBoxContainer
 var title: Label
 
-func setup(_a: Dictionary) -> void:
-	sel = int(Game.profile.settings.team)
+func setup(a: Dictionary) -> void:
+	sel = int(a.get("team", Game.profile.settings.team))
 	var f := Frame.build(self, "Teams & Players", true, 5)
 	var col := UI.vbox([], 10)
 	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -49,10 +49,11 @@ func _fill() -> void:
 	var t: Dictionary = Game.world[sel]
 	squad_box.add_child(UI.hbox([Crest.make(t, 50), _hdr(t), UI.spacer(),
 		UI.vbox([UI.label(str(int(t.tier)), 36, Tok.GOLD, "display", HORIZONTAL_ALIGNMENT_CENTER), UI.label("TEAM RATING", 12, Tok.TEXT_2, "bold")], -4)], 12))
-	var edit := GButton.make("EDIT NAMES", "ghost", 20)
-	edit.custom_minimum_size = Vector2(0, UI.TOUCH)
-	edit.pressed.connect(func(): Game.go("roster", {"team": sel}))
-	squad_box.add_child(edit)
+	if not Game.career_active:          # the editor works on the base teams; career leagues keep their own names
+		var edit := GButton.make("EDIT NAMES", "ghost", 20)
+		edit.custom_minimum_size = Vector2(0, UI.TOUCH)
+		edit.pressed.connect(func(): Game.go("roster", {"team": sel}))
+		squad_box.add_child(edit)
 	var order: Array = range(t.squad.size())
 	order.sort_custom(func(a, b): return Pl.overall(t.squad[a]) > Pl.overall(t.squad[b]))
 	for i in order:

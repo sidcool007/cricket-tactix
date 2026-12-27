@@ -10,9 +10,13 @@ func setup(_a: Dictionary) -> void:
 	if not t.is_empty():
 		cup_line = "Champions!" if t.stage == "done" and t.champion == t.user else ("Finished" if t.stage == "done" else
 			("Round %d of 7" % (t.round + 1) if t.stage == "league" else ("Semi-finals" if t.stage == "semi" else "The Final")))
+	var career_line := "Not started"
+	if not Game.career.is_empty():
+		career_line = "%s · season %d" % [String(Career.LEVELS[int(Game.career.level)].short).capitalize(), int(Game.career.season)]
 	var cards := [
 		["QUICK MATCH", "Pick any two teams, a venue and your difficulty. T20, T10 or T5.", "Play now", Tok.GOLD, func(): Game.go("setup", {"mode": "quick"}), "field"],
 		["TACTIX CUP", "8 teams, 7 league rounds, then semi-finals and the final. Every table position is earned.", cup_line, Tok.GREEN_LIGHT, func(): Game.go("tournament"), "cup"],
+		["CAREER", "Take a club up the ladder: Club, State, Franchise, International. Players age, retire and youngsters arrive.", career_line, Tok.WARN, func(): Game.go("career"), "cup"],
 		["CHALLENGES", "Hand-built pressure situations: last-over chases, defend the death, super overs. Earn up to 3 stars each.", "%d / %d stars" % [Game.total_stars(), Content.SCENARIOS.size() * 3], Tok.BLUE, func(): Game.go("challenges"), "target"],
 	]
 	for c in cards:

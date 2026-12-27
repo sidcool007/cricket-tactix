@@ -7,6 +7,7 @@ func _ready() -> void:
 		Game.notify("Your last match had finished. Here is its result.", "info")
 		Game.go.call_deferred("result", recovered, false)
 		return
+	Game.leave_career()                  # the menu always shows the base world
 	Sfx.music_menu()
 	var hero := MenuHero.new()
 	hero.set_anchors_preset(Control.PRESET_FULL_RECT)

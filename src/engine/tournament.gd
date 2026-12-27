@@ -85,7 +85,7 @@ static func sim_fixture(t: Dictionary, a: int, b: int, tag: String, teams: Array
 	var rng := RandomNumberGenerator.new()
 	rng.seed = sd
 	var m := CricketMatch.create({"teams": [ta, tb], "xi": xi, "captain": [0, 0], "keeper": kp, "user": -1, "diff": t.diff,
-		"rules": Rules.t20(), "venue": Content.pick_venue(rng), "seed": sd})
+		"rules": Rules.t20(int(t.get("overs", 20))), "venue": Content.pick_venue(rng), "seed": sd})
 	m.toss(true)
 	var guard := 0
 	while not m.is_over() and guard < 3000:

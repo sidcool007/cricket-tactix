@@ -43,6 +43,26 @@ static func run(kind: String, args: Dictionary) -> void:
 		Game.cm_ctx = {"mode": "quick"}
 		summary = Game.complete_match()
 		return
+	if kind == "career":
+		Game.start_career("captain", int(args.get("team", 2)), 1)
+		for i in int(args.get("seasons", 0)):
+			Career.sim_season(Game.career)
+			var sm := Career.finish_season(Game.career)
+			if i < int(args.get("seasons", 0)) - 1:
+				Career.start_season(Game.career)
+			else:
+				Game.save_career()
+				summary = {"summary": sm}
+		if args.get("midseason", false):
+			var tt: Dictionary = Game.career.t
+			for k in 3:
+				var f := Tournament.user_fixture(tt)
+				if f.is_empty(): break
+				var res := Tournament.sim_fixture(tt, f[0], f[1], "L%d" % tt.round, Game.career.levels[Game.career.level])
+				Tournament.record(tt, "L", f[0], f[1], res)
+				Tournament.advance(tt, Game.career.levels[Game.career.level])
+			Game.save_career()
+		return
 	if kind == "toss":
 		Game.cm = Game.new_match_for(args.get("a", 0), args.get("b", 1), {"seed": int(args.get("seed", 12)), "diff": args.get("diff", 1)})
 		Game.cm_ctx = {"mode": "quick"}

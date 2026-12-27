@@ -19,14 +19,14 @@ func _initialize() -> void:
 	stub.set_script(load("res://tests/stub_main.gd"))
 	G.main = stub
 	var only: Array = OS.get_cmdline_user_args()
-	for sec in ["cup", "daily", "career", "challenges", "settings", "data", "profile", "recovery", "arch", "setup", "acc", "comm", "overlay", "odds", "content", "ux", "roster"]:
+	for sec in ["cup", "daily", "career", "challenges", "settings", "data", "profile", "recovery", "arch", "setup", "acc", "comm", "overlay", "odds", "content", "ux", "roster", "life"]:
 		if only.is_empty() or only.has(sec):
 			G.profile = G._default_profile()
 			G.discard_match()
 			await call("_sec_" + sec)
 	# A check that never ran (the section stopped early) must not look like a pass: every ID written in this file for the sections
 	# that were requested has to have reported a result.
-	var prefixes := {"cup": ["Q-CUP-"], "daily": ["Q-DAILY-"], "career": ["Q-CAR-", "Q-ACH-"], "challenges": ["Q-CHAL-"], "settings": ["Q-SET-"], "data": ["Q-DATA-"], "profile": ["Q-PROF-"], "recovery": ["Q-REC-"], "arch": ["Q-ARCH-"], "setup": ["Q-SETUP-"], "acc": ["Q-ACC-"], "comm": ["Q-COMM-"], "overlay": ["Q-OVL-", "Q-HOW-"], "odds": ["Q-ODDS-"], "content": ["Q-CONT-"], "ux": ["Q-UX-"], "roster": ["Q-ROST-"]}
+	var prefixes := {"cup": ["Q-CUP-"], "daily": ["Q-DAILY-"], "career": ["Q-CAR-", "Q-ACH-"], "challenges": ["Q-CHAL-"], "settings": ["Q-SET-"], "data": ["Q-DATA-"], "profile": ["Q-PROF-"], "recovery": ["Q-REC-"], "arch": ["Q-ARCH-"], "setup": ["Q-SETUP-"], "acc": ["Q-ACC-"], "comm": ["Q-COMM-"], "overlay": ["Q-OVL-", "Q-HOW-"], "odds": ["Q-ODDS-"], "content": ["Q-CONT-"], "ux": ["Q-UX-"], "roster": ["Q-ROST-"], "life": ["Q-LIFE-"]}
 	var self_src := FileAccess.get_file_as_string("res://tests/qa_modules.gd")
 	var rx := RegEx.new()
 	rx.compile("req\\(\"(Q-[A-Z]+-[0-9]+)\"")
@@ -2068,3 +2068,293 @@ func _sec_roster() -> void:
 	var ui_ok: bool = oe.teams[tid].name == "Lahore Lions" and not oe.teams[tid].has("abbr") and oe.players[String(base[2].squad[0].id)].name == "Imaan Farooq" and not oe.players.has(String(base[2].squad[1].id))
 	scr.queue_free()
 	req("Q-ROST-07", "The editor screen produces exactly the edits typed (cleaned), and a blank field means the original name", ui_ok, str(oe).left(200))
+
+# ================================================================================================== CAREER: LEAGUE LADDER, AGEING, PROMOTION, PERSISTENCE
+func _finish_user_match(m: CricketMatch) -> void:
+	## Plays a match whose user side is a person: the quick heuristics make the user's decisions too (the same loop the dev screenshots use).
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 99
+	var guard := 0
+	while m.s.phase != "done" and guard < 900:
+		guard += 1
+		if m.s.phase == "toss":
+			m.toss(true)
+			if m.s.phase == "toss":
+				m.elect("bat")
+			continue
+		if m.s.phase == "break":
+			m.continue_after_break()
+			continue
+		m.ai_prepare()
+		var inn := m.cur()
+		if inn.bowler < 0:
+			m.set_bowler(AI.quick_bowler(m, rng))
+			if inn.field_stale:
+				m.set_field(AI.quick_field(m))
+		m.step_quick()
+
+func _fake_season(c: Dictionary, user_wins: bool) -> void:
+	## A finished league season with a known outcome: the user wins every game (or loses every game); other results follow team numbers.
+	var t: Dictionary = c.t
+	var u: int = int(c.user)
+	for rnd in t.rounds:
+		for fx in rnd:
+			var a: int = fx[0]
+			var b: int = fx[1]
+			var w: int = min(a, b)
+			if a == u or b == u:
+				w = u if user_wins else (b if a == u else a)
+			var res := {"a": a, "b": b, "winner": w, "ra_runs": 150 if w == a else 120, "ra_balls": 120, "rb_runs": 150 if w == b else 120, "rb_balls": 120, "text": "x", "lines": []}
+			Tournament.record(t, "L", a, b, res)
+	t.stage = "done"
+	t.champion = u if user_wins else (0 if u != 0 else 1)
+
+func _team_ids(c: Dictionary) -> Array:
+	var ids: Array = []
+	for l in 4:
+		for t in c.levels[l]:
+			ids.append(String(t.id))
+	return ids
+
+func _sec_life() -> void:
+	G.profile = G._default_profile()
+	G.rebuild_world()
+	G.career = {}
+	G.career_active = false
+	var c := Career.create("captain", 0, 2, 4242, 1)
+	var shape_ok: bool = c.levels.size() == 4
+	var pids := {}
+	var dup := false
+	var xi_ok := true
+	var means: Array = []
+	for l in 4:
+		shape_ok = shape_ok and c.levels[l].size() == 8
+		var mean := 0.0
+		for t in c.levels[l]:
+			shape_ok = shape_ok and t.squad.size() == 15
+			xi_ok = xi_ok and Content.validate_xi(t, Content.default_xi(t), Content.default_xi(t)[0]) != "no" and Content.default_xi(t).size() == 11
+			var xi: Array = Content.default_xi(t)
+			var kp := 0
+			for j in xi:
+				if t.squad[j].role == "WK":
+					kp = j
+			xi_ok = xi_ok and Content.validate_xi(t, xi, kp) == ""
+			var surn := {}
+			for p in t.squad:
+				if pids.has(p.id):
+					dup = true
+				pids[p.id] = true
+				surn[String(p.name).split(" ")[-1]] = true
+			xi_ok = xi_ok and surn.size() == 15
+			mean += Career.strength(t) / 8.0
+		means.append(mean)
+	var ladder_ok: bool = means[1] >= means[0] + 4.0 and means[2] >= means[1] + 4.0 and means[3] >= means[2] + 1.5
+	var tid := _team_ids(c)
+	var uniq_t := {}
+	for x in tid:
+		uniq_t[x] = true
+	req("Q-LIFE-01", "A new career builds 4 leagues of 8 teams with 15-player squads, every player and team id unique, valid XIs and different surnames in every squad, and each league stronger than the one below (club %.0f, state %.0f, franchise %.0f, international %.0f)" % means,
+		shape_ok and not dup and xi_ok and ladder_ok and uniq_t.size() == 32, "shape=%s dup=%s xi=%s ladder=%s teams=%d" % [str(shape_ok), str(dup), str(xi_ok), str(ladder_ok), uniq_t.size()])
+	var c2 := Career.create("captain", 0, 2, 4242, 1)
+	var c3 := Career.create("captain", 0, 2, 4243, 1)
+	req("Q-LIFE-02", "The career world is deterministic: the same seed builds the same world, a different seed a different one", var_to_bytes(c.levels) == var_to_bytes(c2.levels) and var_to_bytes(c.levels) != var_to_bytes(c3.levels))
+	# ageing and renewal
+	var before := Career.create("captain", 0, 2, 4242, 1)
+	var after := Career.create("captain", 0, 2, 4242, 1)
+	var ro := Career.rollover(after)
+	var age_ok := true
+	var size_ok := true
+	var young_delta := 0.0
+	var young_n := 0
+	var old_delta := 0.0
+	var old_n := 0
+	var teens := 0
+	var roles_ok := true
+	for l in 4:
+		for ti in 8:
+			var tb: Dictionary = before.levels[l][ti]
+			var ta: Dictionary = after.levels[l][ti]
+			size_ok = size_ok and ta.squad.size() == 15
+			for k in 15:
+				var pb: Dictionary = tb.squad[k]
+				var pa: Dictionary = ta.squad[k]
+				roles_ok = roles_ok and pa.role == pb.role
+				if pa.id == pb.id:
+					age_ok = age_ok and int(pa.age) == int(pb.age) + 1
+					var d := float(Pl.overall(pa) - Pl.overall(pb))
+					if int(pb.age) <= 23:
+						young_delta += d
+						young_n += 1
+					elif int(pb.age) >= 33:
+						old_delta += d
+						old_n += 1
+				else:
+					teens += 1
+					age_ok = age_ok and int(pa.age) >= 17 and int(pa.age) <= 19 and int(pb.age) >= 35          # turned 36 at the rollover
+	var ids_after := {}
+	var dup2 := false
+	for l in 4:
+		for ti in 8:
+			for p in after.levels[l][ti].squad:
+				if ids_after.has(p.id):
+					dup2 = true
+				ids_after[p.id] = true
+	req("Q-LIFE-03", "A season rollover ages everyone by one year, keeps squads at 15 with the same roles and unique ids, retires only players who turn 36 or more and replaces them with 17 to 19 year olds",
+		age_ok and size_ok and roles_ok and not dup2 and teens > 0, "teens=%d age_ok=%s sizes=%s roles=%s dup=%s" % [teens, str(age_ok), str(size_ok), str(roles_ok), str(dup2)])
+	req("Q-LIFE-04", "Development has the right shape: young players (23 or less) gain on average (%+.2f), veterans (33 or more) lose on average (%+.2f)" % [young_delta / maxf(young_n, 1), old_delta / maxf(old_n, 1)],
+		young_n >= 20 and old_n >= 10 and young_delta / young_n > 0.8 and old_delta / old_n < -0.8)
+	# promotion and relegation
+	var win := Career.create("captain", 1, 3, 555, 1)
+	var user_id: String = String(Career.user_team(win).id)
+	_fake_season(win, true)
+	var sw := Career.finish_season(win)
+	var moved_up: bool = win.level == 2 and String(Career.user_team(win).id) == user_id and sw.promoted and sw.champion and int(win.trophies) == 1
+	var counts_ok := true
+	for l in 4:
+		counts_ok = counts_ok and win.levels[l].size() == 8
+	var uniq_after := {}
+	for x in _team_ids(win):
+		uniq_after[x] = true
+	var lose := Career.create("captain", 2, 5, 556, 1)
+	var uid2: String = String(Career.user_team(lose).id)
+	_fake_season(lose, false)
+	var sl := Career.finish_season(lose)
+	var moved_down: bool = lose.level == 1 and String(Career.user_team(lose).id) == uid2 and sl.relegated and not sl.champion
+	var bottom := Career.create("captain", 0, 4, 557, 1)
+	_fake_season(bottom, false)
+	var sb := Career.finish_season(bottom)
+	var top := Career.create("captain", 3, 1, 558, 1)
+	_fake_season(top, true)
+	var st := Career.finish_season(top)
+	var edge_ok: bool = bottom.level == 0 and not sb.relegated and top.level == 3 and not st.promoted and int(top.trophies) == 1
+	req("Q-LIFE-05", "Promotion and relegation work: a champion moves up with the same team and squad, a bottom side moves down, the bottom league cannot be left downwards nor the top league upwards, and every league still has 8 teams with 32 different teams in the world",
+		moved_up and moved_down and edge_ok and counts_ok and uniq_after.size() == 32, "up=%s down=%s edges=%s counts=%s teams=%d" % [str(moved_up), str(moved_down), str(edge_ok), str(counts_ok), uniq_after.size()])
+	req("Q-LIFE-06", "After a season: history has an entry, the season number rose, the phase is the off-season, three academy prospects (age 17 to 19) are offered and no Cup is running",
+		win.history.size() == 1 and int(win.season) == 2 and win.phase == "offseason" and win.prospects.size() == 3 and win.t.is_empty() and int(win.prospects[0].age) >= 17 and int(win.prospects[0].age) <= 19)
+	# signing a prospect
+	var sg := Career.create("captain", 0, 0, 600, 1)
+	_fake_season(sg, true)
+	Career.finish_season(sg)
+	var team: Dictionary = Career.user_team(sg)
+	var keepers_before := 0
+	for p in team.squad:
+		if p.role == "WK":
+			keepers_before += 1
+	var pid: String = String(sg.prospects[1].id)
+	var out := Career.sign(sg, 1)
+	var team2: Dictionary = Career.user_team(sg)
+	var has_new := false
+	var keepers_after := 0
+	for p in team2.squad:
+		if p.id == pid:
+			has_new = true
+		if p.role == "WK":
+			keepers_after += 1
+	req("Q-LIFE-07", "Signing a prospect puts him in the squad, releases one player, keeps 15 players and at least one wicketkeeper, and clears the offer; a bad index signs nobody",
+		not out.is_empty() and has_new and team2.squad.size() == 15 and keepers_after >= 1 and keepers_after == keepers_before and sg.prospects.is_empty() and Career.sign(sg, 7).is_empty())
+	# persistence, damage, swap
+	G.start_career("captain", 2, 1)
+	var snapshot := var_to_bytes(G.career)
+	G.career = {}
+	G.load_career()
+	var persist_ok: bool = var_to_bytes(G.career) == snapshot
+	G.end_career()
+	var gone: bool = G.career.is_empty() and not SaveStore.has_files("career")
+	req("Q-LIFE-08", "A career is saved in its own file and comes back exactly as it was; ending the career deletes the file", persist_ok and gone)
+	G.start_career("captain", 2, 1)
+	var f_path := SaveStore._path("career")
+	var fh := FileAccess.open(f_path, FileAccess.WRITE)
+	fh.store_string("garbage that is not a save")
+	fh.close()
+	G.career = {}
+	G.load_career()
+	var damaged_ok: bool = G.career.is_empty() and not SaveStore.read("career").size() > 0
+	G.end_career()
+	req("Q-LIFE-09", "A damaged career file is set aside and reported, never replaced silently or crashing the game", damaged_ok)
+	G.start_career("captain", 2, 1)
+	var base_name: String = String(G.world[0].name)
+	var career_team0: String = String(G.career.levels[0][0].name)
+	G.enter_career()
+	var swapped: bool = G.career_active and String(G.world[0].name) == career_team0 and G.profile.tournament == G.career.t
+	G.profile.xp = 777
+	G.save_profile()
+	var disk := SaveStore.read("profile")
+	var profile_clean: bool = disk.tournament.is_empty() and int(disk.xp) == 777
+	var career_disk := SaveStore.read("career")
+	var career_saved: bool = not career_disk.is_empty() and career_disk.c.t.has("rounds")
+	G.leave_career()
+	var restored: bool = not G.career_active and String(G.world[0].name) == base_name and G.profile.tournament.is_empty()
+	req("Q-LIFE-10", "Inside a career the Cup screens see the league's teams and the career's Cup; saving the profile there never writes the career's Cup into the profile (xp is saved, tournament stays empty) and leaving restores the base world",
+		swapped and profile_clean and career_saved and restored, "swapped=%s profile_clean=%s career_saved=%s restored=%s" % [str(swapped), str(profile_clean), str(career_saved), str(restored)])
+	# a career match: format, context, and recovery after a kill
+	G.enter_career()
+	G.start_tournament_match({})
+	var m: CricketMatch = G.cm
+	var fx := Tournament.user_fixture(G.career.t)
+	var club_overs: bool = m != null and m.s.rules.overs == 10 and bool(G.cm_ctx.get("career", false)) and G.cm_ctx.get("mode", "") == "tournament"
+	_finish_user_match(m)
+	G.save_match()
+	G.leave_career()
+	var base_cup_before := var_to_bytes(G.profile.tournament)
+	var rec: Dictionary = G.recover_finished_match()
+	var dbg_rec := "active=%s results=%d rec_empty=%s ctx=%s phase=%s" % [str(G.career_active), G.profile.tournament.get("results", {}).size(), str(rec.is_empty()), str(G.cm_ctx), str(m.s.phase)]
+	var user_games := func(t: Dictionary) -> int:
+		var n := 0
+		for k in t.results:
+			if int(t.results[k].a) == int(t.user) or int(t.results[k].b) == int(t.user):
+				n += 1
+		return n
+	var recorded_in_career: bool = G.career_active and int(user_games.call(G.profile.tournament)) == 1 and not rec.is_empty()
+	G.leave_career()
+	var base_cup_untouched: bool = var_to_bytes(G.profile.tournament) == base_cup_before
+	var counted_once: bool = int(user_games.call(G.career.t)) == 1 and G.career.t.results.size() == 4          # the user's game plus the other three of round 1
+	req("Q-LIFE-11", "A career match is played in the league's format (Club: 10 overs), is tagged as a career match, and if the app is killed at the final ball it is recorded into the career's season (once) and not into the base Cup",
+		club_overs and recorded_in_career and base_cup_untouched and counted_once, "club_overs=%s recorded=%s base_untouched=%s once=%s %s" % [str(club_overs), str(recorded_in_career), str(base_cup_untouched), str(counted_once), dbg_rec])
+	G.end_career()
+	G.discard_match()
+	# the career screen: start, off-season (sign, start the season), end
+	var scr: Control = load("res://src/ui/screens/career_screen.gd").new()
+	scr.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(scr)
+	scr.setup({})
+	await process_frame
+	var new_ok: bool = _count_buttons_with(scr, "START CAREER") == 1 and G.career.is_empty()
+	_press_text(scr, "START CAREER")
+	await process_frame
+	await process_frame
+	var started: bool = not G.career.is_empty() and _count_buttons_with(scr, "PLAY SEASON") == 1 and _count_buttons_with(scr, "SQUAD") == 1
+	Career.sim_season(G.career)
+	var sm: Dictionary = Career.finish_season(G.career)
+	G.save_career()
+	scr.summary = sm
+	scr._render()
+	await process_frame
+	await process_frame
+	var sign_buttons := _count_buttons_with(scr, "SIGN")
+	var squad_before := var_to_bytes(Career.user_team(G.career).squad)
+	_press_text(scr, "SIGN")
+	await process_frame
+	await process_frame
+	var signed: bool = sign_buttons == 3 and var_to_bytes(Career.user_team(G.career).squad) != squad_before and G.career.prospects.is_empty() and _count_buttons_with(scr, "SIGN") == 0
+	var season_before: int = int(G.career.season)
+	_press_text(scr, "START SEASON %d" % season_before)
+	await process_frame
+	await process_frame
+	var season_started: bool = G.career.phase == "season" and not G.career.t.is_empty() and _count_buttons_with(scr, "PLAY SEASON") == 1
+	_press_text(scr, "END CAREER")
+	await process_frame
+	var confirm_shown: bool = _count_buttons_with(scr, "KEEP PLAYING") == 1
+	_press_text(scr.get_child(scr.get_child_count() - 1), "END CAREER")        # the confirmation dialog is the last child of the screen
+	await process_frame
+	await process_frame
+	var ended: bool = G.career.is_empty() and _count_buttons_with(scr, "START CAREER") == 1
+	scr.queue_free()
+	req("Q-LIFE-12", "The career screen works end to end: new career offers a club and starts one; after a season it offers three prospects and signing one changes the squad; the next season starts; ending asks first and then deletes the career",
+		new_ok and started and signed and season_started and confirm_shown and ended, "new=%s started=%s signed=%s season=%s confirm=%s ended=%s" % [str(new_ok), str(started), str(signed), str(season_started), str(confirm_shown), str(ended)])
+	G.end_career()
+
+func _count_buttons_with(n: Node, needle: String) -> int:
+	var out: Array = []
+	_collect_buttons_with(n, needle, out)
+	return out.size()
+

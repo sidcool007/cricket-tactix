@@ -6,7 +6,10 @@ var t: Dictionary
 
 func setup(_a: Dictionary) -> void:
 	t = Game.profile.tournament
-	f = Frame.build(self, "Tactix Cup", true, 10)
+	var ttl := "Tactix Cup"
+	if Game.career_active:
+		ttl = "%s · Season %d" % [Career.LEVELS[int(Game.career.level)].short.capitalize(), int(Game.career.season)]
+	f = Frame.build(self, ttl, true, 10)
 	if t.is_empty():
 		_new_cup()
 	else:
@@ -109,6 +112,7 @@ func _hub() -> void:
 	row.add_child(_leaders())
 	var foot := UI.hbox([UI.spacer()], 10)
 	var ab := GButton.make("ABANDON CUP", "ghost", 18)
+	ab.visible = not Game.career_active          # a career season cannot be abandoned: it is part of the ladder
 	ab.custom_minimum_size = Vector2(230, UI.TOUCH)
 	ab.pressed.connect(func(): _confirm_abandon())
 	foot.add_child(ab)
@@ -135,9 +139,13 @@ func _next_card() -> Control:
 		var won: bool = t.champion == t.user
 		v.add_child(UI.label("CHAMPIONS!" if won else "CUP OVER", 44, Tok.GOLD if won else Tok.TEXT, "display", HORIZONTAL_ALIGNMENT_CENTER))
 		v.add_child(UI.label(String(Game.world[t.champion].name).to_upper() + " lift the trophy.", 22, Tok.TEXT, "bold", HORIZONTAL_ALIGNMENT_CENTER))
-		var nb := GButton.make("START A NEW CUP", "primary", 24)
+		var nb := GButton.make("FINISH THE SEASON" if Game.career_active else "START A NEW CUP", "primary", 24)
 		nb.custom_minimum_size = Vector2(0, 58)
 		nb.pressed.connect(func():
+			if Game.career_active:
+				var sm: Dictionary = Game.finish_career_season()
+				Game.go("career", {"summary": sm}, false)
+				return
 			Game.profile.tournament = {}
 			Game.save_profile()
 			Game.go("tournament", {}, false))

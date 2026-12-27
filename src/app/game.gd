@@ -10,7 +10,7 @@ const SCREENS := {
 	"teams": "res://src/ui/screens/teams_screen.gd", "stats": "res://src/ui/screens/stats_screen.gd",
 	"settings": "res://src/ui/screens/settings_screen.gd", "tournament": "res://src/ui/screens/tournament_screen.gd",
 	"challenges": "res://src/ui/screens/challenges_screen.gd", "credits": "res://src/ui/screens/credits_screen.gd",
-	"roster": "res://src/ui/screens/roster_screen.gd",
+	"roster": "res://src/ui/screens/roster_screen.gd", "career": "res://src/ui/screens/career_screen.gd",
 }
 const ACHIEVEMENTS := {
 	"first_win": ["First Victory", "Win your first match."],
@@ -41,9 +41,79 @@ var cm_ctx: Dictionary = {}          # how the active match was launched (mode, 
 var main: Control
 var _stack: Array = []
 
+# ------------------------------------------------------------------------------ career (a league ladder; each season is a Cup on that league's teams)
+var career: Dictionary = {}          # the active career, loaded from its own save slot
+var career_active := false           # true while the Cup screens show the career league instead of the base world
+var _base_world: Array = []
+var _cup_backup: Dictionary = {}
+
+func load_career() -> void:
+	career = {}
+	var d := SaveStore.read("career")
+	if not d.is_empty() and d.has("c"):
+		career = d.c
+	elif SaveStore.has_files("career"):
+		SaveStore.quarantine("career")
+		notify("Your career file could not be read (it was damaged), so it was set aside.", "error")
+
+func save_career() -> bool:
+	if career.is_empty():
+		return false
+	if career_active:
+		career["t"] = profile.tournament
+	return SaveStore.write("career", {"c": career})
+
+func start_career(kind: String, team_i: int, diff: int, player: Dictionary = {}) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	career = Career.create(kind, 0, team_i, rng.randi() & 0x7fffffff, diff)
+	if not player.is_empty():
+		career["player"] = player
+	save_career()
+
+func finish_career_season() -> Dictionary:
+	## The season's Cup is over: record it, move teams between leagues, age and renew the world. Returns the summary the career screen shows.
+	if career.is_empty():
+		return {}
+	if career_active:
+		career["t"] = profile.tournament
+		leave_career()
+	if career.t.get("stage", "") != "done":
+		return {}
+	var sm := Career.finish_season(career)
+	save_career()
+	return sm
+
+func end_career() -> void:
+	leave_career()
+	career = {}
+	SaveStore.remove("career")
+
+func enter_career() -> bool:
+	if career_active:
+		return true
+	if career.is_empty():
+		return false
+	_base_world = world
+	_cup_backup = profile.tournament
+	world = Roster.apply(career.levels[career.level], profile.get("roster", Roster.empty()))
+	profile.tournament = career.t
+	career_active = true
+	return true
+
+func leave_career() -> void:
+	if not career_active:
+		return
+	career["t"] = profile.tournament
+	save_career()
+	world = _base_world
+	profile.tournament = _cup_backup
+	career_active = false
+
 func _ready() -> void:
 	load_profile()
 	rebuild_world()
+	load_career()
 
 func load_profile() -> void:
 	## Defaults first, then the saved profile merged over them (so a profile saved by an older build gains any new fields).
@@ -92,7 +162,14 @@ func set_roster(ov: Dictionary) -> void:
 	rebuild_world()
 
 func save_profile() -> void:
-	SaveStore.write("profile", profile)
+	if career_active:
+		var tmp: Dictionary = profile.tournament            # the career's Cup must never be written into the profile's own Cup slot
+		profile.tournament = _cup_backup
+		SaveStore.write("profile", profile)
+		profile.tournament = tmp
+		save_career()
+	else:
+		SaveStore.write("profile", profile)
 
 func set_setting(k: String, v: Variant) -> void:
 	profile.settings[k] = v
@@ -173,6 +250,15 @@ func load_match() -> bool:
 		return false
 	cm = CricketMatch.from_save(d.m)
 	cm_ctx = d.get("ctx", {})
+	return _align_with_ctx(cm_ctx)           # a career match resumes inside its own league
+
+func _align_with_ctx(ctx: Dictionary) -> bool:
+	## A saved match belongs either to the base Cup or to a career league; make the Cup screens and records point at the right one first.
+	var want: bool = bool(ctx.get("career", false))
+	if want and not career_active:
+		return enter_career()
+	if not want and career_active:
+		leave_career()
 	return true
 
 func recover_finished_match() -> Dictionary:
@@ -188,6 +274,8 @@ func recover_finished_match() -> Dictionary:
 		return {}
 	cm = m
 	cm_ctx = d.get("ctx", {})
+	if not _align_with_ctx(cm_ctx):
+		return {}
 	return complete_match()
 
 func clear_match() -> void:
@@ -197,7 +285,7 @@ func settle_unfinished_cup_match() -> bool:
 	## A Tactix Cup match that was started and never finished (left, or replaced by another match) counts as a forfeit.
 	## Without this, starting any other match overwrote the save and the fixture stayed pending: a free retry of a losing game.
 	var d := SaveStore.read("match")
-	if d.is_empty() or not d.has("m") or profile.tournament.is_empty():
+	if d.is_empty() or not d.has("m"):
 		return false
 	var ctx: Dictionary = d.get("ctx", {})
 	if ctx.get("mode", "") != "tournament" or d.m.get("phase", "") == "done":
@@ -205,9 +293,20 @@ func settle_unfinished_cup_match() -> bool:
 	var old := CricketMatch.from_save(d.m)
 	if _already_recorded(old):
 		return false
-	_mark_recorded(old)
-	_record_tournament(old, ctx, true)
-	return true
+	var was_active := career_active
+	if not _align_with_ctx(ctx):
+		return false
+	var settled := false
+	if not profile.tournament.is_empty():
+		_mark_recorded(old)
+		_record_tournament(old, ctx, true)
+		settled = true
+	if was_active != career_active:                  # put the screens back where they were
+		if was_active:
+			enter_career()
+		else:
+			leave_career()
+	return settled
 
 func start_match(m: CricketMatch, ctx: Dictionary) -> void:
 	settle_unfinished_cup_match()
@@ -473,8 +572,9 @@ func start_tournament_match(opts: Dictionary) -> void:
 	var opp: int = f[1] if f[0] == t.user else f[0]
 	var o := opts.duplicate()
 	o["diff"] = t.diff
+	o["overs"] = int(t.get("overs", 20))               # a career league has its own format (Club: T10)
 	var m := new_match_for(t.user, opp, o)
-	start_match(m, {"mode": "tournament", "a": f[0], "b": f[1], "tag": _fixture_tag(t, f)})
+	start_match(m, {"mode": "tournament", "a": f[0], "b": f[1], "tag": _fixture_tag(t, f), "career": career_active})
 
 func _fixture_tag(t: Dictionary, f: Array) -> String:
 	if t.stage == "league":

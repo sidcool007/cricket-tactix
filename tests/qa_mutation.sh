@@ -4,7 +4,7 @@
 # usage: tests/qa_mutation.sh [log-file]       (about 10 minutes)
 cd "$(dirname "$0")/.." || exit 2
 LOG=${1:-build/qa_mutation.log}; mkdir -p "$(dirname "$LOG")"; : > "$LOG"
-FILES="src/app/game.gd src/app/streak.gd src/engine/content.gd src/engine/tournament.gd src/engine/ai.gd src/engine/save_store.gd src/ui/screens/setup_screen.gd src/engine/cricket_match.gd src/engine/commentary.gd src/ui/screens/match_screen.gd src/engine/resolver.gd src/engine/pl.gd src/ui/screens/result_screen.gd src/engine/roster.gd"
+FILES="src/app/game.gd src/app/streak.gd src/engine/content.gd src/engine/tournament.gd src/engine/ai.gd src/engine/save_store.gd src/ui/screens/setup_screen.gd src/engine/cricket_match.gd src/engine/commentary.gd src/ui/screens/match_screen.gd src/engine/resolver.gd src/engine/pl.gd src/ui/screens/result_screen.gd src/engine/roster.gd src/engine/career.gd"
 git diff --quiet -- $FILES || { echo "refusing: uncommitted changes in $FILES"; exit 2; }
 trap 'git checkout -- $FILES' EXIT
 FAILS=0
@@ -100,4 +100,14 @@ mut M41-apply-edits-in-place  src/engine/roster.gd '	var out: Array = world.dupl
 	var teams: Dictionary = ov.get("teams", {})' '	var out: Array = world
 	var teams: Dictionary = ov.get("teams", {})' roster Q-ROST-02
 mut M42-control-chars-kept    src/engine/roster.gd 'if code < 32 or code == 127 or (code >= 0x80 and code < 0xA0) or code == 0x200B or code == 0x202E or code == 0x2066 or code == 0x2067:' 'if code == 127:' roster Q-ROST-01
+mut M43-youth-keeps-old-id     src/engine/career.gd '	y["id"] = "%s%02dg%d" % [team.id, slot, gen]' '	y["id"] = "%s%02d" % [team.id, slot]' life Q-LIFE-03
+mut M44-veterans-never-decline src/engine/career.gd '		g = -rng.randf_range(0.2, 1.6)
+	else:
+		g = -rng.randf_range(1.0, 3.2)' '		g = rng.randf_range(0.2, 1.6)
+	else:
+		g = rng.randf_range(1.0, 3.2)' life Q-LIFE-04
+mut M45-promoted-team-vanishes src/engine/career.gd '			c.levels[hi][down_i] = up_team' '			c.levels[hi][down_i] = down_team' life Q-LIFE-05
+mut M46-profile-gets-career-cup src/app/game.gd '		profile.tournament = _cup_backup
+		SaveStore.write("profile", profile)' '		SaveStore.write("profile", profile)' life Q-LIFE-10
+mut M47-career-match-always-t20 src/app/game.gd '	o["overs"] = int(t.get("overs", 20))               # a career league has its own format (Club: T10)' '	o["overs"] = 20' life Q-LIFE-11
 echo; [ $FAILS -eq 0 ] && echo "ALL QA MUTATIONS CAUGHT" || echo "$FAILS NOT CAUGHT"; exit $((FAILS>0))

@@ -64,9 +64,12 @@ static func world() -> Array:
 	return out
 
 static func make_team(i: int) -> Dictionary:
-	var d: Dictionary = TEAMS[i]
+	return make_team_def(TEAMS[i], WORLD_SEED + i * 7919)
+
+static func make_team_def(d: Dictionary, seed_v: int) -> Dictionary:
+	## Builds one squad from a team definition {id, name, region, tier, c1, c2, bio} (d.exact = true: use d.tier as given, no compression).
 	var rng := RandomNumberGenerator.new()
-	rng.seed = WORLD_SEED + i * 7919
+	rng.seed = seed_v
 	var roles := ["BAT", "BAT", "BAT", "BAT", "BAT", "WK", "AR", "AR", "AR", "BOWL", "BOWL", "BOWL", "BOWL", "BOWL", "BOWL"]
 	var squad: Array = []
 	var used := {}
@@ -74,7 +77,7 @@ static func make_team(i: int) -> Dictionary:
 	for k in roles.size():
 		var p := gen_player(rng, d, roles[k], k, used, nopool)
 		squad.append(p)
-	return {"id": d.id, "name": d.name, "abbr": d.id, "c1": d.c1, "c2": d.c2, "tier": d.tier, "bio": d.bio, "squad": squad}
+	return {"id": d.id, "name": d.name, "abbr": d.get("abbr", d.id), "c1": d.c1, "c2": d.c2, "tier": d.tier, "bio": d.bio, "region": d.region, "squad": squad}
 
 static func _clampa(v: float) -> int:
 	return clampi(roundi(v), 18, 97)
@@ -88,7 +91,7 @@ static func gen_player(rng: RandomNumberGenerator, td: Dictionary, role: String,
 		nm = "%s %s" % [pool[0][rng.randi() % pool[0].size()], sur_pick]
 	used[nm] = true
 	used["s:" + sur_pick] = true
-	var tier: float = TIER_MEAN + (float(td.tier) - TIER_MEAN) * TIER_SPREAD
+	var tier: float = float(td.tier) if bool(td.get("exact", false)) else TIER_MEAN + (float(td.tier) - TIER_MEAN) * TIER_SPREAD
 	var bat_m: float = tier + 4
 	var bowl_m: float = tier - 24
 	var kind := ""
