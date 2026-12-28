@@ -2,18 +2,24 @@ extends Control
 ## Career hub: start a career, play the season (a Cup on this league's teams), and between seasons see the summary, sign an academy prospect and begin the next.
 
 var f: Dictionary
-var body: VBoxContainer
+var body: VBoxContainer               # the page: it can be taller than the screen, so it scrolls
+var footer: VBoxContainer             # the main action and SQUAD / END CAREER stay pinned under it
 var summary: Dictionary = {}
 
 func setup(a: Dictionary) -> void:
 	Game.leave_career()                  # the hub works on the saved career directly; the Cup screens enter it when needed
 	summary = a.get("summary", {})
 	f = Frame.build(self, "Career", true, 8)
-	body = f.body
+	body = UI.vbox([], 8)
+	f.body.add_child(UI.scroll(body))
+	footer = UI.vbox([], 8)
+	f.body.add_child(footer)
 	_render()
 
 func _render() -> void:
 	for c in body.get_children():
+		c.queue_free()
+	for c in footer.get_children():
 		c.queue_free()
 	if Game.career.is_empty():
 		_new_career()
@@ -79,14 +85,13 @@ func _new_career() -> void:
 				k[1].selected = k[0] == ii)
 		grid.add_child(b)
 		btns.append([i, b])
-	body.add_child(UI.spacer())
 	var go := GButton.make("START CAREER", "primary", 32)
 	go.custom_minimum_size = Vector2(0, 92)
 	go.pressed.connect(func():
 		Game.start_career(new_kind, int(sel.team), int(Game.profile.settings.diff), spec.duplicate())
 		new_kind = ""
 		_render())
-	body.add_child(go)
+	footer.add_child(go)
 
 func _choice_row(title: String, options: Array, key: String) -> Control:
 	var row := UI.hbox([UI.label(title, 16, Tok.TEXT_2, "bold")], 6)
@@ -125,6 +130,9 @@ func _hub() -> void:
 	else:
 		for pc in _post_cards(c):
 			body.add_child(pc)
+		if String(c.phase) == "season":
+			for rc in _review_cards(c):                # the first Cup of a two-Cup season has been judged already
+				body.add_child(rc)
 	if c.phase == "retired":
 		_retired(c)
 	elif c.phase == "offseason":
@@ -145,7 +153,7 @@ func _hub() -> void:
 	end.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	end.pressed.connect(_confirm_end)
 	row.add_child(end)
-	body.add_child(row)
+	footer.add_child(row)
 
 func _me(team: Dictionary) -> Dictionary:
 	for p in team.squad:
@@ -199,14 +207,13 @@ func _season(c: Dictionary) -> void:
 	if String(c.kind) == "captain":
 		body.add_child(_coach_report(c))
 	body.add_child(_table_card(c))
-	body.add_child(UI.spacer())
 	var play := GButton.make("CONTINUE SEASON" if started else "PLAY SEASON", "primary", 34)
 	play.custom_minimum_size = Vector2(0, 100)
 	play.glyph = "play"
 	play.pressed.connect(func():
 		if Game.enter_career():
 			Game.go("tournament"))
-	body.add_child(play)
+	footer.add_child(play)
 
 func _table_card(c: Dictionary) -> Control:
 	var v := UI.vbox([UI.label("LEAGUE TABLE", 16, Tok.GOLD, "bold")], 2)
@@ -318,7 +325,7 @@ func _post_cards(c: Dictionary) -> Array:
 		rows.append(Meter.make("Squad", float(p.spirit)))
 		var form := " ".join(p.get("form", []))
 		if form != "":
-			rows.append(UI.label("Form: %s  ·  %d seasons in the job" % [form, int(p.seasons)], 17, Tok.TEXT_2, "body"))
+			rows.append(UI.label("Form: %s  ·  %d season%s in the job" % [form, int(p.seasons), "" if int(p.seasons) == 1 else "s"], 17, Tok.TEXT_2, "body"))
 		for r in rows:
 			if r is Label and r.text.length() > 34:
 				r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -533,7 +540,6 @@ func _offseason(c: Dictionary, team: Dictionary) -> void:
 					Game.notify("%s signed, %s released." % [r["in"], r["out"]], "info")
 				_render())
 			body.add_child(UI.panel(UI.hbox([info, sign], 8), Color(Tok.SURFACE, 0.96), 12, 10, Tok.DIVIDER))
-	body.add_child(UI.spacer())
 	var jobless: bool = Standing.jobless(c)
 	var go := GButton.make("ACCEPT AN OFFER TO CARRY ON" if jobless else "START SEASON %d" % int(c.season), "primary", 30 if not jobless else 24)
 	go.custom_minimum_size = Vector2(0, 92)
@@ -542,7 +548,7 @@ func _offseason(c: Dictionary, team: Dictionary) -> void:
 		if Career.start_season(Game.career):
 			Game.save_career()
 		_render())
-	body.add_child(go)
+	footer.add_child(go)
 
 static func _ordinal(n: int) -> String:
 	var suf := "th"
@@ -557,7 +563,6 @@ func _retired(c: Dictionary) -> void:
 		UI.label("%s hangs up the bat at %d." % [String(me.get("name", "Your cricketer")), int(me.get("age", 40))], 22, Tok.TEXT, "bold", HORIZONTAL_ALIGNMENT_CENTER),
 		UI.label("%d seasons  ·  %d matches  ·  %d runs  ·  %d wickets  ·  %d trophies" % [c.history.size(), int(cs.matches), int(cs.runs), int(cs.wkts), int(c.trophies)], 19, Tok.TEXT_2, "body", HORIZONTAL_ALIGNMENT_CENTER)], 8)
 	body.add_child(UI.panel(v, Color(Tok.SURFACE, 0.96), 16, 16, Tok.GOLD_DARK))
-	body.add_child(UI.spacer())
 
 func _confirm_end() -> void:
 	var layer := Control.new()

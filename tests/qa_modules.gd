@@ -3164,7 +3164,7 @@ func _sec_jobs() -> void:
 	var n1: Array = Standing.after_round(cE)
 	var n2: Array = Standing.after_round(cE)           # the same results are never counted twice
 	req("Q-JOB-05", "Every round the board, fans and squad react to the user's results: wins raise and losses lower board confidence and fan mood; an upset moves them more than an expected result; the same result is never counted twice; forty wins or forty losses stay inside 0-100; identical inputs give identical meters",
-		gA > 0.0 and gB > gA and lC > 0.0 and lD < lC and float(cA.posts[0].fans) > float(c4.posts[0].fans) and float(cW.posts[0].conf) <= 100.0 and float(cW.posts[0].fans) <= 100.0
+		gA > 0.0 and gB > gA + 1.0 and lC > 0.0 and lD < lC - 1.0 and float(cA.posts[0].fans) > float(c4.posts[0].fans) and float(cW.posts[0].conf) <= 100.0 and float(cW.posts[0].fans) <= 100.0
 		and float(cL.posts[0].conf) >= 0.0 and float(cL.posts[0].fans) >= 0.0 and float(cL.posts[0].conf) < base_conf and var_to_bytes(cB.posts) == var_to_bytes(again4.posts) and int(cE.posts[0].played) == 1 and n2.is_empty(),
 		"win weak %.1f win strong %.1f lose weak %.1f lose strong %.1f" % [gA, gB, lC, lD])
 	# ---- the verdict, the sack and the way back
