@@ -4,7 +4,7 @@
 # usage: tests/qa_mutation.sh [log-file]       (about 10 minutes)
 cd "$(dirname "$0")/.." || exit 2
 LOG=${1:-build/qa_mutation.log}; mkdir -p "$(dirname "$LOG")"; : > "$LOG"
-FILES="src/app/game.gd src/app/streak.gd src/engine/content.gd src/engine/tournament.gd src/engine/ai.gd src/engine/save_store.gd src/ui/screens/setup_screen.gd src/engine/cricket_match.gd src/engine/commentary.gd src/ui/screens/match_screen.gd src/engine/resolver.gd src/engine/pl.gd src/ui/screens/result_screen.gd src/engine/roster.gd src/engine/career.gd"
+FILES="src/app/game.gd src/app/streak.gd src/engine/content.gd src/engine/tournament.gd src/engine/ai.gd src/engine/save_store.gd src/ui/screens/setup_screen.gd src/engine/cricket_match.gd src/engine/commentary.gd src/ui/screens/match_screen.gd src/engine/resolver.gd src/engine/pl.gd src/ui/screens/result_screen.gd src/engine/roster.gd src/engine/career.gd src/engine/standing.gd src/engine/coach.gd src/engine/field.gd src/engine/field_geo.gd"
 git diff --quiet -- $FILES || { echo "refusing: uncommitted changes in $FILES"; exit 2; }
 trap 'git checkout -- $FILES' EXIT
 FAILS=0
