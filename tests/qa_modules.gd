@@ -2576,7 +2576,7 @@ func _sec_life() -> void:
 	var thin: Dictionary = Career.create("captain", 0, 3, 31, 1).levels[0][3]
 	var cut := 0
 	for q in thin.squad:
-		if q.role == "BOWL" and cut < 3:
+		if q.role == "BOWL" and cut < 4:
 			cut += 1
 			for k3 in ["pace", "spin", "accuracy", "control", "variation", "swing"]:
 				q.a[k3] = 25

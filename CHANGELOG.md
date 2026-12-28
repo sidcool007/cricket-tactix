@@ -9,6 +9,7 @@ From a critical look at the game as a player: the odds were hidden, ratings bare
 - **Content.** New invented name pools (the old pools could form real cricketers' names), unique surnames per squad, age and potential for every player, plain-language tags ("Struggles against the short ball"), age in the squad list.
 - **UI.** Menu without duplicate entries, Cup shortcut and career shortcut, match length shown in setup instead of a promise of ODI and Test, runs-over-the-match chart on the result, possessives fixed, one-time tips at the first shot and first bowler choice.
 - **Fixes.** The menu showed v0.3.4 on the 0.3.5 build; the scenery performance work of 0.3.5 now caches one texture per field size.
+- **Simulation round (found by long-horizon simulations, then fixed).** `tests/sim_career.gd` plays whole careers (captain and player, every role, 25 seasons) and `tests/sim_soak.gd` plays focus-mode matches, interrupted seasons, hundreds of recorded profile matches and every league and format. They found: a default XI with only four bowling options after ageing (the match's AI could then stall with no legal bowler), league ratings inflating over a long career, signings eroding a squad's balance of batters and bowlers, call-up thresholds that a bowler could never reach, and league strengths overlapping after promotions. All fixed (details: DEFECT_REGISTER QA-D024..D029).
 - Version 0.4.0, versionCode 10. Quality evidence: docs/qa/ (gate results listed there).
 
 ## 0.3.5 (audit release)

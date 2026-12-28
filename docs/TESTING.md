@@ -198,3 +198,18 @@ Observation (not changed, calibration is separate): maiden overs are about 0.9% 
 
 ## The QA gate and its evidence (0.3.5)
 `tests/qa_full.sh <label>` runs, in order: `tests/all.sh full` (21 checks incl. a draw-call budget), `tests/journeys.sh` (five journeys through the real app, saved profile read back), `tests/journey_kill.sh` (real SIGKILL and resume), `tests/qa_mutation.sh` (32 re-introduced defects that named checks must catch) and `tests/mutation_check.sh` (3 engine defects), then archives everything with SHA-256 checksums to `docs/qa/evidence/<label>/`. `tools/qa_trace.py` and `tools/qa_coverage.py` generate `docs/qa/TRACEABILITY_MATRIX.md` and `docs/qa/TEST_COVERAGE.md` from that archive; a requirement whose check did not run is reported NOT RUN, never PASS (self-test: `docs/qa/evidence/trace_selftest.txt`). Results, defects and limits: `docs/qa/FINAL_QA_REPORT.md`.
+
+
+## Simulations (added in the 0.4.0 simulation round)
+Run by `tests/all.sh full` (about 20 minutes of the run, in parallel). Each prints a SUMMARY line with its count of violations; any violation fails the gate.
+
+| Script | What it plays | What it checks |
+|---|---|---|
+| `tests/sim_career.gd kind=captain|player role=... seeds=N seasons=25` | Whole careers with the real engine, a virtual person signing the best prospect or training a focus each year | After every season: 4 leagues x 8 teams x 15 players, unique ids, attributes 0-100, potential not below rating, valid default XI, a keeper, 13+ different surnames, leagues ordered by strength, the person's player never lost, rank 1-8, season always finishes |
+| `tests/sim_soak.gd mode=focus` | Player-career matches (all four roles, T5/T10/T20, four difficulties) with random decisions by the person | Every match finishes, the person is involved, no refused ball, the AI never repaired, scorecards reconcile (cards + extras = score, legal balls, wickets, quota) |
+| `mode=resume` | A season killed and restarted from disk at random fixtures | Ends exactly like the uninterrupted season, including the off-season |
+| `mode=profile` | 150 matches recorded through the real profile path with double completion and save and reload | Counters, XP, levels, history length, achievements, save round trip |
+| `mode=worlds` | AI matches on all 4 leagues and 3 formats | No stall, reconciled scorecards, runs per over 5 to 12 |
+
+Measured on the shipped code (2026-12-28): 12 captain careers and 12 player careers over 25 seasons, 120 focus matches, 240 league matches, 40 profile matches: 0 violations after the fixes in DEFECT_REGISTER QA-D024..D029 (the first runs reported 129 league-order, 25 XI and 6 surname violations and one stalled season).
+Runs per over by league and format in the world sim: 7.98 to 9.59 (T5 is highest, as expected), wickets per 100 balls 4.6 to 6.6.
