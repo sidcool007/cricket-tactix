@@ -126,8 +126,10 @@ func _hub() -> void:
 		v.add_child(_player_line(c, team))
 	body.add_child(UI.panel(v, Color(Tok.SURFACE, 0.96), 16, 14, Tok.GOLD_DARK))
 	if String(c.kind) == "player":
+		Game.show_tip("career_captain", "Captaincy is earned: age, seasons with your team, matches played, temperament and reputation. Even then the board chooses.")
 		body.add_child(_captain_card(c))
 	else:
+		Game.show_tip("career_board", "Each season the board sets a target. Meet it and offers arrive; miss it by a lot and you are sacked. Fans want wins and runs, players want games.")
 		for pc in _post_cards(c):
 			body.add_child(pc)
 		if String(c.phase) == "season":

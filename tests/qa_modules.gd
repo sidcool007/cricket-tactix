@@ -3375,6 +3375,34 @@ func _sec_jobs() -> void:
 	G.career = {}
 	req("Q-JOB-13", "The coach's career screen shows the board's objective with three meters (board, fans, squad); a sacked coach sees the offers with an ACCEPT button each and a disabled carry-on button, and accepting one gives him a job and unlocks the next season",
 		intro_ok and meters == 3 and board_line and accepts >= 2 and carry_btn == 1 and hired, "intro=%s meters=%d board=%s accepts=%d carry=%d hired=%s" % [str(intro_ok), meters, str(board_line), accepts, carry_btn, str(hired)])
+	# ---- the app's own path through a two-Cup season: finish the club Cup, enter the country's Cup, finish it
+	var cg2 := Career.create("captain", 0, 1, 4120, 1)
+	cg2.rep = 85.0
+	cg2["coach_seasons"] = 3
+	cg2.season = 3
+	cg2.phase = "offseason"
+	Standing.make_offers(cg2)
+	for i in cg2.offers.size():
+		if int(cg2.offers[i].level) == 3:
+			Standing.accept(cg2, i)
+			break
+	Career.start_season(cg2)
+	G.career = cg2
+	Career.sim_season(G.career)
+	var entered: bool = G.enter_career()
+	var club_world_name := String(G.world[int(G.career.user)].name)
+	var sm1: Dictionary = G.finish_career_season()
+	var after_first: bool = bool(sm1.get("window_done", false)) and not G.career_active and int(G.career.level) == 3 and String(G.career.t.stage) == "league" and int(G.career.t.round) == 0 and String(G.career.phase) == "season"
+	var entered2: bool = G.enter_career()
+	var country_world_ok: bool = entered2 and String(G.world[int(G.career.user)].id) == String(G.career.windows[1]) and String(G.world[int(G.career.user)].name) != club_world_name and not Tournament.user_fixture(G.profile.tournament).is_empty() and int(G.profile.tournament.overs) == int(Career.LEVELS[3].format)
+	G.leave_career()
+	Career.sim_season(G.career)
+	G.enter_career()
+	var sm2: Dictionary = G.finish_career_season()
+	req("Q-JOB-14", "Through the app's own calls a two-Cup season runs club then country: finishing the club Cup (window_done) switches the career to the country's league with a fresh Cup the Cup screens can play, and finishing that ends the season in the off-season",
+		entered and after_first and country_world_ok and not sm2.is_empty() and not bool(sm2.get("window_done", false)) and String(G.career.phase) == "offseason" and G.career.windows.is_empty() and int(G.career.season) == 4,
+		"entered=%s after_first=%s country=%s phase=%s" % [str(entered), str(after_first), str(country_world_ok), String(G.career.phase)])
+	G.career = {}
 	# ================================================ the player's road to the captaincy
 	var p1c := _cap_career(5101)
 	req("Q-CAP-01", "A new player is nowhere near the captaincy: not eligible, no offer, no captaincy, and the requirement list says what is missing (age, seasons with the team, matches, temperament, reputation)",

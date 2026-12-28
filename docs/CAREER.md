@@ -20,7 +20,7 @@ A season is a Tactix Cup on the league's teams: 7 league rounds, top four to sem
 ## Between seasons (deterministic from seed and season)
 * Everyone is a year older. Players of 25 or younger grow towards their potential, 26-30 hold, 31-34 lose a little, 35+ lose more (pace, stamina and running first). Q-LIFE-04 measures the direction.
 * Players who turn 36 or older retire (probability rising with age; 39 always) and a 17-19 year old with high potential takes the slot, same role (Q-LIFE-03).
-* **Captain Career:** finish in the top two (or win) to move up a league with your whole squad; bottom two go down (not from Club, not from International). The teams you swap with move the other way, so every league keeps eight teams (Q-LIFE-05). Three academy prospects are offered each year; signing one releases the weakest of the oldest players and keeps a keeper (Q-LIFE-07).
+* **Coach Career** (called Captain Career before 0.6.0): jobs, boards, fans, offers and sackings are in docs/JOBS.md. Finish in the top two (or win) to move up a league with your whole squad; bottom two go down (not from Club, not from International). The teams you swap with move the other way, so every league keeps eight teams (Q-LIFE-05). Three academy prospects are offered each year; signing one releases the weakest of the oldest players and keeps a keeper (Q-LIFE-07).
 * **Player Career:** you create one cricketer (name, role, batting hand, bowling style) at 18 in a club of your choice. Your team is never promoted; *you* are. Your season's match points (runs, scaled by strike rate, plus 22 a wicket, minus a penalty for expensive overs) averaged over at least 3 matches decide: 24 / 28 / 32 or more at Club / State / Franchise level calls you up to a team in the next league; under 8 drops you a level (Q-LIFE-15b). Each off-season you choose a training focus (+2 to that group of skills). The career ends when he turns 40 (Q-LIFE-16).
 
 ## Playing as one player (focus mode)
@@ -28,7 +28,7 @@ A season is a Tactix Cup on the league's teams: 7 league rounds, top four to sem
 
 ## Not built (and why)
 * International tours and bilateral series: the ladder gives the structure; tours need a calendar and are left for later.
-* Transfers, contracts, budgets and injuries: not modelled. Squad management in the Captain Career is the academy and the XI picker.
+* Transfers, contracts and budgets: not modelled (injuries are, see docs/COACH.md; jobs, boards and captaincy are, see docs/JOBS.md).
 * Selection: in a Player Career you are always in the XI.
 * Real leagues, clubs and players: not bundled (rights). The roster editor covers typed-in names for the base teams only.
 * Balance of the ladder (how long a climb takes, how often a good player is called up) is set from measured match points, not from playtesting.

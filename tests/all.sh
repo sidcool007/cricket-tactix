@@ -80,7 +80,17 @@ if [ "$MODE" = full ]; then
   sim sim_pl_bat tests/sim_career.gd -- kind=player role=BAT seeds=4 seasons=25 &
   sim sim_pl_bowl tests/sim_career.gd -- kind=player role=BOWL seeds=4 seasons=25 &
   sim sim_pl_ar tests/sim_career.gd -- kind=player role=AR seeds=3 seasons=25 first=9 &
+  sim sim_jobs_amb tests/sim_jobs.gd -- policy=ambitious seeds=5 seasons=18 &
+  sim sim_jobs_loyal tests/sim_jobs.gd -- policy=loyal seeds=4 seasons=18 first=20 &
+  sim sim_jobs_rover tests/sim_jobs.gd -- policy=rover seeds=4 seasons=18 first=40 &
+  sim sim_capt tests/sim_cap.gd -- role=BAT seeds=4 seasons=22 &
+  sim sim_capt_bowl tests/sim_cap.gd -- role=BOWL seeds=3 seasons=22 first=20 &
   wait
+  verdict "coach jobs sim: ambitious, 5 x 18 seasons" "$R/logs/sim_jobs_amb.log" "SIMJ SUMMARY .* violations=0" "SCRIPT ERROR|SIMJ VIOLATION"
+  verdict "coach jobs sim: loyal, 4 x 18 seasons" "$R/logs/sim_jobs_loyal.log" "SIMJ SUMMARY .* violations=0" "SCRIPT ERROR|SIMJ VIOLATION"
+  verdict "coach jobs sim: rover, 4 x 18 seasons" "$R/logs/sim_jobs_rover.log" "SIMJ SUMMARY .* violations=0" "SCRIPT ERROR|SIMJ VIOLATION"
+  verdict "captaincy sim: batter, 4 x 22 seasons" "$R/logs/sim_capt.log" "SIMC2 SUMMARY .* violations=0" "SCRIPT ERROR|SIMC2 VIOLATION"
+  verdict "captaincy sim: bowler, 3 x 22 seasons" "$R/logs/sim_capt_bowl.log" "SIMC2 SUMMARY .* violations=0" "SCRIPT ERROR|SIMC2 VIOLATION"
   verdict "career sim: captain, 6 x 25 seasons" "$R/logs/sim_cap.log" "SIMC SUMMARY .* violations=0" "SCRIPT ERROR|SIMC VIOLATION"
   verdict "career sim: batter, 4 x 25 seasons" "$R/logs/sim_pl_bat.log" "SIMC SUMMARY .* violations=0" "SCRIPT ERROR|SIMC VIOLATION"
   verdict "career sim: bowler, 4 x 25 seasons" "$R/logs/sim_pl_bowl.log" "SIMC SUMMARY .* violations=0" "SCRIPT ERROR|SIMC VIOLATION"

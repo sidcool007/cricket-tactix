@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.0 (careers with consequences)
+A career is a job: it can be earned, lost and offered. Rules and limits are in `docs/JOBS.md`.
+- **Coach career.** A coach holds at most one club (Club, State or Franchise) and one country at a time; with both he plays two Cups a season. Each job has a board with a season objective taken from the squad's rating rank and the board's ambition (patient, balanced, demanding) and three meters: board confidence, fan mood and squad spirit. Results move them (an upset moves them more), fans want runs as well as wins, and players left out of the side become unhappy; with low spirit the player who waited longest asks to leave. Meeting the objective raises reputation, missing it badly gets the coach sacked, and a sacked coach is always offered a club job so a career can never get stuck.
+- **Offers.** After each season clubs and countries notice reputation: a State job needs 34, a Franchise job 54, a country 70 and two seasons as a coach. An employed coach is only tempted by a bigger job; he can resign between seasons for a small reputation cost.
+- **Player career: earning the captaincy.** A player becomes a candidate at 24 with two seasons at the team, 25 matches, temperament 55 and reputation for the level; the board still chooses (about one season in two). A captain leads one team per slot (club or league, state, country), has board, fan and team meters and an objective, and loses the armband (and has to wait three seasons) if he misses it badly without leading by example. A call-up hands the captaincy of the old team over. As captain he chooses the bowler of every over and the field.
+- **Screens.** Coach and player career hubs show the board, fans and squad meters, the season review, job offers (ACCEPT) and, for a player, the captaincy checklist and the board's offer. The career hub now scrolls with its main buttons pinned (long pages used to push SQUAD and END CAREER off the screen).
+- **International league** is closed: nobody is promoted into it or relegated out of it (a coach reaches a country through an offer).
+- **Gate fixes.** The season-resume soak and one assistant-coach check were stale and are repaired (G8).
+- **Tests.** Q-JOB-01..14 and Q-CAP-01..09, mutations M66-M81, simulations `tests/sim_jobs.gd` (three coach policies) and `tests/sim_cap.gd` (player to captain), new layout-audit states.
+- Version 0.6.0, versionCode 12.
+
 ## 0.5.0 (assistant coach)
 For captains and coaches who want to run the team rather than tap every ball.
 - **Assistant coach (match option, default on in a Captain Career).** You choose the bowler each over, the bowling plan (CONTROL, NORMAL, ATTACK), the line (OFF, STUMPS, LEG) and, if you want, the ball (a yorker, a slower ball, a googly). The coach bowls every ball inside that plan, choosing from the same odds you can see. Batting: DEFEND, BALANCED, ATTACK or AUTO; the coach picks each shot from the situation. COACH ON/OFF takes the ball back to you at any moment. The coach only advises on the field: it sets a field for you each over, you may change it any time, and a late suggestion appears as an APPLY button. (`docs/COACH.md`)
