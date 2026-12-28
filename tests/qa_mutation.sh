@@ -136,4 +136,28 @@ mut M62-offseason-no-heal      src/engine/career.gd '					p.inj.m = int(p.inj.m)
 mut M63-custom-limit-unchecked src/engine/field.gd '	if out > lim:' '	if false:' assist Q-ASSIST-11
 mut M64-custom-field-unused    src/engine/cricket_match.gd '		if cust.size() == 9:' '		if false:' assist Q-ASSIST-11
 mut M65-tap-mapping-mirrored   src/engine/field_geo.gd '	var sx := -1.0 if mirrored else 1.0' '	var sx := 1.0' assist Q-ASSIST-13
+mut M66-never-sacked           src/engine/standing.gd '	if float(post.conf) <= SACK_AT:' '	if false:' jobs Q-JOB-06
+mut M67-two-clubs-allowed      src/engine/standing.gd '		if slots.has(s):
+			return false                         # one club and one country at a time, never more' '		if false:
+			return false' jobs Q-JOB-03
+mut M68-one-cup-a-season       src/engine/career.gd '	if not is_player and int(c.get("win", 0)) + 1 < c.windows.size():' '	if false:' jobs Q-JOB-04
+mut M69-upsets-count-the-same  src/engine/standing.gd '		post["conf"] = _clamp(float(post.conf) + sgn * (1.4 + 3.4 * surprise))' '		post["conf"] = _clamp(float(post.conf) + sgn * (1.4 + 3.4 * 0.5))' jobs Q-JOB-05
+mut M70-country-needs-nothing  src/engine/standing.gd '	if nat_i < 0 and rep >= float(REP_REQ[3]) and int(c.get("coach_seasons", 0)) >= COUNTRY_MIN_SEASONS:' '	if nat_i < 0:' jobs Q-JOB-07
+mut M71-nobody-gets-unhappy    src/engine/standing.gd '		if int(p.get("idle", 0)) >= 3 and float(Pl.overall(p)) >= mean - 3.0:' '		if false:' jobs Q-JOB-08
+mut M72-empty-stands-ignored   src/engine/standing.gd '		d_conf -= 6.0                          # empty stands' '		d_conf -= 0.0' jobs Q-JOB-09
+mut M73-old-saves-get-no-job   src/engine/standing.gd '			c.posts.append(new_post(c, int(c.level), int(c.user)))' '			pass' jobs Q-JOB-10
+mut M74-captaincy-always-offered src/engine/standing.gd '	if rng.randf() >= CAP_CHANCE:' '	if false:' jobs Q-CAP-03
+mut M75-temperament-ignored    src/engine/standing.gd '"ok": tmp >= CAP_TEMPERAMENT}' '"ok": true}' jobs Q-CAP-02
+mut M76-captain-never-stripped src/engine/standing.gd '	if float(cp.conf) <= SACK_AT:
+		out["stripped"] = true' '	if false:
+		out["stripped"] = true' jobs Q-CAP-05
+mut M77-captain-bowler-by-ai   src/engine/cricket_match.gd '(focus_mode() and not captain_mode())' '(focus_mode())' jobs Q-CAP-08
+mut M78-state-slot-is-club     src/engine/standing.gd '{0: "club", 1: "state", 2: "club", 3: "country"}' '{0: "club", 1: "club", 2: "club", 3: "country"}' jobs Q-CAP-04
+mut M79-fame-gains-the-same    src/engine/standing.gd '		d *= clampf(1.2 - float(c.rep) / 100.0, 0.3, 1.0)       # the better known you are, the less one more good season adds' '		d *= 1.0' jobs Q-CAP-07
+mut M80-offers-ignore-rep      src/engine/standing.gd '		if rep < float(REP_REQ[l]):
+			continue' '		if false:
+			continue' jobs Q-JOB-07
+mut M81-handover-keeps-armband src/engine/standing.gd '		if String(cp.team) == here:
+			keep.append(cp)' '		if true:
+			keep.append(cp)' jobs Q-CAP-06
 echo; [ $FAILS -eq 0 ] && echo "ALL QA MUTATIONS CAUGHT" || echo "$FAILS NOT CAUGHT"; exit $((FAILS>0))
