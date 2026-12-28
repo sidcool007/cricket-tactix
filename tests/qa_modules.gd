@@ -3553,6 +3553,43 @@ func _sec_jobs() -> void:
 	G.career = {}
 	req("Q-CAP-09", "The player's career screen lists what he still has to earn for the captaincy; when the board offers it, ACCEPT and NOT NOW appear, and accepting makes him captain with the board, fan and team meters on screen",
 		req_lines and offer_ui and captain_ui, "lines=%s offer=%s captain=%s" % [str(req_lines), str(offer_ui), str(captain_ui)])
+	var cap_case: Dictionary = await _captain_screen_case(true)
+	var plain_case: Dictionary = await _captain_screen_case(false)
+	req("Q-CAP-10", "On the real match screen a captain whose team bowls is shown the bowler sheet and no bowler is chosen for him; a player who is not the captain gets the AI captain's bowler and no sheet",
+		bool(cap_case.found) and bool(cap_case.overlay) and not bool(cap_case.bowler_set) and bool(plain_case.found) and not bool(plain_case.overlay) and bool(plain_case.bowler_set),
+		"captain=%s plain=%s" % [str(cap_case), str(plain_case)])
+
+func _captain_screen_case(want_captain: bool) -> Dictionary:
+	## Opens the match screen for a player career match in which the person's team bowls first and reports whether the bowler-choice sheet appears.
+	var out := {"found": false, "overlay": false, "bowler_set": false}
+	for sd in range(9200, 9230):
+		var cc := _player_career("BAT", 2, sd)
+		var mm := _focus_match(cc, sd)
+		mm.s.meta["captain"] = want_captain
+		mm.toss(true)
+		if mm.s.phase == "toss":
+			mm.elect("bowl")
+		if not mm.user_is_bowling() or not mm.focus_mode():
+			continue
+		out["found"] = true
+		G.cm = mm
+		G.cm_ctx = {"mode": "quick"}
+		var sc: Control = load("res://src/ui/screens/match_screen.gd").new()
+		sc.set_anchors_preset(Control.PRESET_FULL_RECT)
+		root.add_child(sc)
+		sc.setup({"resume": true})
+		for i in 40:
+			await create_timer(0.1).timeout
+			if _has_label_with(sc, "SELECT BOWLER"):
+				out["overlay"] = true
+				break
+			if int(mm.cur().bowler) >= 0 and i > 10:
+				break
+		out["bowler_set"] = int(mm.cur().bowler) >= 0
+		sc.queue_free()
+		G.discard_match()
+		break
+	return out
 
 func _count_nodes_of_class(n: Node, cls: String) -> int:
 	var k := 1 if n.get_class() == cls or (n.get_script() != null and String(n.get_script().get_global_name()) == cls) else 0
