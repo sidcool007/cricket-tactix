@@ -1,0 +1,6 @@
+QA gate G7-sims  2026-12-28T13:12:46Z  commit 9bf68a3
+all-full                           PASS  (1664s)
+journeys                           PASS  (300s)
+journey-kill                       PASS  (139s)
+qa-mutation                        PASS  (1295s)
+engine-mutation                    PASS  (7s)

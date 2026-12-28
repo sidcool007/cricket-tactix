@@ -29,4 +29,4 @@ Scores are 0 to 10 per dimension. Status: **V** verified (executed evidence), **
 | Round | Date | Overall | Notes |
 |---|---|---|---|
 | 0.3.5 audit | 2026-12 | not scored on this scale | Gates G1 to G4 |
-| 5 | 2026-12-28 | 7.5 | First scoring on this framework. Simulation round found 6 defects (QA-D024..D029), all fixed with regression checks |
+| 5 | 2026-12-28 | 7.5 | Gate G7 green (146+5 module checks incl. fault injection, 56 mutations caught, 25 simulated careers, 60 focus matches, 240 league matches, 150-match profile soak, 101-screen layout audit). First scoring on this framework. Simulation round found 6 defects (QA-D024..D029), all fixed with regression checks |

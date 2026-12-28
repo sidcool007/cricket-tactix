@@ -11,8 +11,8 @@ Rule that governs everything here: **a 9+ score is earned by evidence, never dec
 | Dimensions at 9 or above | 0 of 10 |
 | Dimensions UNVERIFIED for lack of a device or testers | Performance and Android, Audio and feedback, human side of Gameplay, UI and Visual |
 | Known critical or major defects | 0 open (all found so far fixed, see `DEFECT_REGISTER.md`) |
-| Last full gate on current source | G6 at 6d9d570 (0.4.0). The source has changed since (simulation fixes, UI); **gate G7 must be re-run** (`tests/qa_full.sh G7-sims`, about 2 hours; start it detached with `setsid nohup`) |
-| Last CI | green on b25277f (6 jobs: Android 10, 14, 15, 16 emulators, APK checks, tests) |
+| Last full gate on current source | **G7-sims at 9bf68a3: all 5 stages PASS, 32 of 32 summary rows PASS** (evidence/G7-sims). Source unchanged since. NOTE: run the gate with the Bash tool's run_in_background; `nohup`/`setsid` jobs die when a turn ends |
+| Last CI | green on 9bf68a3 (6 jobs: Android 10, 14, 15, 16 emulators, APK checks, tests) |
 
 ## Where things are
 | Need | File |
