@@ -211,6 +211,8 @@ static func _results(c: Dictionary, post: Dictionary, coach: bool) -> Array:
 	var keys: Array = []
 	for k in t.results:
 		var r: Dictionary = t.results[k]
+		if not (r.has("a") and r.has("b")):
+			continue
 		if int(r.a) == int(c.user) or int(r.b) == int(c.user):
 			keys.append(k)
 	var seen := int(post.seen)
