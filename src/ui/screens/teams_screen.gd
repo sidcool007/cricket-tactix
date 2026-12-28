@@ -50,7 +50,7 @@ func _fill() -> void:
 	squad_box.add_child(UI.hbox([Crest.make(t, 50), _hdr(t), UI.spacer(),
 		UI.vbox([UI.label(str(int(t.tier)), 36, Tok.GOLD, "display", HORIZONTAL_ALIGNMENT_CENTER), UI.label("TEAM RATING", 12, Tok.TEXT_2, "bold")], -4)], 12))
 	if not Game.career_active:          # the editor works on the base teams; career leagues keep their own names
-		var edit := GButton.make("EDIT NAMES", "ghost", 20)
+		var edit := GButton.make("EDIT NAMES", "secondary", 20)
 		edit.custom_minimum_size = Vector2(0, UI.TOUCH)
 		edit.pressed.connect(func(): Game.go("roster", {"team": sel}))
 		squad_box.add_child(edit)
@@ -70,7 +70,9 @@ func _fill() -> void:
 		nm.clip_text = true
 		var st := UI.label(Pl.style_text(p).replace("Right-hand bat", "RHB").replace("Left-hand bat", "LHB") + "  ·  %dy" % int(p.get("age", 0)), 20, Tok.TEXT_2, "body")   # full wording lives on the player card
 		st.clip_text = true
-		var h := UI.hbox([Frame.chip(String(p.role), rc), UI.vbox([nm, st], -3), UI.spacer(), UI.label("%d" % Pl.overall(p), 28, Tok.GOLD, "display")], 12)
+		var chip := Frame.chip(String(p.role), rc)
+		chip.custom_minimum_size = Vector2(70, 0)          # one width for every role so the names line up
+		var h := UI.hbox([chip, UI.vbox([nm, st], -3), UI.spacer(), UI.label("%d" % Pl.overall(p), 28, Tok.GOLD, "display")], 12)
 		h.get_child(1).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.set_anchors_preset(Control.PRESET_FULL_RECT)
 		h.offset_left = 10

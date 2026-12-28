@@ -180,6 +180,10 @@ func _season(c: Dictionary) -> void:
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(300, 0)
 	body.add_child(l)
+	if String(t.get("stage", "league")) != "done":
+		var nxt := _next_match_card(c)
+		if nxt != null:
+			body.add_child(nxt)
 	body.add_child(_table_card(c))
 	body.add_child(UI.spacer())
 	var play := GButton.make("CONTINUE SEASON" if started else "PLAY SEASON", "primary", 34)
@@ -208,11 +212,45 @@ func _table_card(c: Dictionary) -> Control:
 			v.add_child(UI.divider())
 	return UI.panel(v, Color(Tok.SURFACE, 0.96), 14, 12, Tok.DIVIDER)
 
+func team_role(c: Dictionary) -> String:
+	for p in Career.user_team(c).squad:
+		if String(p.id) == Career.ME:
+			return String(p.role)
+	return "BAT"
+
+func _next_match_card(c: Dictionary) -> Control:
+	## What a player wants to know before pressing play: who is next, how they are doing, what is at stake.
+	var t: Dictionary = c.t
+	var f: Array = Tournament.user_fixture(t)
+	if f.is_empty():
+		return null
+	var teams: Array = c.levels[int(c.level)]
+	var opp_i: int = int(f[1]) if int(f[0]) == int(t.user) else int(f[0])
+	var opp: Dictionary = teams[opp_i]
+	var tb: Array = Tournament.table(t)
+	var pos := 0
+	var pts := 0
+	for k in tb.size():
+		if int(tb[k].team) == opp_i:
+			pos = k + 1
+			pts = int(tb[k].pts)
+	var stage := String(t.get("stage", "league"))
+	var head := "NEXT  ·  ROUND %d OF 7" % (int(t.get("round", 0)) + 1)
+	if stage == "semi":
+		head = "NEXT  ·  SEMI-FINAL"
+	elif stage == "final":
+		head = "NEXT  ·  THE FINAL"
+	var rate := "%d against your %d" % [roundi(Career.strength(opp)), roundi(Career.strength(teams[int(t.user)]))]
+	var v := UI.vbox([UI.label(head, 16, Tok.GOLD, "bold"),
+		UI.label("vs %s" % String(opp.name), 26, Tok.TEXT, "display"),
+		UI.label("%s in the league (%d pts)  ·  team rating %s" % [_ordinal(pos), pts, rate], 18, Tok.TEXT_2, "body")], 2)
+	return UI.panel(v, Color(Tok.SURFACE, 0.96), 14, 12, Tok.GOLD_DARK)
+
 func _offseason(c: Dictionary, team: Dictionary) -> void:
 	var h: Dictionary = c.history.back() if not c.history.is_empty() else {}
 	if not h.is_empty():
 		var verdict := "Champions!" if h.champion else "Finished %s" % _ordinal(int(h.rank))
-		var fate := "  Promoted." if h.promoted else ("  Relegated." if h.relegated else "")
+		var fate := " Promoted." if h.promoted else (" Relegated." if h.relegated else "")
 		var v := UI.vbox([UI.label("SEASON %d  ·  %s" % [int(h.season), String(Career.LEVELS[int(h.level)].name).to_upper()], 16, Tok.GOLD, "bold"),
 			UI.label(verdict + fate, 28, Tok.TEXT, "display")], 2)
 		if String(c.kind) == "player" and not summary.is_empty() and summary.has("player"):
@@ -233,6 +271,16 @@ func _offseason(c: Dictionary, team: Dictionary) -> void:
 		var fr := UI.hbox([], 6)
 		var fbtns: Array = []
 		var cur_focus: String = String(c.player.get("focus", ""))
+		if cur_focus == "":           # a sensible default for the role, so doing nothing is still training
+			cur_focus = {"BOWL": "BOWLING", "AR": "POWER"}.get(String(team_role(c)), "TECHNIQUE")
+			Game.career.player["focus"] = cur_focus
+			Game.save_career()
+		var fdesc := {"POWER": "Power and timing: more boundaries.", "TECHNIQUE": "Technique, placement and handling pace, spin, short balls and yorkers: fewer dismissals.",
+			"BOWLING": "Pace or spin, accuracy, control, variation and swing: more wickets, fewer runs.", "FITNESS": "Stamina, running, agility, throwing, catching: a better all-round game and fielding.",
+			"MENTAL": "Temperament: calmer under pressure."}
+		var fl := UI.label("", 18, Tok.TEXT_2, "body")
+		fl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		fl.custom_minimum_size = Vector2(300, 0)
 		for f_name in Career.FOCI:
 			var fb := GButton.make(String(f_name), "tab", 18)
 			fb.custom_minimum_size = Vector2(0, UI.TOUCH)
@@ -242,12 +290,13 @@ func _offseason(c: Dictionary, team: Dictionary) -> void:
 			fb.pressed.connect(func():
 				Game.career.player["focus"] = fname
 				Game.save_career()
+				fl.text = "+2 points. " + String(fdesc[fname])
 				for k in fbtns:
 					k[1].selected = k[0] == fname)
 			fr.add_child(fb)
 			fbtns.append([f_name, fb])
 		body.add_child(fr)
-		var fl := UI.label("A season of training adds 2 points to those skills.", 18, Tok.TEXT_2, "body")
+		fl.text = "+2 points. " + String(fdesc[cur_focus])
 		body.add_child(fl)
 	if not c.prospects.is_empty() and String(c.kind) != "player":
 		body.add_child(UI.label("ACADEMY PROSPECTS  ·  SIGN ONE", 16, Tok.GOLD, "bold"))

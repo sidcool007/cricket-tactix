@@ -16,7 +16,7 @@ func setup(_a: Dictionary) -> void:
 	var cards := [
 		["QUICK MATCH", "Pick any two teams, a venue and your difficulty. T20, T10 or T5.", "Play now", Tok.GOLD, func(): Game.go("setup", {"mode": "quick"}), "field"],
 		["TACTIX CUP", "8 teams, 7 league rounds, then semi-finals and the final. Every table position is earned.", cup_line, Tok.GREEN_LIGHT, func(): Game.go("tournament"), "cup"],
-		["CAREER", "Take a club up the ladder: Club, State, Franchise, International. Players age, retire and youngsters arrive.", career_line, Tok.WARN, func(): Game.go("career"), "cup"],
+		["CAREER", "Take a club up the ladder: Club, State, Franchise, International. Players age, retire and youngsters arrive.", career_line, Tok.WARN, func(): Game.go("career"), "ladder"],
 		["CHALLENGES", "Hand-built pressure situations: last-over chases, defend the death, super overs. Earn up to 3 stars each.", "%d / %d stars" % [Game.total_stars(), Content.SCENARIOS.size() * 3], Tok.BLUE, func(): Game.go("challenges"), "target"],
 	]
 	for c in cards:
@@ -95,6 +95,13 @@ class ModeArt extends Control:
 				draw_rect(Rect2(c.x - r * 0.08, c.y + r * 0.2, r * 0.16, r * 0.35), Tok.GOLD_DARK)
 				draw_rect(Rect2(c.x - r * 0.4, c.y + r * 0.55, r * 0.8, r * 0.18), Tok.GOLD_DARK)
 				draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.3, -r * 0.7), c + Vector2(-r * 0.1, -r * 0.7), c + Vector2(-r * 0.15, -r * 0.2), c + Vector2(-r * 0.3, -r * 0.2)]), Color(1, 1, 1, 0.25))
+			"ladder":
+				for i in 4:       # four steps, one for each league, the top one gold; an arrow climbs them
+					var h := r * (0.5 + 0.38 * i)
+					var col := Tok.GOLD if i == 3 else Color(Tok.GOLD, 0.35 + 0.15 * i)
+					draw_rect(Rect2(c.x - r * 1.0 + i * r * 0.52, c.y + r * 0.9 - h, r * 0.44, h), col)
+				draw_line(c + Vector2(-r * 0.9, r * 0.2), c + Vector2(r * 0.8, -r * 0.9), Color.WHITE, 4.0, true)
+				draw_colored_polygon(PackedVector2Array([c + Vector2(r * 0.95, -r * 1.0), c + Vector2(r * 0.45, -r * 0.9), c + Vector2(r * 0.78, -r * 0.5)]), Color.WHITE)
 			_:
 				for i in 4:
 					draw_circle(c, r * (1.0 - i * 0.24), accent if i % 2 == 0 else Color("1B2831"))
