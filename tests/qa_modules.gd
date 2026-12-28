@@ -2157,7 +2157,7 @@ func _sec_life() -> void:
 				if pids.has(p.id):
 					dup = true
 				pids[p.id] = true
-				surn[String(p.name).split(" ")[-1]] = true
+				surn[Career.surname(String(p.name))] = true
 			xi_ok = xi_ok and surn.size() == 15
 			mean += Career.strength(t) / 8.0
 		means.append(mean)
@@ -2553,6 +2553,53 @@ func _sec_life() -> void:
 	req("Q-LIFE-18", "The create-a-cricketer form shows bowling styles only for bowlers and starts a player career with exactly what was chosen (name cleaned, bowler, left-handed, leg-spin)", player_ok, "form=%s my=%s" % [str(form_shown), str(my.get("name", ""))])
 	req("Q-LIFE-12", "The career screen works end to end: new career offers the two kinds and a club and starts one; after a season it offers three prospects and signing one changes the squad; the next season starts; ending asks first and then deletes the career",
 		new_ok and started and signed and season_started and confirm_shown and ended, "new=%s started=%s signed=%s season=%s confirm=%s ended=%s" % [str(new_ok), str(started), str(signed), str(season_started), str(confirm_shown), str(ended)])
+	# found by the long-horizon simulations (tests/sim_career.gd)
+	var cw := Career.create("captain", 0, 1, 9191, 1)
+	var xi_all := true
+	var floor_ok := true
+	var drift := 0.0
+	for yr in 12:
+		Career.rollover(cw)
+		for l in 4:
+			for t in cw.levels[l]:
+				var xi2: Array = Content.default_xi(t)
+				var kp2 := 0
+				for j in xi2:
+					if t.squad[j].role == "WK":
+						kp2 = j
+				if Content.validate_xi(t, xi2, kp2) != "":
+					xi_all = false
+	for l in 4:
+		drift = maxf(drift, absf(Career.level_mean(cw, l) - float(cw.baseline[l])))
+	req("Q-LIFE-21", "After 12 simulated off-seasons every team in all four leagues still has a valid default XI (five bowling options, a keeper, a legal mix)", xi_all, "xi_all=%s" % str(xi_all))
+	req("Q-LIFE-22", "Ratings do not drift over a long career: each league's average player rating stays within 1.5 points of where it started after 12 seasons", drift <= 1.5, "worst drift %.2f" % drift)
+	var thin: Dictionary = Career.create("captain", 0, 3, 31, 1).levels[0][3]
+	var cut := 0
+	for q in thin.squad:
+		if q.role == "BOWL" and cut < 3:
+			cut += 1
+			for k3 in ["pace", "spin", "accuracy", "control", "variation", "swing"]:
+				q.a[k3] = 25
+	var thin_xi: Array = Content.default_xi(thin)
+	var n_bowl := 0
+	for i3 in thin_xi:
+		if Pl.can_bowl(thin.squad[i3]) and Pl.bowl_ovr(thin.squad[i3]) >= 40:
+			n_bowl += 1
+	req("Q-LIFE-23", "The default XI always contains five real bowling options when the squad has them", n_bowl >= 5, "bowling options %d" % n_bowl)
+	var cs := Career.create("captain", 0, 2, 777, 1)
+	Career.sim_season(cs)
+	Career.finish_season(cs)
+	var team_c: Dictionary = Career.user_team(cs)
+	var roles_before := {}
+	for q in team_c.squad:
+		roles_before[q.role] = int(roles_before.get(q.role, 0)) + 1
+	var kept := true
+	for k2 in cs.prospects.size():
+		var role_k := String(cs.prospects[k2].role)
+		var slot := Career.replaceable(team_c, role_k)
+		if slot >= 0 and role_k != "WK" and String(team_c.squad[slot].role) != role_k and roles_before.get(role_k, 0) > 0:
+			kept = false
+	req("Q-LIFE-24", "Signing an academy prospect replaces a player of the same role (the batters, bowlers and all-rounders in a squad cannot be eroded by signings)", kept, "kept=%s" % str(kept))
 	G.end_career()
 
 func _player_career(role: String, team_i: int, seed_v: int) -> Dictionary:

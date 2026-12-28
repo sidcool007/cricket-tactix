@@ -250,14 +250,15 @@ func _offseason(c: Dictionary, team: Dictionary) -> void:
 		var fl := UI.label("A season of training adds 2 points to those skills.", 18, Tok.TEXT_2, "body")
 		body.add_child(fl)
 	if not c.prospects.is_empty() and String(c.kind) != "player":
-		var slot := Career.replaceable(team)
-		var out_name := String(team.squad[slot].name) if slot >= 0 else ""
-		body.add_child(UI.label("ACADEMY PROSPECTS  ·  SIGN ONE (REPLACES %s)" % out_name.to_upper(), 16, Tok.GOLD, "bold"))
+		body.add_child(UI.label("ACADEMY PROSPECTS  ·  SIGN ONE", 16, Tok.GOLD, "bold"))
 		for i in c.prospects.size():
 			var p: Dictionary = c.prospects[i]
 			var tg: Array = Pl.tags(p)
+			var slot := Career.replaceable(team, String(p.role))
+			var out_name := String(team.squad[slot].name) if slot >= 0 else ""
 			var info := UI.vbox([UI.label("%s  ·  %s" % [String(p.name), Pl.role_name(p)], 21, Tok.TEXT, "bold"),
-				UI.label("age %d  ·  rated %d  ·  potential %d%s" % [int(p.age), Pl.overall(p), int(p.pot), ("  ·  " + tg[0]) if not tg.is_empty() else ""], 18, Tok.GOLD_LIGHT, "body")], 0)
+				UI.label("age %d  ·  rated %d  ·  potential %d%s" % [int(p.age), Pl.overall(p), int(p.pot), ("  ·  " + tg[0]) if not tg.is_empty() else ""], 18, Tok.GOLD_LIGHT, "body"),
+				UI.label("replaces %s" % out_name, 18, Tok.TEXT_2, "body")], 0)
 			info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			var sign := GButton.make("SIGN", "secondary", 22)
 			sign.custom_minimum_size = Vector2(120, UI.TOUCH)

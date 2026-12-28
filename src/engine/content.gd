@@ -173,6 +173,32 @@ static func default_xi(team: Dictionary) -> Array:
 	rest.sort_custom(func(x, y): return Pl.overall(sq[x]) > Pl.overall(sq[y]))
 	while chosen.size() < 11 and not rest.is_empty():
 		chosen.append(rest.pop_front())
+	# the rules need five bowling options: swap the weakest non-bowling player for the best unused bowler until there are five
+	var is_bowler := func(i: int) -> bool: return Pl.can_bowl(sq[i]) and Pl.bowl_ovr(sq[i]) >= 40
+	var guard := 0
+	while guard < 6:
+		guard += 1
+		var n_bowl := 0
+		for i in chosen:
+			if is_bowler.call(i):
+				n_bowl += 1
+		if n_bowl >= 5:
+			break
+		var spare: Array = idx.filter(func(i): return not chosen.has(i) and is_bowler.call(i))
+		if spare.is_empty():
+			break
+		spare.sort_custom(func(x, y): return Pl.bowl_ovr(sq[x]) > Pl.bowl_ovr(sq[y]))
+		var out_i := -1
+		var out_o := 999
+		for i in chosen:
+			if is_bowler.call(i) or sq[i].role == "WK":
+				continue
+			if Pl.overall(sq[i]) < out_o:
+				out_o = Pl.overall(sq[i])
+				out_i = i
+		if out_i < 0:
+			break
+		chosen[chosen.find(out_i)] = spare[0]
 	return auto_order(team, chosen)
 
 static func auto_order(team: Dictionary, chosen: Array) -> Array:

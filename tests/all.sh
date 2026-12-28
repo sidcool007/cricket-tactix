@@ -72,6 +72,30 @@ PY
   verdict "bowling exploit sweep" "$R/logs/bowl.check" "BOWL OK" "BOWL FAIL"
 fi
 
+# Long-horizon simulations (full run only): whole careers, interrupted seasons, focus-mode matches, every league and format, hundreds of recorded matches
+if [ "$MODE" = full ]; then
+  XS=$(mktemp -d)
+  sim() { local n=$1; shift; XDG_DATA_HOME=$XS/$n timeout 1500 godot --headless --script "$@" > "$R/logs/$n.log" 2>&1; }
+  sim sim_cap tests/sim_career.gd -- kind=captain seeds=6 seasons=25 first=1 &
+  sim sim_pl_bat tests/sim_career.gd -- kind=player role=BAT seeds=4 seasons=25 &
+  sim sim_pl_bowl tests/sim_career.gd -- kind=player role=BOWL seeds=4 seasons=25 &
+  sim sim_pl_ar tests/sim_career.gd -- kind=player role=AR seeds=3 seasons=25 first=9 &
+  wait
+  verdict "career sim: captain, 6 x 25 seasons" "$R/logs/sim_cap.log" "SIMC SUMMARY .* violations=0" "SCRIPT ERROR|SIMC VIOLATION"
+  verdict "career sim: batter, 4 x 25 seasons" "$R/logs/sim_pl_bat.log" "SIMC SUMMARY .* violations=0" "SCRIPT ERROR|SIMC VIOLATION"
+  verdict "career sim: bowler, 4 x 25 seasons" "$R/logs/sim_pl_bowl.log" "SIMC SUMMARY .* violations=0" "SCRIPT ERROR|SIMC VIOLATION"
+  verdict "career sim: all-rounder, 3 x 25 seasons" "$R/logs/sim_pl_ar.log" "SIMC SUMMARY .* violations=0" "SCRIPT ERROR|SIMC VIOLATION"
+  sim sim_focus tests/sim_soak.gd -- mode=focus n=60 &
+  sim sim_resume tests/sim_soak.gd -- mode=resume n=24 &
+  sim sim_profile tests/sim_soak.gd -- mode=profile n=150 &
+  sim sim_worlds tests/sim_soak.gd -- mode=worlds n=240 &
+  wait
+  verdict "focus-mode matches (60, every role)" "$R/logs/sim_focus.log" "SOAK SUMMARY focus .* violations=0" "SCRIPT ERROR|SOAK VIOLATION"
+  verdict "interrupted seasons equal uninterrupted (24)" "$R/logs/sim_resume.log" "SOAK SUMMARY resume .* violations=0" "SCRIPT ERROR|SOAK VIOLATION"
+  verdict "profile soak (150 recorded matches)" "$R/logs/sim_profile.log" "SOAK SUMMARY profile .* violations=0" "SCRIPT ERROR|SOAK VIOLATION"
+  verdict "all leagues and formats (240 matches)" "$R/logs/sim_worlds.log" "SOAK SUMMARY worlds .* violations=0" "SCRIPT ERROR|SOAK VIOLATION"
+fi
+
 # UI bots on the real scenes (software GL under xvfb)
 XD=$(mktemp -d)
 ui() { local n=$1; shift; XDG_DATA_HOME=$XD/$n timeout 400 xvfb-run -a -s "-screen 0 720x1280x24" godot --path . --rendering-driver opengl3 --resolution 720x1280 -- "$@" > "$R/logs/$n.log" 2>&1; }

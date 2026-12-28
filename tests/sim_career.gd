@@ -1,0 +1,166 @@
+extends SceneTree
+## Long-horizon career simulation. A virtual person plays many careers start to finish with the real engine (quick AI plays the user's matches),
+## checking world invariants after every season and reporting how the ladder behaves.
+## usage: godot --headless --script tests/sim_career.gd -- kind=captain|player seeds=6 seasons=22 [role=BAT|BOWL|AR|WK] [first=1]
+## Output lines: SIMC season rows, SIMC VIOLATION lines (must be none), SIMC SUMMARY.
+var violations: Array = []
+var rows: Array = []
+
+func _arg(name: String, d: String) -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with(name + "="):
+			return a.split("=")[1]
+	return d
+
+func _v(msg: String) -> void:
+	violations.append(msg)
+	print("SIMC VIOLATION ", msg)
+
+func _check_world(c: Dictionary, tag: String) -> void:
+	var ids := {}
+	var tids := {}
+	for l in 4:
+		if c.levels[l].size() != 8:
+			_v("%s level %d has %d teams" % [tag, l, c.levels[l].size()])
+		for t in c.levels[l]:
+			if tids.has(t.id):
+				_v("%s duplicate team id %s" % [tag, t.id])
+			tids[t.id] = true
+			if t.squad.size() != 15:
+				_v("%s team %s squad %d" % [tag, t.name, t.squad.size()])
+			var xi: Array = Content.default_xi(t)
+			var kp := 0
+			for j in xi:
+				if t.squad[j].role == "WK":
+					kp = j
+			var err := Content.validate_xi(t, xi, kp)
+			if err != "":
+				var dbg: Array = []
+				for q in t.squad:
+					dbg.append("%s/%s/%s/can%s/b%d/o%d/a%d" % [q.role, q.kind, "XI" if xi.has(t.squad.find(q)) else "--", str(Pl.can_bowl(q)), Pl.bowl_ovr(q), Pl.overall(q), int(q.age)])
+				_v("%s team %s default XI invalid: %s  %s" % [tag, t.name, err, " ".join(dbg)])
+			var surn := {}
+			var wk := 0
+			for p in t.squad:
+				if ids.has(p.id):
+					_v("%s duplicate player id %s" % [tag, p.id])
+				ids[p.id] = true
+				surn[Career.surname(String(p.name))] = true
+				if p.role == "WK":
+					wk += 1
+				var age := int(p.age)
+				if age < 17 or age > 41:
+					_v("%s %s age %d" % [tag, p.id, age])
+				for k in p.a:
+					var v = p.a[k]
+					if typeof(v) != TYPE_INT or v < 0 or v > 100:
+						_v("%s %s attribute %s = %s" % [tag, p.id, k, str(v)])
+				if int(p.pot) < Pl.overall(p) or int(p.pot) > 100:
+					_v("%s %s potential %d below rating %d" % [tag, p.id, int(p.pot), Pl.overall(p)])
+				if Pl.can_bowl(p) and Pl.repertoire(p).is_empty():
+					_v("%s %s can bowl but has no deliveries" % [tag, p.id])
+			if wk < 1:
+				_v("%s team %s has no keeper" % [tag, t.name])
+			if surn.size() < 13:
+				_v("%s team %s has only %d different surnames" % [tag, t.name, surn.size()])
+	# levels stay ordered by strength
+	var means: Array = []
+	for l in 4:
+		var m := 0.0
+		for t in c.levels[l]:
+			m += Career.strength(t) / 8.0
+		means.append(m)
+	for l in 3:
+		if means[l + 1] < means[l] + 1.0:
+			_v("%s league strength not ordered: %s" % [tag, str(means)])
+
+func _find_me(c: Dictionary) -> Dictionary:
+	for l in 4:
+		for t in c.levels[l]:
+			for p in t.squad:
+				if p.id == Career.ME:
+					return p
+	return {}
+
+func _init() -> void:
+	var kind := _arg("kind", "captain")
+	var seeds := int(_arg("seeds", "4"))
+	var seasons := int(_arg("seasons", "20"))
+	var role := _arg("role", "BAT")
+	var first := int(_arg("first", "1"))
+	var levels_hist := {0: 0, 1: 0, 2: 0, 3: 0}
+	var reached_top: Array = []
+	var trophies: Array = []
+	var peak_ovr: Array = []
+	var retire_age: Array = []
+	var t0 := Time.get_ticks_msec()
+	var save_kb := 0.0
+	for s in seeds:
+		var seed_v := 7000 + (first + s) * 131
+		var team_i := (first + s) % 8
+		var c := Career.create(kind, 0, team_i, seed_v, 1)
+		if kind == "player":
+			var spec := {"name": "Sim Player %d" % s, "role": role, "hand": "R" if s % 2 == 0 else "L", "kind": ["fast", "medium", "offspin", "legspin", "slow_left"][s % 5]}
+			var me := Career.create_player(Career.user_team(c), spec, seed_v)
+			Career.place_player(c, 0, team_i, me)
+			c["player"] = {"id": Career.ME, "focus": "", "season": Career.empty_stats(), "career": Career.empty_stats(), "spec": spec}
+		_check_world(c, "s%d start" % s)
+		var top_season := -1
+		var peak := 0
+		for season in seasons:
+			if c.phase == "retired":
+				break
+			levels_hist[int(c.level)] += 1
+			Career.sim_season(c)
+			var t: Dictionary = c.t
+			if t.stage != "done":
+				_v("seed %d season %d did not finish (stage %s round %s results %d playoffs %s user %s fixture %s champion %s)" % [s, season + 1, t.stage, str(t.round), t.results.size(), str(t.playoffs), str(t.user), str(Tournament.user_fixture(t)), str(t.champion)])
+				break
+			var lvl_before := int(c.level)
+			var sm := Career.finish_season(c)
+			var tag := "seed %d season %d" % [s, season + 1]
+			_check_world(c, tag)
+			if int(c.level) == 3 and top_season < 0:
+				top_season = season + 1
+			if int(sm.get("rank", 0)) < 1 or int(sm.get("rank", 0)) > 8:
+				_v("%s rank %s" % [tag, str(sm.get("rank"))])
+			if kind == "captain":
+				# the virtual person signs the prospect with the highest potential
+				var best := -1
+				var bp := -1
+				for i in c.prospects.size():
+					if int(c.prospects[i].pot) > bp:
+						bp = int(c.prospects[i].pot)
+						best = i
+				if best >= 0 and Career.sign(c, best).is_empty():
+					_v("%s signing failed" % tag)
+				if c.prospects.size() != 0:
+					_v("%s prospects not cleared" % tag)
+			else:
+				var me := _find_me(c)
+				if me.is_empty():
+					_v("%s the person's player vanished" % tag)
+					break
+				peak = maxi(peak, Pl.overall(me))
+				c.player["focus"] = {"BAT": "TECHNIQUE", "WK": "TECHNIQUE", "BOWL": "BOWLING", "AR": "POWER"}.get(role, "FITNESS")
+				if sm.has("player") and sm.player.called_up and lvl_before + 1 != int(c.level):
+					_v("%s called up but level %d -> %d" % [tag, lvl_before, int(c.level)])
+			if c.phase == "offseason":
+				Career.start_season(c)
+			rows.append("SIMC seed=%d season=%d level=%d->%d rank=%d champion=%s%s" % [s, season + 1, lvl_before, int(c.level), int(sm.rank), str(sm.champion), (" ovr=%d age=%d" % [Pl.overall(_find_me(c)), int(_find_me(c).age)]) if kind == "player" and not _find_me(c).is_empty() else ""])
+		reached_top.append(top_season)
+		trophies.append(int(c.trophies))
+		peak_ovr.append(peak)
+		if kind == "player":
+			var me2 := _find_me(c)
+			retire_age.append(int(me2.get("age", 0)))
+		save_kb = maxf(save_kb, float(var_to_bytes(c).size()) / 1024.0)
+		print("SIMC career %d done: seasons=%d level=%d trophies=%d phase=%s" % [s, c.history.size(), int(c.level), int(c.trophies), c.phase])
+	for r in rows:
+		print(r)
+	var total_seasons := 0
+	for k in levels_hist:
+		total_seasons += int(levels_hist[k])
+	print("SIMC SUMMARY kind=%s role=%s careers=%d seasons_played=%d level_share=%s reached_international_season=%s trophies=%s peak_ovr=%s retire_age=%s max_career_kb=%.0f wall_s=%.0f violations=%d" % [
+		kind, role, seeds, total_seasons, str(levels_hist), str(reached_top), str(trophies), str(peak_ovr), str(retire_age), save_kb, (Time.get_ticks_msec() - t0) / 1000.0, violations.size()])
+	quit(1 if not violations.is_empty() else 0)

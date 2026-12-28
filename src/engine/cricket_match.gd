@@ -187,7 +187,7 @@ func available_bowlers() -> Array:
 	var inn := cur()
 	var out: Array = []
 	var maxb: int = inn.rules.max_bowler_overs * 6
-	for relax in 3:
+	for relax in 4:
 		out.clear()
 		for i in 11:
 			var p: Dictionary = s.teams[inn.bowl].xi[i]
@@ -196,6 +196,8 @@ func available_bowlers() -> Array:
 			var c: Dictionary = inn.wc[i]
 			var left: int = maxb + (6 if relax == 2 else 0) - c.balls
 			var reason := ""
+			if relax == 3:
+				left = maxi(left, 6)          # last resort (a squad with too few bowlers): the quota is waived rather than the match stalling
 			if left <= 0:
 				reason = "Quota complete (%d of %d ov)" % [maxb / 6, maxb / 6]
 			elif i == inn.last_bowler and relax == 0:

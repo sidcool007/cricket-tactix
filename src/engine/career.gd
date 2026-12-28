@@ -6,9 +6,9 @@ extends RefCounted
 
 const VERSION := 1
 const LEVELS := [
-	{"name": "Club League", "short": "CLUB", "tier": 52, "format": 10},
-	{"name": "State League", "short": "STATE", "tier": 60, "format": 20},
-	{"name": "Franchise League", "short": "FRANCHISE", "tier": 67, "format": 20},
+	{"name": "Club League", "short": "CLUB", "tier": 51, "format": 10},
+	{"name": "State League", "short": "STATE", "tier": 58, "format": 20},
+	{"name": "Franchise League", "short": "FRANCHISE", "tier": 64, "format": 20},
 	{"name": "International", "short": "INTERNATIONAL", "tier": 73, "format": 20},
 ]
 const TIER_OFFSETS := [3.0, 2.0, 1.0, 0.5, -0.5, -1.0, -2.0, -3.0]
@@ -210,14 +210,15 @@ static func create(kind: String, level: int, team_i: int, seed_v: int, diff: int
 		"t": {}, "history": [], "prospects": [], "phase": "season", "trophies": 0, "player": {}}
 	c.t = Tournament.create(team_i, diff, seed_v + 1)
 	c.t["overs"] = int(LEVELS[level].format)
+	c["baseline"] = [level_mean(c, 0), level_mean(c, 1), level_mean(c, 2), level_mean(c, 3)]
 	return c
 
 const FOCI := {
 	"POWER": ["power", "timing"], "TECHNIQUE": ["technique", "vs_pace", "vs_spin", "vs_short", "vs_yorker", "placement"],
 	"BOWLING": ["pace", "spin", "accuracy", "control", "variation", "swing"], "FITNESS": ["stamina", "running", "agility", "throwing", "catching", "ground"],
 	"MENTAL": ["temperament"]}
-const CALL_UP := [24.0, 28.0, 32.0]       # average match points needed at Club, State, Franchise level to be called up a level
-const DROP_BELOW := 8.0
+const CALL_UP := {"BAT": [24.0, 28.0, 32.0], "WK": [24.0, 28.0, 32.0], "AR": [20.0, 24.0, 28.0], "BOWL": [14.0, 17.0, 20.0]}     # average match points needed at Club, State, Franchise level to be called up
+const DROP_BELOW := {"BAT": 8.0, "WK": 8.0, "AR": 6.0, "BOWL": 5.0}
 const ME := "ME"
 
 static func user_team(c: Dictionary) -> Dictionary:
@@ -250,6 +251,63 @@ static func develop(p: Dictionary, rng: RandomNumberGenerator) -> void:
 		a[k] = clampi(roundi(float(a[k]) + d), 18, 97)
 	p["pot"] = maxi(int(p.pot), Pl.overall(p))
 
+static func _me_role(c: Dictionary) -> String:
+	for p in user_team(c).squad:
+		if String(p.id) == ME:
+			return String(p.role)
+	return "BAT"
+
+static func surname(name: String) -> String:
+	## Everything after the first name ("Van Rooyen", not "Rooyen").
+	var i := name.find(" ")
+	return name.substr(i + 1) if i >= 0 else name
+
+static func level_mean(c: Dictionary, l: int) -> float:
+	var t := 0.0
+	var n := 0
+	for team in c.levels[l]:
+		for p in team.squad:
+			if String(p.id) != ME:
+				t += float(Pl.overall(p))
+				n += 1
+	return t / maxf(float(n), 1.0)
+
+static func rebalance(c: Dictionary) -> void:
+	## Ratings must not drift: every league keeps the average standard it started with (young players grow and veterans decline, but the league
+	## as a whole does not inflate). The person's own cricketer is never adjusted, so he can outgrow the league he plays in.
+	if not c.has("baseline"):          # a career saved before this existed: its standard is the one it has now
+		c["baseline"] = [level_mean(c, 0), level_mean(c, 1), level_mean(c, 2), level_mean(c, 3)]
+		return
+	for l in 4:
+		var d: float = float(c.baseline[l]) - level_mean(c, l)
+		if absf(d) < 0.5:
+			continue
+		var shift := roundi(d)
+		for team in c.levels[l]:
+			for p in team.squad:
+				if String(p.id) == ME:
+					continue
+				for k in p.a:
+					if int(p.a[k]) > 20:
+						p.a[k] = clampi(int(p.a[k]) + shift, 18, 97)
+				p["pot"] = maxi(int(p.pot), Pl.overall(p))
+
+static func ensure_bowling(team: Dictionary) -> void:
+	## A squad must be able to bowl its overs: at least seven players with a usable bowling rating. Bowlers and all-rounders who have fallen
+	## below it get their bowling lifted to the floor (an old player keeps a trade, not a hole in the attack).
+	var floor_ovr := 44
+	var cands: Array = []
+	for p in team.squad:
+		if (p.role == "BOWL" or p.role == "AR") and Pl.can_bowl(p):
+			cands.append(p)
+	for p in cands:
+		var deficit := floor_ovr - Pl.bowl_ovr(p)
+		if deficit > 0:
+			for k in ["pace", "spin", "accuracy", "control", "variation", "swing"]:
+				if int(p.a[k]) > 20:
+					p.a[k] = clampi(int(p.a[k]) + deficit + 1, 18, 97)
+			p["pot"] = maxi(int(p.get("pot", 0)), Pl.overall(p))
+
 static func apply_focus(p: Dictionary, focus: String) -> void:
 	if not FOCI.has(focus):
 		return
@@ -280,11 +338,14 @@ static func new_youth(team: Dictionary, role: String, slot: int, gen: int, level
 	var used := {}
 	for p in team.squad:
 		used[String(p.name)] = true
-		used["s:" + String(p.name).split(" ")[-1]] = true
+		used["s:" + surname(String(p.name))] = true
 	var y := Content.gen_player(rng, td, role, slot, used, range(1, 99))
 	y["age"] = rng.randi_range(17, 19)
 	y["gen"] = gen
 	y["id"] = "%s%02dg%d" % [team.id, slot, gen]
+	if role == "BOWL" or role == "AR":
+		var one := {"squad": [y]}
+		ensure_bowling(one)
 	y["pot"] = clampi(Pl.overall(y) + rng.randi_range(8, 20), 40, 97)
 	return y
 
@@ -310,7 +371,14 @@ static func rollover(c: Dictionary) -> Dictionary:
 					if l == c.level and ti == c.user:
 						retired_user.append("%s (%d)" % [p.name, age])
 					team.squad[k] = new_youth(team, String(p.role), k, gen, l, rng)
-			team["tier"] = _mean_overall(team)
+	for l1 in 4:
+		for team1 in c.levels[l1]:
+			ensure_bowling(team1)                   # first the floor, then the standard is restored around it
+	rebalance(c)
+	for l2 in 4:
+		for team2 in c.levels[l2]:
+			ensure_bowling(team2)
+			team2["tier"] = _mean_overall(team2)
 	return {"retired": retired_user}
 
 static func _mean_overall(team: Dictionary) -> float:
@@ -337,8 +405,17 @@ static func make_prospects(c: Dictionary) -> Array:
 		out.append(y)
 	return out
 
-static func replaceable(team: Dictionary) -> int:
-	## The squad member a new signing would replace: the weakest of the oldest players (never the only keeper).
+static func replaceable(team: Dictionary, role: String = "") -> int:
+	## The squad member a new signing would replace: the weakest of the oldest players of the same role (never the only keeper), so the
+	## balance of the squad (batters, bowlers, all-rounders) cannot be eroded by signings. With no player of that role, any role.
+	var best := -1
+	if role != "" and role != "WK":
+		best = replaceable_in(team, role)
+		if best >= 0:
+			return best
+	return replaceable_in(team, "")
+
+static func replaceable_in(team: Dictionary, role: String) -> int:
 	var best := -1
 	var score := -INF
 	var keepers := 0
@@ -348,6 +425,10 @@ static func replaceable(team: Dictionary) -> int:
 	for i in team.squad.size():
 		var p: Dictionary = team.squad[i]
 		if p.role == "WK" and keepers <= 1:
+			continue
+		if role != "" and String(p.role) != role:
+			continue
+		if String(p.id) == ME:
 			continue
 		var s: float = float(int(p.age)) * 1.2 - float(Pl.overall(p)) + (6.0 if int(p.pot) <= Pl.overall(p) else 0.0)
 		if s > score:
@@ -360,12 +441,11 @@ static func sign(c: Dictionary, prospect_i: int) -> Dictionary:
 	if prospect_i < 0 or prospect_i >= c.prospects.size():
 		return {}
 	var team: Dictionary = user_team(c)
-	var slot := replaceable(team)
+	var incoming: Dictionary = c.prospects[prospect_i]
+	var slot := replaceable(team, String(incoming.role))
 	if slot < 0:
 		return {}
-	var incoming: Dictionary = c.prospects[prospect_i]
 	var leaving: Dictionary = team.squad[slot]
-	incoming["role"] = leaving.role if leaving.role == "WK" else incoming.role
 	team.squad[slot] = incoming
 	c.prospects = []
 	return {"in": String(incoming.name), "out": String(leaving.name)}
@@ -443,8 +523,9 @@ static func finish_season(c: Dictionary) -> Dictionary:
 		var pl: Dictionary = c.player
 		var ss: Dictionary = pl.get("season", empty_stats())
 		var avg: float = float(ss.pts) / maxf(float(ss.matches), 1.0)
-		var up: bool = int(ss.matches) >= 3 and level < 3 and avg >= float(CALL_UP[level])
-		var down: bool = int(ss.matches) >= 3 and level > 0 and avg < DROP_BELOW and not up
+		var role := String(_me_role(c))
+		var up: bool = int(ss.matches) >= 3 and level < 3 and avg >= float(CALL_UP[role][level])
+		var down: bool = int(ss.matches) >= 3 and level > 0 and avg < float(DROP_BELOW[role]) and not up
 		summary["player"] = {"avg": avg, "stats": ss.duplicate(), "called_up": up, "dropped": down}
 		if up:
 			move_player(c, level + 1)

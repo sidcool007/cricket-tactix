@@ -112,6 +112,12 @@ mut M46-profile-gets-career-cup src/app/game.gd '		profile.tournament = _cup_bac
 mut M47-career-match-always-t20 src/app/game.gd '	o["overs"] = int(t.get("overs", 20))               # a career league has its own format (Club: T10)' '	o["overs"] = 20' life Q-LIFE-11
 mut M48-focus-asks-every-ball  src/engine/cricket_match.gd '		return int(inn.striker) == focus_idx()' '		return true' life Q-LIFE-14
 mut M49-focus-lost-after-season src/engine/career.gd '		c.player["focus"] = ""                 # the training chosen for this off-season has been applied by the rollover' '		pass' life Q-LIFE-17
-mut M50-callup-threshold-ignored src/engine/career.gd '		var up: bool = int(ss.matches) >= 3 and level < 3 and avg >= float(CALL_UP[level])' '		var up: bool = int(ss.matches) >= 3 and level < 3' life Q-LIFE-15b
+mut M50-callup-threshold-ignored src/engine/career.gd '		var up: bool = int(ss.matches) >= 3 and level < 3 and avg >= float(CALL_UP[role][level])' '		var up: bool = int(ss.matches) >= 3 and level < 3' life Q-LIFE-15b
 mut M51-stats-read-wrong-card  src/engine/career.gd '					out["runs"] += int(bc.runs)' '					out["runs"] += int(bc.balls)' life Q-LIFE-15
+mut M52-xi-without-bowler-guard src/engine/content.gd "		if n_bowl >= 5:
+			break" "		if true:
+			break" life Q-LIFE-23
+mut M53-ratings-drift          src/engine/career.gd "	rebalance(c)
+	for l2 in 4:" "	for l2 in 4:" life Q-LIFE-22
+mut M54-signing-any-role       src/engine/career.gd "		best = replaceable_in(team, role)" "		best = -1" life Q-LIFE-24
 echo; [ $FAILS -eq 0 ] && echo "ALL QA MUTATIONS CAUGHT" || echo "$FAILS NOT CAUGHT"; exit $((FAILS>0))
