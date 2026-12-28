@@ -19,14 +19,14 @@ func _initialize() -> void:
 	stub.set_script(load("res://tests/stub_main.gd"))
 	G.main = stub
 	var only: Array = OS.get_cmdline_user_args()
-	for sec in ["cup", "daily", "career", "challenges", "settings", "data", "profile", "recovery", "arch", "setup", "acc", "comm", "overlay", "odds", "content", "ux", "roster", "life"]:
+	for sec in ["cup", "daily", "career", "challenges", "settings", "data", "profile", "recovery", "arch", "setup", "acc", "comm", "overlay", "odds", "content", "ux", "roster", "life", "assist"]:
 		if only.is_empty() or only.has(sec):
 			G.profile = G._default_profile()
 			G.discard_match()
 			await call("_sec_" + sec)
 	# A check that never ran (the section stopped early) must not look like a pass: every ID written in this file for the sections
 	# that were requested has to have reported a result.
-	var prefixes := {"cup": ["Q-CUP-"], "daily": ["Q-DAILY-"], "career": ["Q-CAR-", "Q-ACH-"], "challenges": ["Q-CHAL-"], "settings": ["Q-SET-"], "data": ["Q-DATA-"], "profile": ["Q-PROF-"], "recovery": ["Q-REC-"], "arch": ["Q-ARCH-"], "setup": ["Q-SETUP-"], "acc": ["Q-ACC-"], "comm": ["Q-COMM-"], "overlay": ["Q-OVL-", "Q-HOW-"], "odds": ["Q-ODDS-"], "content": ["Q-CONT-"], "ux": ["Q-UX-"], "roster": ["Q-ROST-"], "life": ["Q-LIFE-"]}
+	var prefixes := {"cup": ["Q-CUP-"], "daily": ["Q-DAILY-"], "career": ["Q-CAR-", "Q-ACH-"], "challenges": ["Q-CHAL-"], "settings": ["Q-SET-"], "data": ["Q-DATA-"], "profile": ["Q-PROF-"], "recovery": ["Q-REC-"], "arch": ["Q-ARCH-"], "setup": ["Q-SETUP-"], "acc": ["Q-ACC-"], "comm": ["Q-COMM-"], "overlay": ["Q-OVL-", "Q-HOW-"], "odds": ["Q-ODDS-"], "content": ["Q-CONT-"], "ux": ["Q-UX-"], "roster": ["Q-ROST-"], "life": ["Q-LIFE-"], "assist": ["Q-ASSIST-"]}
 	var self_src := FileAccess.get_file_as_string("res://tests/qa_modules.gd")
 	var rx := RegEx.new()
 	rx.compile("req\\(\"(Q-[A-Z]+-[0-9]+)\"")
@@ -2683,3 +2683,153 @@ func _count_buttons_with(n: Node, needle: String) -> int:
 	_collect_buttons_with(n, needle, out)
 	return out.size()
 
+
+
+# ------------------------------------------------------------------------------------------------ assistant coach
+func _assist_match(seed_v: int, elect: String) -> CricketMatch:
+	var vr := RandomNumberGenerator.new()
+	vr.seed = seed_v
+	var m: CricketMatch = G.new_match_for(0, 1, {"seed": seed_v, "diff": 1, "venue": Content.pick_venue(vr), "meta": {"coach": true, "assist": true}})
+	m.toss(true)
+	if m.s.phase == "toss":
+		m.elect(elect)
+	return m
+
+func _sec_assist() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	# batting: the stance changes how much risk the coach takes, from the odds the captain can read
+	var risk := {"defend": 0.0, "balanced": 0.0, "attack": 0.0}
+	var gain := {"defend": 0.0, "balanced": 0.0, "attack": 0.0}
+	var n := 0
+	var legal_bat := true
+	var pure := true
+	for sd in [3, 4, 5]:
+		var m := _assist_match(sd, "bat" if m_user_bats_first(sd) else "bowl")
+		var g := 0
+		while m.s.phase != "done" and n < 90 and g < 400:
+			g += 1
+			if m.s.phase == "break":
+				m.continue_after_break()
+				continue
+			m.ai_prepare()
+			var inn := m.cur()
+			if m.user_is_batting():
+				var odds := m.intent_odds()
+				var before := var_to_bytes(m.s)
+				for st in risk:
+					var it: int = Coach.bat_intent(m, st)
+					if not odds.has(it):
+						legal_bat = false
+						continue
+					risk[st] += float(odds[it].W)
+					gain[st] += float(odds[it].rpb)
+				if var_to_bytes(m.s) != before or Coach.bat_intent(m, "auto") != Coach.bat_intent(m, "auto"):
+					pure = false
+				n += 1
+				m.step_user_bat(Coach.bat_intent(m, "auto"))
+			else:
+				if inn.bowler < 0:
+					m.set_bowler(AI.quick_bowler(m, rng))
+					if inn.field_stale:
+						m.set_field(AI.quick_field(m))
+				m.step_user_bowl(AI.quick_delivery(m, rng))
+			if n >= 30 * (sd - 2):
+				break
+	req("Q-ASSIST-01", "The batting stance changes the coach's risk: over %d real decisions DEFEND takes a lower wicket chance than BALANCED, which takes a lower one than ATTACK, and ATTACK scores faster than DEFEND" % n,
+		legal_bat and n >= 30 and risk.defend < risk.balanced and risk.balanced < risk.attack and gain.attack > gain.defend, "risk d/b/a %.2f/%.2f/%.2f gain d/a %.2f/%.2f legal=%s" % [risk.defend, risk.balanced, risk.attack, gain.defend, gain.attack, str(legal_bat)])
+	req("Q-ASSIST-02", "The coach only reads the match: asking for a decision changes nothing and asking twice gives the same answer", pure, "pure=%s" % str(pure))
+	# bowling: the captain's plan, line and ball type are obeyed and every choice is legal
+	var obeyed := true
+	var legal_bowl := true
+	var checked := 0
+	var m2 := _assist_match(8, "bowl" if not m_user_bats_first(8) else "bat")
+	var guard := 0
+	while m2.s.phase != "done" and checked < 24 and guard < 500:
+		guard += 1
+		if m2.s.phase == "break":
+			m2.continue_after_break()
+			continue
+		m2.ai_prepare()
+		var inn2 := m2.cur()
+		if m2.user_is_bowling():
+			if inn2.bowler < 0:
+				var bi := Coach.pick_bowler(m2)
+				if bi < 0 or not m2.set_bowler(bi):
+					legal_bowl = false
+					break
+				m2.set_field(Coach.field_for(m2))
+			var types: Array = m2.deliveries(inn2.bowler).filter(func(d): return d.ok)
+			var want: String = String(types[checked % types.size()].type)
+			var ln: String = ["off", "stumps", "leg"][checked % 3]
+			var pl: String = ["control", "none", "attack"][checked % 3]
+			var dv := Coach.bowl_delivery(m2, {"plan": pl, "line": ln, "type": want})
+			if dv.type != want or dv.line != ln or dv.tactic != pl or not m2.valid_delivery(dv):
+				obeyed = false
+			var dv2 := Coach.bowl_delivery(m2, {"plan": "auto", "line": "auto", "type": "auto"})
+			if not m2.valid_delivery(dv2):
+				legal_bowl = false
+			var dv3 := Coach.bowl_delivery(m2, {"plan": "attack", "line": "off", "type": "not_a_delivery"})
+			if not m2.valid_delivery(dv3):
+				legal_bowl = false
+			checked += 1
+			m2.step_user_bowl(dv)
+		else:
+			m2.step_user_bat(AI.quick_intent(m2, rng))
+	req("Q-ASSIST-03", "The coach bowls inside the captain's plan: the plan, line and ball type that were chosen are the ones bowled; AUTO and an impossible ball type still give a legal delivery (%d balls checked)" % checked, obeyed and legal_bowl and checked >= 12, "obeyed=%s legal=%s checked=%d" % [str(obeyed), str(legal_bowl), checked])
+	# field and bowler recommendations
+	var fids := {}
+	var all_valid := true
+	for sd2 in [21, 22, 23, 24]:
+		var m3 := _assist_match(sd2, "bowl" if not m_user_bats_first(sd2) else "bat")
+		var g3 := 0
+		while m3.s.phase != "done" and g3 < 700:
+			g3 += 1
+			if m3.s.phase == "break":
+				m3.continue_after_break()
+				continue
+			m3.ai_prepare()
+			var inn3 := m3.cur()
+			if m3.user_is_bowling():
+				if inn3.bowler < 0:
+					var b3 := Coach.pick_bowler(m3)
+					if b3 < 0 or not m3.set_bowler(b3):
+						all_valid = false
+						break
+					var f3 := Coach.field_for(m3)
+					fids[f3] = true
+					if not Field.IDS.has(f3):
+						all_valid = false
+					m3.set_field(f3)
+				m3.step_user_bowl(Coach.bowl_delivery(m3, {}))
+			else:
+				m3.step_user_bat(Coach.bat_intent(m3, "auto"))
+	req("Q-ASSIST-04", "The coach picks a legal bowler every over and a legal field preset that follows the situation (at least 3 different presets across 4 matches)", all_valid and fids.size() >= 3, "valid=%s presets=%s" % [str(all_valid), str(fids.keys())])
+	# a whole match with the coach on both sides of the captain's decisions finishes and reconciles, repeatably
+	var fin: Array = []
+	for rep in 2:
+		var m4 := _assist_match(31, "bat")
+		var g4 := 0
+		while m4.s.phase != "done" and g4 < 800:
+			g4 += 1
+			if m4.s.phase == "break":
+				m4.continue_after_break()
+				continue
+			m4.ai_prepare()
+			var inn4 := m4.cur()
+			if m4.user_is_batting():
+				m4.step_user_bat(Coach.bat_intent(m4, "balanced"))
+			else:
+				if inn4.bowler < 0:
+					m4.set_bowler(Coach.pick_bowler(m4))
+					m4.set_field(Coach.field_for(m4))
+				m4.step_user_bowl(Coach.bowl_delivery(m4, {}))
+		fin.append([m4.s.phase, hash(var_to_bytes(m4.s))])
+	req("Q-ASSIST-05", "A match played entirely by the coach finishes and is identical when played again (deterministic, no refused ball)", fin[0][0] == "done" and fin[0] == fin[1], "phase=%s same=%s" % [str(fin[0][0]), str(fin[0] == fin[1])])
+
+func m_user_bats_first(sd: int) -> bool:
+	var m: CricketMatch = G.new_match_for(0, 1, {"seed": sd, "diff": 1})
+	m.toss(true)
+	if m.s.phase == "toss":
+		m.elect("bat")
+	return m.user_is_batting()

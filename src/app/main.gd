@@ -71,6 +71,8 @@ func _ready() -> void:
 			bot.main = self
 			bot.target_matches = int(dev.get("matches", "1"))
 			bot.shots_dir = String(dev.get("shots", ""))
+			if dev.has("assist"):
+				Game.profile.settings["assist"] = String(dev.assist) == "1"
 			bot.play_style = String(dev.get("style", "random"))
 			bot.mode = String(dev.drive) if String(dev.drive) in ["cup", "challenges", "daily"] else "quick"
 			add_child(bot)

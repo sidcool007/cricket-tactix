@@ -155,10 +155,10 @@ static func pick_bowler(m: CricketMatch) -> int:
 			best = int(b.i)
 	return best
 
-static func field_for(m: CricketMatch) -> String:
+static func field_for(m: CricketMatch, bowler_i: int = -1) -> String:
 	## The coach's field for the bowler now bowling (or about to bowl), from the situation. Always a legal preset; powerplay limits are applied by the engine.
 	var inn := m.cur()
-	var bw := m.bowler_p(maxi(int(inn.bowler), 0))
+	var bw := m.bowler_p(maxi(int(inn.bowler) if bowler_i < 0 else bowler_i, 0))
 	var over: int = int(inn.balls) / 6
 	var p := _pace(m)
 	var base := Field.suggest_for(bw, over, inn.rules)

@@ -49,6 +49,8 @@ var action_holder: PanelContainer
 var banner: Label
 var fh_badge: Label
 var btn_tactics: GButton
+var btn_assist: GButton
+var _assist_token := 0
 var _focus_auto := false      # true while the balls of other players are being played for you (player career)
 var btn_auto: GButton
 var btn_speed: GButton
@@ -246,6 +248,9 @@ func _build_bottom() -> Control:
 	h.add_child(UI.spacer(false, 10))        # utilities left, auto-play and speed right: SIM OVER is never beside the decision
 	btn_auto = mk.call("SIM OVER", _toggle_auto)
 	btn_auto.glyph = "sim"
+	btn_assist = mk.call("COACH", _toggle_assist)
+	btn_assist.glyph = "sim"
+	btn_assist.visible = false
 	btn_speed = mk.call("", _cycle_speed)
 	btn_speed.glyph = "speed"
 	_update_speed_btn()
@@ -305,7 +310,143 @@ func _next() -> void:
 		_auto_ball()
 		return
 	_focus_auto = false
+	if _assist_on() and m.s.phase == "play":
+		_build_assist_action()
+		_schedule_assist_ball()
+		return
 	_build_action()
+
+# ------------------------------------------------------------------------------------------------ assistant coach
+func _coach_available() -> bool:
+	return bool(m.s.meta.get("coach", false)) and not m.focus_mode()
+
+func _assist_on() -> bool:
+	return _coach_available() and bool(m.s.meta.get("assist", false))
+
+func _plan_state() -> Dictionary:
+	var p: Dictionary = m.s.meta.get("plan", {})
+	for k in ["stance", "plan", "line", "type"]:
+		if not p.has(k):
+			p[k] = "auto"
+	return p
+
+func _set_plan(k: String, v: String) -> void:
+	var p := _plan_state()
+	p[k] = v
+	m.s.meta["plan"] = p
+	Game.save_match()
+
+func _toggle_assist() -> void:
+	if not _coach_available() or m.s.phase != "play":
+		return
+	m.s.meta["assist"] = not _assist_on()
+	Game.save_match()
+	_assist_token += 1
+	if not busy and overlay == null:
+		_next()
+
+func _schedule_assist_ball() -> void:
+	_assist_token += 1
+	var tok := _assist_token
+	var sp := _speed()
+	await get_tree().create_timer(0.8 / maxf(sp, 1.0)).timeout
+	_assist_try(tok)
+
+func _assist_try(tok: int) -> void:
+	if dead or tok != _assist_token or not _assist_on() or busy or m.s.phase != "play":
+		return
+	if overlay != null and is_instance_valid(overlay):          # the captain is looking at something: wait until it is closed
+		get_tree().create_timer(0.4).timeout.connect(func(): _assist_try(tok))
+		return
+	var inn := m.cur()
+	if m.user_is_bowling() and inn.bowler < 0:
+		return
+	var pl := _plan_state()
+	if m.user_is_batting():
+		_play_bat(Coach.bat_intent(m, String(pl.stance)))
+	else:
+		_play_bowl(Coach.bowl_delivery(m, pl))
+
+func _chip_row(label: String, key: String, options: Array) -> Control:
+	## One row of exclusive choices written into the plan (value ids are the engine's; labels are for people).
+	var row := UI.hbox([], 5)
+	var lb := UI.label(label, 15, Tok.TEXT_2, "bold")
+	lb.custom_minimum_size = Vector2(72, 0)
+	row.add_child(lb)
+	var btns: Array = []
+	var cur := String(_plan_state()[key])
+	for o in options:
+		var b := GButton.make(String(o[1]), "tab", 16)
+		b.custom_minimum_size = Vector2(0, 48)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.selected = String(o[0]) == cur
+		var ov: String = o[0]
+		b.pressed.connect(func():
+			_set_plan(key, ov)
+			for q in btns:
+				q[1].selected = q[0] == ov
+			if key == "stance" and _stance_desc != null and is_instance_valid(_stance_desc):
+				_stance_desc.text = String(_stance_words.get(ov, ""))
+			_assist_note())
+		row.add_child(b)
+		btns.append([ov, b])
+	return row
+
+func _assist_note() -> void:
+	## The coach's line for the captain: what it is doing and, when the field no longer suits, what it advises (the captain decides).
+	var adv := Coach.advice(m, m.user_is_batting())
+	coach_lbl.text = "COACH  ·  " + String(adv.text)
+	coach_panel.visible = true
+	if _advice_btn != null and is_instance_valid(_advice_btn):
+		_advice_btn.visible = String(adv.field) != ""
+		if String(adv.field) != "":
+			_advice_btn.text = "APPLY " + String(Field.PRESETS[adv.field].name).to_upper()
+			_advice_field = String(adv.field)
+
+var _advice_btn: GButton
+var _stance_desc: Label
+var _stance_words := {}
+var _advice_field := ""
+
+func _build_assist_action() -> void:
+	_clear_action()
+	var inn := m.cur()
+	var v := UI.vbox([], 6)
+	action_holder.add_child(v)
+	if m.user_is_batting():
+		v.add_child(_chip_row("BATTING", "stance", [["auto", "AUTO"], ["defend", "DEFEND"], ["balanced", "BALANCED"], ["attack", "ATTACK"]]))
+		var sd := UI.label("", 17, Tok.TEXT_2, "body")
+		sd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		sd.custom_minimum_size = Vector2(300, 0)
+		var words := {"auto": "AUTO reads the game: it chases when the rate climbs and protects wickets when you are ahead.",
+			"defend": "DEFEND: wickets matter most. Mostly ones and twos; big shots only when the chase demands them.",
+			"balanced": "BALANCED: a steady mix of runs and safety.", "attack": "ATTACK: runs first. More boundaries, more risk of getting out."}
+		sd.text = String(words[String(_plan_state().stance)])
+		_stance_desc = sd
+		_stance_words = words
+		v.add_child(sd)
+		Game.show_tip("assist_bat", "The assistant coach picks each shot from the situation and the odds. Choose DEFEND or ATTACK to change how it plays. COACH OFF gives you the shots.")
+	else:
+		v.add_child(_chip_row("PLAN", "plan", [["auto", "AUTO"], ["control", "CONTROL"], ["none", "NORMAL"], ["attack", "ATTACK"]]))
+		v.add_child(_chip_row("LINE", "line", [["auto", "AUTO"], ["off", "OFF"], ["stumps", "STUMPS"], ["leg", "LEG"]]))
+		var types: Array = [["auto", "AUTO"]]
+		for d in m.deliveries(inn.bowler):
+			if d.ok:
+				types.append([String(d.type), String(d.label).to_upper()])
+		v.add_child(_chip_row("BALL", "type", types))
+		Game.show_tip("assist_bowl", "You choose the bowler and the field each over. The coach bowls each ball inside your plan. Change the plan, line or ball type any time; FIELD changes the field.")
+	_advice_btn = GButton.make("", "secondary", 18)
+	_advice_btn.custom_minimum_size = Vector2(0, 50)
+	_advice_btn.visible = false
+	_advice_btn.pressed.connect(func():
+		if _advice_field != "" and m.user_is_bowling() and m.cur().bowler >= 0:
+			m.set_field(_advice_field)
+			Game.save_match()
+			fv.refresh(m)
+			_assist_note())
+	v.add_child(_advice_btn)
+	_assist_note()
+	UI.appear(v, Vector2.ZERO, 0.18)
 
 func _auto_ball() -> void:
 	## "Sim Over": an average captain plays your decisions (the quick heuristics, not the coach oracle),
@@ -522,7 +663,10 @@ func _hud() -> void:
 	btn_tactics.text = "FIELD" if m.user_is_bowling() else "ODDS"
 	btn_tactics.glyph = "field" if m.user_is_bowling() else "odds"
 	coach_panel.visible = coach_panel.visible and m.user_is_batting()
-	btn_auto.visible = not m.focus_mode()           # SIM OVER is for running a whole side; a player career already plays the other balls for you
+	btn_assist.visible = _coach_available() and m.s.phase == "play"
+	btn_assist.text = "COACH ON" if _assist_on() else "COACH OFF"
+	btn_assist.selected = _assist_on()
+	btn_auto.visible = not m.focus_mode() and not _coach_available()           # SIM OVER is for running a whole side; a player career already plays the other balls for you
 
 func _update_last() -> void:
 	## Last-ball panel: derived only from the engine's innings log, so it is identical after a resume.
@@ -653,6 +797,8 @@ class BallDot extends Control:
 
 # ------------------------------------------------------------------------------------------------ actions
 func _lock_action(committed: String) -> void:
+	if _assist_on():
+		return                       # the strategy chips stay live while the coach's ball resolves; they apply to the next ball
 	## While a delivery resolves the decision controls stay in place but cannot be pressed; the committed choice stays lit.
 	for c in _controls(action_holder):
 		c.disabled = true
@@ -1084,7 +1230,7 @@ func _open_plan(new_over: bool) -> void:
 	var v := UI.vbox([], 8)
 	var title := ("OVER %d  ·  SELECT BOWLER" % (inn.balls / 6 + 1)) if pick_bowler else "SET THE FIELD"
 	v.add_child(UI.label(title, 30, Tok.GOLD, "display"))
-	var coach_b := AI.choose_bowler(m) if pick_bowler and _hints_on() else -1
+	var coach_b := (Coach.pick_bowler(m) if _coach_available() else AI.choose_bowler(m)) if pick_bowler and (_hints_on() or _coach_available()) else -1
 	var blist := GridContainer.new()
 	blist.columns = 2
 	blist.add_theme_constant_override("h_separation", 8)
@@ -1148,7 +1294,7 @@ func _open_plan(new_over: bool) -> void:
 			sel_b.call(pre)
 		else:
 			v.add_child(UI.label("No bowler is available.", 20, Tok.DANGER))
-		st.field = Field.suggest_for(m.bowler_p(maxi(int(st.bowler), 0)), inn.balls / 6, inn.rules) if inn.field_stale else String(inn.field)
+		st.field = (Coach.field_for(m, maxi(int(st.bowler), 0)) if _coach_available() else Field.suggest_for(m.bowler_p(maxi(int(st.bowler), 0)), inn.balls / 6, inn.rules)) if inn.field_stale else String(inn.field)
 	v.add_child(UI.label("FIELD", 16, Tok.TEXT_2, "bold"))
 	var grid := GridContainer.new()
 	grid.columns = 4
@@ -1164,10 +1310,11 @@ func _open_plan(new_over: bool) -> void:
 		if Field.was_adjusted(st.field, inn.balls / 6 < inn.rules.powerplay_overs, inn.rules):
 			t += " Powerplay limits fielders outside the circle to %d, so extras are brought in." % inn.rules.pp_outside
 		desc.text = t
-	var rec_f := Field.suggest_for(m.bowler_p(maxi(int(st.bowler) if pick_bowler else inn.bowler, 0)), inn.balls / 6, inn.rules) if inn.bowler >= 0 or pick_bowler else ""
+	var rec_bi: int = maxi(int(st.bowler) if pick_bowler else int(inn.bowler), 0)
+	var rec_f := (Coach.field_for(m, rec_bi) if _coach_available() else Field.suggest_for(m.bowler_p(rec_bi), inn.balls / 6, inn.rules)) if inn.bowler >= 0 or pick_bowler else ""
 	for id in Field.IDS:
 		var nm2 := String(Field.PRESETS[id].name).to_upper()
-		var b := GButton.make(nm2 + ("\nCOACH" if id == rec_f and _hints_on() else ""), "tab", 16)
+		var b := GButton.make(nm2 + ("\nCOACH" if id == rec_f and (_hints_on() or _coach_available()) else ""), "tab", 16)
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.clip_text = true
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL

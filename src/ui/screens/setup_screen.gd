@@ -27,6 +27,7 @@ var next_btn: GButton
 var back_btn: GButton
 var msg: Label
 var squad_tab := 0
+var assist := false          # the assistant coach plays the ball-by-ball decisions inside the captain's plan
 
 func setup(a: Dictionary) -> void:
 	mode = String(a.get("mode", "quick"))
@@ -38,6 +39,7 @@ func setup(a: Dictionary) -> void:
 	mine = int(st.team)
 	opp = int(st.get("opp", (mine + 1) % 8))
 	venue_i = int(st.get("venue", -1))
+	assist = bool(st.get("assist", Game.career_active and String(Game.career.get("kind", "")) == "captain"))      # a captain's career starts with the coach on
 	if opp == mine:
 		opp = (mine + 1) % 8
 	if mode == "tournament":
@@ -315,6 +317,23 @@ func _step_squad() -> void:
 	on_.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var sub := UI.hbox([Crest.make(team, 32), tn, UI.label("v", 20, Tok.TEXT_2, "bold"), Crest.make(oppt, 32), on_], 8)
 	content.add_child(sub)
+	var ar := UI.hbox([UI.label("ASSISTANT COACH", 16, Tok.GOLD, "bold"), UI.spacer()], 6)
+	for ov in [["ON", true], ["OFF", false]]:
+		var ab := GButton.make(String(ov[0]), "tab", 18)
+		ab.custom_minimum_size = Vector2(96, 46)
+		ab.selected = bool(ov[1]) == assist
+		var av: bool = ov[1]
+		ab.pressed.connect(func():
+			assist = av
+			Game.profile.settings["assist"] = av
+			Game.save_profile()
+			_render())
+		ar.add_child(ab)
+	content.add_child(ar)
+	var ahint := UI.label("You pick the bowler, plan and field. The coach plays each ball inside your plan and only advises. You can take over any ball." if assist else "You make every decision yourself, ball by ball.", 16, Tok.TEXT_2, "body")
+	ahint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ahint.custom_minimum_size = Vector2(300, 0)
+	content.add_child(ahint)
 	var tabs := UI.hbox([], 8)
 	content.add_child(tabs)
 	var tb := [["PICK SQUAD  %d / 11" % chosen.size(), 0], ["ORDER & ROLES", 1]]
@@ -465,7 +484,7 @@ func _start() -> void:
 		msg.text = err
 		Sfx.play("groan", 0.6)
 		return
-	var o := {"overs": overs, "diff": diff, "xi_user": chosen.duplicate(), "keeper_user": chosen.find(keeper_sq), "captain_user": cap_pos}
+	var o := {"overs": overs, "diff": diff, "xi_user": chosen.duplicate(), "keeper_user": chosen.find(keeper_sq), "captain_user": cap_pos, "meta": {"coach": true, "assist": assist}}
 	if mode == "tournament":
 		Game.start_tournament_match(o)
 		return

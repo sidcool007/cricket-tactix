@@ -122,4 +122,7 @@ mut M53-ratings-drift          src/engine/career.gd "	rebalance(c)
 mut M54-signing-any-role       src/engine/career.gd "		best = replaceable_in(team, role)" "		best = -1" life Q-LIFE-24
 mut M55-career-shape-unchecked src/app/game.gd "	if not d.is_empty() and d.has(\"c\") and Career.valid(d.c):" "	if not d.is_empty() and d.has(\"c\"):" life Q-LIFE-25
 mut M56-profile-types-unchecked src/app/game.gd "		elif typeof(a) == typeof(b) or (typeof(a) in [TYPE_INT, TYPE_FLOAT] and typeof(b) in [TYPE_INT, TYPE_FLOAT]) or typeof(a) == TYPE_NIL:" "		elif true:" life Q-LIFE-25
+mut M57-stance-ignored         src/engine/coach.gd '			return cost * 1.9' '			return cost' assist Q-ASSIST-01
+mut M58-plan-ignored           src/engine/coach.gd '	if plan == "auto" or not PLANS.has(plan):' '	if true:' assist Q-ASSIST-03
+mut M59-field-always-balanced  src/engine/coach.gd '	var base := Field.suggest_for(bw, over, inn.rules)' '	var base := "balanced"' assist Q-ASSIST-04
 echo; [ $FAILS -eq 0 ] && echo "ALL QA MUTATIONS CAUGHT" || echo "$FAILS NOT CAUGHT"; exit $((FAILS>0))

@@ -94,6 +94,9 @@ static func run(kind: String, args: Dictionary) -> void:
 		if args.get("twoline", false) and not m.cur().log.is_empty():
 			# a typical long sentence (two lines at the smallest phone width): the last-ball strip must show all of it
 			m.cur().log[m.cur().log.size() - 1]["text"] = "Pearce to Kulkar, good length, a loose one. Kulkar drives through the covers for FOUR!"
+		if args.has("assist"):
+			m.s.meta["coach"] = true
+			m.s.meta["assist"] = bool(args.assist)
 		Game.cm = m
 		Game.cm_ctx = {"mode": "quick"}
 
