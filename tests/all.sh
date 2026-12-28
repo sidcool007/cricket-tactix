@@ -90,10 +90,12 @@ if [ "$MODE" = full ]; then
   sim sim_profile tests/sim_soak.gd -- mode=profile n=150 &
   sim sim_worlds tests/sim_soak.gd -- mode=worlds n=240 &
   sim sim_faults tests/sim_soak.gd -- mode=faults &
+  sim sim_coach tests/sim_soak.gd -- mode=coach n=8 &
   wait
   verdict "focus-mode matches (60, every role)" "$R/logs/sim_focus.log" "SOAK SUMMARY focus .* violations=0" "SCRIPT ERROR|SOAK VIOLATION"
   verdict "interrupted seasons equal uninterrupted (24)" "$R/logs/sim_resume.log" "SOAK SUMMARY resume .* violations=0" "SCRIPT ERROR|SOAK VIOLATION"
   verdict "profile soak (150 recorded matches)" "$R/logs/sim_profile.log" "SOAK SUMMARY profile .* violations=0" "SCRIPT ERROR|SOAK VIOLATION"
+  verdict "assistant coach plays whole matches (4 plans x 8)" "$R/logs/sim_coach.log" "SOAK SUMMARY coach .* violations=0" "SCRIPT ERROR|SOAK VIOLATION"
   verdict "fault injection (bad saves, wrong-phase calls)" "$R/logs/sim_faults.log" "SOAK SUMMARY faults .* violations=0" "SCRIPT ERROR|SOAK VIOLATION"
   verdict "all leagues and formats (240 matches)" "$R/logs/sim_worlds.log" "SOAK SUMMARY worlds .* violations=0" "SCRIPT ERROR|SOAK VIOLATION"
 fi
@@ -103,6 +105,7 @@ XD=$(mktemp -d)
 ui() { local n=$1; shift; XDG_DATA_HOME=$XD/$n timeout 400 xvfb-run -a -s "-screen 0 720x1280x24" godot --path . --rendering-driver opengl3 --resolution 720x1280 -- "$@" > "$R/logs/$n.log" 2>&1; }
 ui drive --drive=1 --matches=1 --scale=8;       verdict "UI bot: full match" "$R/logs/drive.log" "DRIVE OK" "SCRIPT ERROR|DRIVE FAIL|orphans=[1-9]"
 verdict "new player: taps to first decision (<= 14)" "$R/logs/drive.log" "DRIVE FIRST_DECISION taps=([1-9]|1[0-4]) " "DRIVE FIRST_DECISION taps=(1[5-9]|[2-9][0-9])"
+ui assist --drive=1 --matches=1 --scale=8 --assist=1; verdict "UI bot: full match with the assistant coach" "$R/logs/assist.log" "DRIVE OK presses=([0-9]|[1-5][0-9]) " "SCRIPT ERROR|DRIVE FAIL|DRIVE TIMEOUT"
 ui pacing --pacing=30;                          verdict "pacing (match duration at 1x/2x)" "$R/logs/pacing.log" "PACING OK" "PACING FAIL|SCRIPT ERROR"
 ui cup --drive=cup --scale=8;                   verdict "UI bot: Tactix Cup" "$R/logs/cup.log" "DRIVE OK" "SCRIPT ERROR|DRIVE FAIL"
 ui chaos --drive=chaos --scale=10;              verdict "UI chaos soak (3000 actions)" "$R/logs/chaos.log" "soft_locks=0 violations=0" "SCRIPT ERROR|soft_locks=[1-9]|violations=[1-9]"

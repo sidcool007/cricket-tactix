@@ -133,4 +133,7 @@ mut M61-injury-never-heals     src/engine/career.gd '				p.inj.m = int(p.inj.m) 
 					p.erase("inj")
 					if mine:' assist Q-ASSIST-07
 mut M62-offseason-no-heal      src/engine/career.gd '					p.inj.m = int(p.inj.m) - 6' '					p.inj.m = int(p.inj.m) - 0' assist Q-ASSIST-10
+mut M63-custom-limit-unchecked src/engine/field.gd '	if out > lim:' '	if false:' assist Q-ASSIST-11
+mut M64-custom-field-unused    src/engine/cricket_match.gd '		if cust.size() == 9:' '		if false:' assist Q-ASSIST-11
+mut M65-tap-mapping-mirrored   src/engine/field_geo.gd '	var sx := -1.0 if mirrored else 1.0' '	var sx := 1.0' assist Q-ASSIST-13
 echo; [ $FAILS -eq 0 ] && echo "ALL QA MUTATIONS CAUGHT" || echo "$FAILS NOT CAUGHT"; exit $((FAILS>0))

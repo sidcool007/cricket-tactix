@@ -2826,6 +2826,7 @@ func _sec_assist() -> void:
 				m4.step_user_bowl(Coach.bowl_delivery(m4, {}))
 		fin.append([m4.s.phase, hash(var_to_bytes(m4.s))])
 	_sec_assist_injuries()
+	_sec_assist_field()
 	req("Q-ASSIST-05", "A match played entirely by the coach finishes and is identical when played again (deterministic, no refused ball)", fin[0][0] == "done" and fin[0] == fin[1], "phase=%s same=%s" % [str(fin[0][0]), str(fin[0] == fin[1])])
 
 func _sec_assist_injuries() -> void:
@@ -2919,6 +2920,72 @@ func _sec_assist_injuries() -> void:
 			if int(q.inj.m) == 2:
 				found_short += 1
 	req("Q-ASSIST-10", "The off-season heals six matches of injury: 8 left becomes 2, 4 left is fit", found_hurt >= 1 and found_short >= 1, "hurt=%d with_2_left=%d" % [found_hurt, found_short])
+
+func _sec_assist_field() -> void:
+	var m := _assist_match(41, "bowl" if not m_user_bats_first(41) else "bat")
+	var g := 0
+	while not m.user_is_bowling() and g < 5:
+		g += 1
+		m.continue_after_break()
+	m.ai_prepare()
+	var inn := m.cur()
+	if inn.bowler < 0:
+		m.set_bowler(Coach.pick_bowler(m))
+	var base: Array = m.field_positions(inn, "balanced")
+	var before := var_to_bytes(m.s)
+	var too_few := m.set_custom_field(base.slice(0, 8))
+	var too_wide := base.duplicate(true)
+	too_wide[0][2] = 1.4
+	var off_ground := m.set_custom_field(too_wide)
+	var many_out := base.duplicate(true)
+	for k in 9:
+		many_out[k][2] = 0.9
+	var pp_msg := m.set_custom_field(many_out)
+	var no_custom_yet: bool = String(m.cur().field) != "custom"
+	m.set_field("custom")
+	var refused_state: bool = var_to_bytes(m.s) == before and too_few != "" and off_ground != "" and pp_msg != "" and no_custom_yet
+	# a legal layout: one fielder moved to the boundary, the rest as balanced; accepted, named, stored and used
+	var legal := base.duplicate(true)
+	legal[3][1] = -75.0
+	legal[3][2] = 0.3
+	for k in 9:
+		if legal[k][2] > Field.CIRCLE and k != 5 and k != 6:
+			legal[k][2] = 0.4
+	var ok_msg := m.set_custom_field(legal)
+	var stored: bool = ok_msg == "" and String(m.cur().field) == "custom" and m.cur().field_custom.size() == 9 and not m.cur().field_stale
+	var named: bool = String(m.cur().field_custom[3][0]) != "" and not String(m.cur().field_custom[3][0]).begins_with("Slip")
+	var pos_now: Array = m.field_positions()
+	var used: bool = pos_now.size() == 9 and absf(float(pos_now[3][1]) + 75.0) < 0.01
+	var back := CricketMatch.from_save(SaveStore.unpack(SaveStore.pack({"m": m.s})).m)
+	var survives: bool = String(back.cur().field) == "custom" and var_to_bytes(back.field_positions()) == var_to_bytes(m.field_positions())
+	req("Q-ASSIST-11", "A custom field: illegal layouts (eight fielders, off the ground, too many outside the circle) are refused with a reason and change nothing; a legal one is accepted, named in cricket terms, used by the engine and survives a save and reload", refused_state and stored and named and used and survives,
+		"refused=%s stored=%s named=%s used=%s survives=%s msgs=[%s | %s | %s]" % [str(refused_state), str(stored), str(named), str(used), str(survives), too_few, off_ground, pp_msg])
+	# the field matters: everyone on the rope concedes fewer fours than everyone in the ring, and the reverse for singles
+	var rope := base.duplicate(true)
+	var ring := base.duplicate(true)
+	for k in 9:
+		rope[k][2] = 0.92 if k < 2 else 0.4
+		ring[k][2] = 0.3
+	m.cur().rules["outside"] = 9
+	m.cur().rules["pp_outside"] = 9
+	var all_rope := base.duplicate(true)
+	for k in 9:
+		all_rope[k][2] = 0.92
+	m.set_custom_field(all_rope)
+	var e_rope := Resolver.expected(m.ball_ctx(4, {"type": m.deliveries(m.cur().bowler)[0].type, "line": "stumps", "tactic": "none"}), true)
+	m.set_custom_field(ring)
+	var e_ring := Resolver.expected(m.ball_ctx(4, {"type": m.deliveries(m.cur().bowler)[0].type, "line": "stumps", "tactic": "none"}), true)
+	req("Q-ASSIST-12", "A custom field changes the odds the way cricket says it should: with every fielder on the rope a boundary attempt is less likely to reach the fence than with everyone in the ring", float(e_rope["4"]) + float(e_rope["6"]) < float(e_ring["4"]) + float(e_ring["6"]), "rope %.3f ring %.3f" % [float(e_rope["4"]) + float(e_rope["6"]), float(e_ring["4"]) + float(e_ring["6"])])
+	# the field view maps a tap back to the spot the captain meant (both hands, many spots)
+	var worst := 0.0
+	var cc := Vector2(350, 260)
+	for mir in [false, true]:
+		for ang in [-170.0, -135.0, -90.0, -45.0, -10.0, 0.0, 15.0, 80.0, 135.0, 170.0]:
+			for rr in [0.12, 0.35, 0.6, 0.9]:
+				var pt := FieldGeo.to_point(ang, rr, mir, cc, 230.0, 39.0)
+				var inv := FieldGeo.from_point(pt, mir, cc, 230.0, 39.0)
+				worst = maxf(worst, maxf(absf(inv.x - ang) / 10.0, absf(inv.y - rr)))
+	req("Q-ASSIST-13", "Placing a fielder: tapping a spot on the ground gives back exactly the angle and distance that draw there (both hands, 80 spots, worst error %.4f)" % worst, worst < 0.01, "worst %.5f" % worst)
 
 func m_user_bats_first(sd: int) -> bool:
 	var m: CricketMatch = G.new_match_for(0, 1, {"seed": sd, "diff": 1})

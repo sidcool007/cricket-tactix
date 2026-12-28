@@ -36,6 +36,9 @@ static func positions(preset: String, powerplay: bool, rules: Dictionary) -> Arr
 	var pos: Array = []
 	for p in PRESETS[preset].pos:
 		pos.append([p[0], float(p[1]), float(p[2])])
+	return legalise(pos, powerplay, rules)
+
+static func legalise(pos: Array, powerplay: bool, rules: Dictionary) -> Array:
 	var lim: int = rules.pp_outside if powerplay else rules.outside
 	while outside_count(pos) > lim:
 		var best := -1
@@ -99,3 +102,37 @@ static func suggest_for(bowler: Dictionary, over: int, rules: Dictionary) -> Str
 	if over >= rules.overs - 4:
 		return "death"
 	return "spin_attack" if Pl.is_spin(bowler) else "balanced"
+
+# ----------------------------------------------------------------------------------- custom fields
+const NAMES := [[-165.0, "Slip", "Third Man"], [-130.0, "Gully", "Third Man"], [-90.0, "Point", "Deep Point"], [-45.0, "Cover", "Deep Cover"], [-15.0, "Mid-off", "Long-off"],
+	[15.0, "Mid-on", "Long-on"], [55.0, "Midwicket", "Deep Midwicket"], [95.0, "Square Leg", "Deep Square Leg"], [135.0, "Short Fine Leg", "Fine Leg"], [168.0, "Leg Slip", "Fine Leg"]]
+
+static func name_for(angle: float, r: float) -> String:
+	## A cricket name for a spot the captain picked: the nearest of the standard positions, "Short" when close in and "Deep" out on the rope.
+	var best := 0
+	var bd := 1e9
+	for i in NAMES.size():
+		var d := angdiff(angle, NAMES[i][0])
+		if d < bd:
+			bd = d
+			best = i
+	if r < 0.2:
+		var n: String = NAMES[best][1]
+		return n if n in ["Slip", "Gully", "Leg Slip", "Short Fine Leg"] else "Short " + n
+	return NAMES[best][1] if r < CIRCLE else NAMES[best][2]
+
+static func check_custom(pos: Array, powerplay: bool, rules: Dictionary) -> String:
+	## "" when the layout is legal, otherwise the reason. Nine fielders (the keeper and the bowler are fixed), inside the ground, and no more outside
+	## the circle than the rules allow right now.
+	if typeof(pos) != TYPE_ARRAY or pos.size() != 9:
+		return "A field needs exactly nine fielders besides the keeper and the bowler."
+	for p in pos:
+		if typeof(p) != TYPE_ARRAY or p.size() < 3:
+			return "A fielder has no position."
+		if absf(float(p[1])) > 180.0 or float(p[2]) < 0.08 or float(p[2]) > 0.98:
+			return "A fielder is outside the ground or on the pitch."
+	var lim: int = rules.pp_outside if powerplay else rules.outside
+	var out := outside_count(pos)
+	if out > lim:
+		return "%s only %d fielders may be outside the circle (you have %d)." % ["In the powerplay" if powerplay else "At most", lim, out]
+	return ""

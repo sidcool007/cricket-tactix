@@ -4,6 +4,7 @@ extends Control
 ## Batter-relative geometry: angle 0 = straight (towards bowler), negative = off side (right-hander).
 
 signal anim_done
+signal edited
 
 var C := Vector2.ZERO
 var R := 100.0
@@ -29,6 +30,7 @@ var _baked: TextureRect
 var flash := 0.0               # six/boundary glow
 var shake := 0.0
 var highlight := -1
+var edit_mode := false         # the captain is placing fielders: tap a fielder, then tap where he should stand
 
 class StaticLayer extends Control:
 	var fv: FieldView
@@ -93,21 +95,17 @@ func _show_bake() -> void:
 
 # ----------------------------------------------------------------------------------- geometry
 func origin() -> Vector2:
-	return C + Vector2(0, -PH)
+	return FieldGeo.origin(C, PH)
 
 func dir(angle_deg: float) -> Vector2:
-	var a := deg_to_rad(angle_deg)
-	return Vector2(-sin(a) if mirrored else sin(a), cos(a))
+	return FieldGeo.dir(angle_deg, mirrored)
 
 func reach(angle_deg: float) -> float:
 	## distance from origin to the rope along this direction
-	var o := origin() - C
-	var d := dir(angle_deg)
-	var b := o.dot(d)
-	return -b + sqrt(maxf(b * b - (o.length_squared() - R * R), 0.0))
+	return FieldGeo.reach(angle_deg, mirrored, C, R, PH)
 
 func fpos(angle_deg: float, r: float) -> Vector2:
-	return origin() + dir(angle_deg) * reach(angle_deg) * r
+	return FieldGeo.to_point(angle_deg, r, mirrored, C, R, PH)
 
 # ----------------------------------------------------------------------------------- state
 func refresh(m: CricketMatch) -> void:
@@ -131,6 +129,52 @@ func refresh(m: CricketMatch) -> void:
 		var p: Dictionary = wt.xi[f.xi]
 		fielders.append({"pos_name": f.pos_name, "angle": f.angle, "r": f.r, "name": p.name, "no": p.no, "xi": f.xi})
 	queue_redraw()
+
+func set_edit(on: bool) -> void:
+	edit_mode = on
+	all_names = false
+	highlight = -1
+	queue_redraw()
+
+func custom_positions() -> Array:
+	var out: Array = []
+	for f in fielders:
+		out.append([String(f.pos_name), float(f.angle), float(f.r)])
+	return out
+
+func outside_now() -> int:
+	var n := 0
+	for f in fielders:
+		if float(f.r) > Field.CIRCLE:
+			n += 1
+	return n
+
+func _gui_input(ev: InputEvent) -> void:
+	if not edit_mode:
+		return
+	var pt := Vector2.ZERO
+	if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+		pt = ev.position
+	elif ev is InputEventScreenTouch and ev.pressed:
+		pt = ev.position
+	else:
+		return
+	var rad := clampf(R * 0.052, 10.0, 24.0)
+	var hit := _nearest(pt)
+	if hit >= 0 and fpos(fielders[hit].angle, fielders[hit].r).distance_to(pt) <= rad * 2.2:
+		highlight = hit
+		queue_redraw()
+		accept_event()
+		return
+	if highlight < 0 or highlight >= fielders.size():
+		return
+	var ar := FieldGeo.from_point(pt, mirrored, C, R, PH)
+	fielders[highlight].angle = ar.x
+	fielders[highlight].r = ar.y
+	fielders[highlight].pos_name = Field.name_for(ar.x, ar.y)
+	edited.emit()
+	queue_redraw()
+	accept_event()
 
 func preview_field(m: CricketMatch, preset: String) -> void:
 	refresh(m)
@@ -273,7 +317,7 @@ func _draw() -> void:
 			var nm := Pl.short_name({"name": f.name})
 			_tag(p + Vector2(0, rad + 12), nm, fld_c2)
 		elif i == highlight:
-			_tag(p + Vector2(0, rad + 12), f.name, Tok.GOLD)
+			_tag(p + Vector2(0, rad + 12), ("%s  ·  %s" % [f.name, f.pos_name]) if edit_mode else String(f.name), Tok.GOLD)
 	# keeper
 	if not keeper.is_empty():
 		var kp := C + Vector2(0, -PH - R * 0.115)

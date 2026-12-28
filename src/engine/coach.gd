@@ -196,7 +196,7 @@ static func advice(m: CricketMatch, mine_batting: bool) -> Dictionary:
 	var rec := field_for(m)
 	var cur_f := String(inn.field)
 	var out := {"text": "", "field": ""}
-	if rec != cur_f and int(inn.bowler) >= 0 and not bool(inn.field_stale):
+	if cur_f != "custom" and rec != cur_f and int(inn.bowler) >= 0 and not bool(inn.field_stale):
 		out.text = "Coach advises the %s field now." % String(Field.PRESETS[rec].name).to_upper()
 		out.field = rec
 	elif p.free_hit:

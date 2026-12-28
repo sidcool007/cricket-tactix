@@ -198,6 +198,21 @@ static func after(kind: String, main: Node) -> void:
 		"field":
 			scr._close_overlay()
 			scr._open_plan(false)
+		"customfield":
+			scr._close_overlay()
+			scr._open_plan(false)
+			await main.get_tree().process_frame
+			for b in _buttons(scr.overlay):
+				if String(b.get("text")).begins_with("CUSTOM"):
+					b.pressed.emit()
+			await main.get_tree().process_frame
+			var fvw: FieldView = scr.fv
+			fvw.highlight = 3
+			fvw.fielders[3].angle = -75.0
+			fvw.fielders[3].r = 0.9
+			fvw.fielders[3].pos_name = Field.name_for(-75.0, 0.9)
+			fvw.edited.emit()
+			fvw.queue_redraw()
 		"tile6", "tile4":
 			FieldView.debug_freeze = float(OS.get_environment("FREEZE") if OS.get_environment("FREEZE") != "" else "0.5")
 			scr._close_overlay()

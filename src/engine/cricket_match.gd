@@ -253,15 +253,46 @@ func set_bowler(i: int) -> bool:
 	return false
 
 func set_field(preset: String) -> void:
-	if s.cur < 0 or not Field.IDS.has(preset):
+	if s.cur < 0:
+		return
+	if preset == "custom":
+		if cur().get("field_custom", []).size() != 9:
+			return                                              # no custom layout has been set yet
+	elif not Field.IDS.has(preset):
 		return
 	var inn := cur()
 	inn.field = preset
 	inn.field_stale = false
 
+func set_custom_field(pos: Array) -> String:
+	## The captain's own field. Returns "" when it was accepted, otherwise why not (nothing changes). The layout is remembered for the innings so it can be
+	## chosen again with set_field("custom") in later overs; it is checked against the restrictions of the moment it is applied.
+	if s.cur < 0 or s.phase != "play" or cur().done:
+		return "No match is being played."
+	var clean: Array = []
+	for p in pos:
+		if typeof(p) == TYPE_ARRAY and p.size() >= 3:
+			clean.append([Field.name_for(float(p[1]), float(p[2])), float(p[1]), float(p[2])])
+		else:
+			return "A fielder has no position."
+	var err := Field.check_custom(clean, in_powerplay(cur()), cur().rules)
+	if err != "":
+		return err
+	var inn := cur()
+	inn["field_custom"] = clean
+	inn.field = "custom"
+	inn.field_stale = false
+	return ""
+
 func field_positions(inn: Dictionary = {}, preset: String = "") -> Array:
 	var n: Dictionary = cur() if inn.is_empty() else inn
-	return Field.positions(preset if preset != "" else n.field, in_powerplay(n), n.rules)
+	var id: String = preset if preset != "" else String(n.field)
+	if id == "custom":
+		var cust: Array = n.get("field_custom", [])
+		if cust.size() == 9:
+			return Field.legalise(cust.duplicate(true), in_powerplay(n), n.rules)
+		id = "balanced"
+	return Field.positions(id, in_powerplay(n), n.rules)
 
 func fielders(inn: Dictionary = {}, preset: String = "") -> Array:
 	## [{name, pos_name, angle, r, xi}] for the 9 outfield positions (+ keeper and bowler handled by UI)

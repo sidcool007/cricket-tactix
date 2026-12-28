@@ -91,6 +91,7 @@ func _build() -> void:
 	fwrap.clip_contents = true
 	root.add_child(fwrap)
 	fv = FieldView.new()
+	fv.edited.connect(_on_field_edited)
 	fv.set_anchors_preset(Control.PRESET_FULL_RECT)
 	fwrap.add_child(fv)
 	fv.gui_input.connect(func(e): if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.pressed and busy: fv.skip())
@@ -404,6 +405,8 @@ func _assist_note() -> void:
 			_advice_field = String(adv.field)
 
 var _advice_btn: GButton
+var _field_desc_cb := Callable()
+var _field_ok_btn: GButton
 var _stance_desc: Label
 var _stance_words := {}
 var _advice_field := ""
@@ -1022,10 +1025,26 @@ func _sel_tactic(k: String) -> void:
 	_update_tip()
 
 # ------------------------------------------------------------------------------------------------ overlays
+func _on_field_edited() -> void:
+	if _field_desc_cb.is_valid() and overlay != null and is_instance_valid(overlay):
+		_field_desc_cb.call()
+
+func _sheet_blocks_field(block: bool) -> void:
+	## While the captain places fielders the sheet must let taps through to the field above it.
+	if overlay == null or not is_instance_valid(overlay):
+		return
+	var f := Control.MOUSE_FILTER_STOP if block else Control.MOUSE_FILTER_IGNORE
+	overlay.mouse_filter = f
+	if overlay.get_child_count() > 0 and overlay.get_child(0) is ColorRect:
+		overlay.get_child(0).mouse_filter = f
+
 func _close_overlay() -> void:
 	if overlay and is_instance_valid(overlay):
 		overlay.queue_free()
 	overlay = null
+	if fv != null and fv.edit_mode:
+		fv.set_edit(false)
+		fv.refresh(m)
 
 func _modal(content: Control, w: float, dim: float = 0.62, align_right: bool = false, keep: bool = false) -> Control:
 	## Portrait: panels are at most 696 wide. `align_right` now means "bottom sheet" (the field stays visible above it).
@@ -1304,12 +1323,26 @@ func _open_plan(new_over: bool) -> void:
 	var desc := UI.label("", 16, Tok.TEXT_2, "body")
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.custom_minimum_size = Vector2(0, 44)
+	var in_pp: bool = inn.balls / 6 < inn.rules.powerplay_overs
+	var lim: int = int(inn.rules.pp_outside if in_pp else inn.rules.outside)
 	var show_desc := func() -> void:
+		if st.field == "custom":
+			var n_out: int = fv.outside_now() if fv.edit_mode else Field.outside_count(m.field_positions(inn, "custom"))
+			desc.text = "YOUR FIELD: tap a fielder, then tap where he should stand.  Outside the circle: %d of %d allowed%s." % [n_out, lim, " (powerplay)" if in_pp else ""] if fv.edit_mode else "YOUR FIELD: the layout you set last. Use FIELD during an over to move fielders."
+			desc.add_theme_color_override("font_color", Tok.DANGER if (fv.edit_mode and n_out > lim) else Tok.TEXT_2)
+			if _field_ok_btn != null and is_instance_valid(_field_ok_btn):
+				_field_ok_btn.disabled = fv.edit_mode and n_out > lim
+			return
+		desc.add_theme_color_override("font_color", Tok.TEXT_2)
+		if _field_ok_btn != null and is_instance_valid(_field_ok_btn):
+			_field_ok_btn.disabled = false
 		var pr: Dictionary = Field.PRESETS[st.field]
 		var t: String = String(pr.name).to_upper() + ": " + String(pr.desc)
-		if Field.was_adjusted(st.field, inn.balls / 6 < inn.rules.powerplay_overs, inn.rules):
+		if Field.was_adjusted(st.field, in_pp, inn.rules):
 			t += " Powerplay limits fielders outside the circle to %d, so extras are brought in." % inn.rules.pp_outside
 		desc.text = t
+	var has_custom: bool = inn.get("field_custom", []).size() == 9
+	var base_preset: Array = [String(inn.field) if String(inn.field) != "custom" else "balanced"]
 	var rec_bi: int = maxi(int(st.bowler) if pick_bowler else int(inn.bowler), 0)
 	var rec_f := (Coach.field_for(m, rec_bi) if _coach_available() else Field.suggest_for(m.bowler_p(rec_bi), inn.balls / 6, inn.rules)) if inn.bowler >= 0 or pick_bowler else ""
 	for id in Field.IDS:
@@ -1323,11 +1356,36 @@ func _open_plan(new_over: bool) -> void:
 		var fid: String = id
 		b.pressed.connect(func():
 			st.field = fid
+			base_preset[0] = fid
+			fv.set_edit(false)
+			_sheet_blocks_field(true)
 			for k in fbtns:
 				fbtns[k].selected = k == fid
 			fv.preview_field(m, fid)
 			show_desc.call())
 		grid.add_child(b)
+	# the captain's own field: free placement while a ball is not being bowled (FIELD), or the last layout again at the start of an over
+	var cb := GButton.make("CUSTOM" if (not pick_bowler or has_custom) else "CUSTOM\n(use FIELD)", "tab", 16)
+	cb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	cb.clip_text = true
+	cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cb.disabled = pick_bowler and not has_custom
+	cb.selected = st.field == "custom"
+	fbtns["custom"] = cb
+	cb.pressed.connect(func():
+		st.field = "custom"
+		for k in fbtns:
+			fbtns[k].selected = k == "custom"
+		if pick_bowler:
+			fv.set_edit(false)
+			fv.preview_field(m, "custom")
+		else:
+			fv.preview_field(m, "custom" if has_custom else String(base_preset[0]))
+			fv.set_edit(true)
+			_sheet_blocks_field(false)
+		show_desc.call())
+	grid.add_child(cb)
+	_field_desc_cb = show_desc
 	v.add_child(grid)
 	v.add_child(desc)
 	show_desc.call()
@@ -1338,10 +1396,12 @@ func _open_plan(new_over: bool) -> void:
 		cancel.custom_minimum_size = Vector2(0, 76)
 		cancel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cancel.pressed.connect(func():
+			fv.set_edit(false)
 			fv.refresh(m)
 			_close_overlay())
 		hb.add_child(cancel)
 	var ok := GButton.make("START OVER" if pick_bowler else "APPLY FIELD", "primary", 30)
+	_field_ok_btn = ok
 	ok.custom_minimum_size = Vector2(0, 76)
 	ok.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ok.pressed.connect(func():
@@ -1354,7 +1414,18 @@ func _open_plan(new_over: bool) -> void:
 				return
 		elif m.cur().bowler < 0:
 			return
-		m.set_field(st.field)
+		if st.field == "custom":
+			var err := ""
+			if fv.edit_mode:
+				err = m.set_custom_field(fv.custom_positions())
+			else:
+				err = m.set_custom_field(m.cur().get("field_custom", []))
+			if err != "":
+				Game.notify(err, "error")
+				return
+		else:
+			m.set_field(st.field)
+		fv.set_edit(false)
 		Game.save_match()
 		_close_overlay()
 		if pick_bowler:
