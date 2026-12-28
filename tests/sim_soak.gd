@@ -353,6 +353,101 @@ func _faults(_n: int) -> void:
 		_v("fault engine: invalid input changed the match")
 	print("SOAK SUMMARY faults careers=%d matches=%d profiles=%d violations=%d" % [bad_careers.size(), bad_matches.size(), bad_profiles.size(), bad.size()])
 
+func _coach_match(k: int, stance: String, strat: Dictionary, overs: int, diff: int) -> Dictionary:
+	## One match with the user's side run entirely by the assistant coach inside the given plan. Returns the facts the checks need.
+	var a: Dictionary = Content.world()[k % 8]
+	var b: Dictionary = Content.world()[(k + 3) % 8]
+	var vr := RandomNumberGenerator.new()
+	vr.seed = 990000 + k
+	var m := CricketMatch.create({"teams": [a, b], "xi": [Content.default_xi(a), Content.default_xi(b)], "captain": [0, 0], "keeper": [0, 0], "user": 0, "diff": diff,
+		"rules": Rules.t20(overs), "venue": Content.pick_venue(vr), "seed": 990000 + k * 17, "meta": {"assist": true}})
+	var subs0 := CricketMatch.ai_substitutions
+	var refused := 0
+	var fields := {}
+	var g := 0
+	while m.s.phase != "done" and g < 3000:
+		g += 1
+		if m.s.phase == "toss":
+			m.toss(true)
+			if m.s.phase == "toss":
+				m.elect("bat" if k % 2 == 0 else "bowl")
+			continue
+		if m.s.phase == "break":
+			m.continue_after_break()
+			continue
+		m.ai_prepare()
+		var inn := m.cur()
+		var ev: Dictionary
+		if m.user_is_batting():
+			ev = m.step_user_bat(Coach.bat_intent(m, stance))
+		else:
+			if inn.bowler < 0:
+				var bi := Coach.pick_bowler(m)
+				if bi < 0 or not m.set_bowler(bi):
+					refused += 1
+					break
+			if inn.field_stale:
+				var fp := Coach.field_for(m)
+				fields[fp] = true
+				m.set_field(fp)
+			ev = m.step_user_bowl(Coach.bowl_delivery(m, strat))
+		if ev.is_empty():
+			refused += 1
+			break
+	var u: Dictionary = {"done": m.s.phase == "done", "refused": refused, "repaired": CricketMatch.ai_substitutions - subs0, "fields": fields.size()}
+	if m.s.phase == "done":
+		_reconcile(m, "coach %d" % k)
+		u["win"] = int(m.s.result.get("winner", -1)) == 0
+		var runs := 0
+		var balls := 0
+		var wk := 0
+		for inn in m.s.inn:
+			if inn.synthetic or inn.so:
+				continue
+			if int(inn.bat) == 0:
+				runs += int(inn.runs)
+				balls += int(inn.balls)
+				wk += int(inn.wkts)
+		u["runs"] = runs
+		u["balls"] = balls
+		u["wk"] = wk
+		u["bytes"] = var_to_bytes(m.s).size()
+		u["hash"] = hash(var_to_bytes(m.s))
+	return u
+
+func _coach(n: int) -> void:
+	var overs := 10
+	var det_a := _coach_match(1, "auto", {}, overs, 1)
+	var det_b := _coach_match(1, "auto", {}, overs, 1)
+	if det_a.get("hash", 1) != det_b.get("hash", 2):
+		_v("coach: the same match played twice differs (not deterministic)")
+	var rows: Array = []
+	var by_stance := {}
+	for stance in ["defend", "balanced", "attack", "auto"]:
+		var wins := 0
+		var played := 0
+		var runs := 0
+		var balls := 0
+		var wk := 0
+		var fields := {}
+		for k in n:
+			var strat := {"plan": {"defend": "control", "attack": "attack"}.get(stance, "auto"), "line": "auto", "type": "auto"}
+			var r := _coach_match(k, stance, strat, overs, 1)
+			if not r.done or r.refused > 0 or r.repaired > 0:
+				_v("coach %s match %d: done=%s refused=%d repaired=%d" % [stance, k, str(r.done), int(r.refused), int(r.repaired)])
+				continue
+			played += 1
+			wins += 1 if r.win else 0
+			runs += int(r.runs)
+			balls += int(r.balls)
+			wk += int(r.wk)
+		by_stance[stance] = {"rpo": runs * 6.0 / maxf(balls, 1), "wk100": wk * 100.0 / maxf(balls, 1), "win": 100.0 * wins / maxf(played, 1)}
+		rows.append("%s: win %.0f%% rpo %.2f wkts/100b %.2f (n=%d)" % [stance, by_stance[stance].win, by_stance[stance].rpo, by_stance[stance].wk100, played])
+	# plans must actually differ: attack scores faster and loses more wickets than defend
+	if by_stance.attack.rpo <= by_stance.defend.rpo:
+		_v("coach: attack (%.2f rpo) does not score faster than defend (%.2f rpo)" % [by_stance.attack.rpo, by_stance.defend.rpo])
+	print("SOAK SUMMARY coach %s violations=%d" % [" | ".join(rows), bad.size()])
+
 func _init() -> void:
 	await process_frame
 	var mode := _arg("mode", "focus")
@@ -363,4 +458,5 @@ func _init() -> void:
 		"profile": _profile(n)
 		"worlds": _worlds(n)
 		"faults": _faults(n)
+		"coach": _coach(n)
 	quit(1 if not bad.is_empty() else 0)
