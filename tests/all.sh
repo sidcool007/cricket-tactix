@@ -134,6 +134,11 @@ for sz in 540x960 720x1280; do
   XDG_DATA_HOME=$(mktemp -d) AUDIT="st_${sz}_career_mid" tests/shot.sh career "$R/shots/st_${sz}_career_mid.png" $sz 1.2 '{"midseason":true}' career >> "$R/logs/shots.log" 2>&1
   XDG_DATA_HOME=$(mktemp -d) AUDIT="st_${sz}_career_off" tests/shot.sh career "$R/shots/st_${sz}_career_off.png" $sz 1.2 '{"seasons":1}' career >> "$R/logs/shots.log" 2>&1
   XDG_DATA_HOME=$(mktemp -d) AUDIT="st_${sz}_career_player" tests/shot.sh career "$R/shots/st_${sz}_career_player.png" $sz 1.2 '{"kind":"player","seasons":1}' career >> "$R/logs/shots.log" 2>&1
+  XDG_DATA_HOME=$(mktemp -d) AUDIT="st_${sz}_career_offers" tests/shot.sh career "$R/shots/st_${sz}_career_offers.png" $sz 1.2 '{"seasons":3,"rep":60}' career >> "$R/logs/shots.log" 2>&1
+  XDG_DATA_HOME=$(mktemp -d) AUDIT="st_${sz}_career_dual" tests/shot.sh career "$R/shots/st_${sz}_career_dual.png" $sz 1.2 '{"seasons":3,"rep":85,"country":true}' career >> "$R/logs/shots.log" 2>&1
+  XDG_DATA_HOME=$(mktemp -d) AUDIT="st_${sz}_career_sacked" tests/shot.sh career "$R/shots/st_${sz}_career_sacked.png" $sz 1.2 '{"seasons":2,"sacked":true}' career >> "$R/logs/shots.log" 2>&1
+  XDG_DATA_HOME=$(mktemp -d) AUDIT="st_${sz}_career_capoffer" tests/shot.sh career "$R/shots/st_${sz}_career_capoffer.png" $sz 1.2 '{"kind":"player","seasons":1,"capoffer":true}' career >> "$R/logs/shots.log" 2>&1
+  XDG_DATA_HOME=$(mktemp -d) AUDIT="st_${sz}_career_captain" tests/shot.sh career "$R/shots/st_${sz}_career_captain.png" $sz 1.2 '{"kind":"player","seasons":1,"captain":true}' career >> "$R/logs/shots.log" 2>&1
   AUDIT="st_${sz}_roster" tests/shot.sh roster "$R/shots/st_${sz}_roster.png" $sz 1.2 '{"team":3}' >> "$R/logs/shots.log" 2>&1
   AUDIT="st_${sz}_twoline" tests/shot.sh match "$R/shots/st_${sz}_twoline.png" $sz 1.5 '{"role":"bat","balls":7,"twoline":true}' match >> "$R/logs/shots.log" 2>&1
   AUDIT="st_${sz}_over14" tests/shot.sh match "$R/shots/st_${sz}_over14.png" $sz 1.5 '{"role":"bat","balls":7}' match overdemo14 >> "$R/logs/shots.log" 2>&1

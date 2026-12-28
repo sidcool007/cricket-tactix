@@ -161,7 +161,13 @@ func _init() -> void:
 				if sm.has("player") and sm.player.called_up and lvl_before + 1 != int(c.level):
 					_v("%s called up but level %d -> %d" % [tag, lvl_before, int(c.level)])
 			if c.phase == "offseason":
-				Career.start_season(c)
+				if Standing.jobless(c):                       # a sacked coach takes the first offer (there is always one)
+					if c.offers.is_empty() or Standing.accept(c, 0).is_empty():
+						_v("%s sacked and could not take a job" % tag)
+						break
+				if not Career.start_season(c):
+					_v("%s the season could not start" % tag)
+					break
 			rows.append("SIMC seed=%d season=%d level=%d->%d rank=%d champion=%s%s" % [s, season + 1, lvl_before, int(c.level), int(sm.rank), str(sm.champion), (" ovr=%d age=%d" % [Pl.overall(_find_me(c)), int(_find_me(c).age)]) if kind == "player" and not _find_me(c).is_empty() else ""])
 		injuries_seen += int(c.get("note_seq", 0))
 		reached_top.append(top_season)
