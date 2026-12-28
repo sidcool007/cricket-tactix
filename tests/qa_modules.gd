@@ -2553,6 +2553,17 @@ func _sec_life() -> void:
 	req("Q-LIFE-18", "The create-a-cricketer form shows bowling styles only for bowlers and starts a player career with exactly what was chosen (name cleaned, bowler, left-handed, leg-spin)", player_ok, "form=%s my=%s" % [str(form_shown), str(my.get("name", ""))])
 	req("Q-LIFE-12", "The career screen works end to end: new career offers the two kinds and a club and starts one; after a season it offers three prospects and signing one changes the squad; the next season starts; ending asks first and then deletes the career",
 		new_ok and started and signed and season_started and confirm_shown and ended, "new=%s started=%s signed=%s season=%s confirm=%s ended=%s" % [str(new_ok), str(started), str(signed), str(season_started), str(confirm_shown), str(ended)])
+	# fault injection: payloads that pass the file checksum but have the wrong shape
+	SaveStore.write("career", {"c": {"kind": "captain", "level": 0, "levels": [], "user": 1, "t": {}, "season": 1, "seed": 1, "history": []}})
+	G.load_career()
+	var rej_career: bool = G.career.is_empty()
+	SaveStore.write("match", {"m": {"phase": "play"}})
+	var rej_match: bool = not G.has_saved_match() and G.saved_match_summary().is_empty() and not G.load_match()
+	SaveStore.write("profile", {"tournament": {"stage": "banana", "round": 99, "results": 5}, "stats": {"matches": "lots"}, "xp": 40})
+	G.load_profile()
+	var rej_prof: bool = G.profile.tournament.is_empty() and typeof(G.profile.stats.matches) == TYPE_INT and int(G.profile.xp) == 40 and G.cup_dropped
+	G.cup_dropped = false
+	req("Q-LIFE-25", "Fault injection: a career, a saved match and a cup with the wrong shape (valid checksum) are refused without an error, and one bad profile field keeps its default while the other fields load", rej_career and rej_match and rej_prof, "career=%s match=%s profile=%s" % [str(rej_career), str(rej_match), str(rej_prof)])
 	# found by the long-horizon simulations (tests/sim_career.gd)
 	var cw := Career.create("captain", 0, 1, 9191, 1)
 	var xi_all := true

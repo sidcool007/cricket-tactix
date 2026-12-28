@@ -28,6 +28,30 @@ static func create(o: Dictionary) -> CricketMatch:
 		"meta": o.get("meta", {}), "super_n": 0, "main_rules": o.rules}
 	return m
 
+static func valid_save(d) -> bool:
+	## A saved match must have the shape the engine relies on. A file can pass its checksum and still be wrong (written by another version, edited,
+	## or a bug), and the app must refuse it instead of crashing on it.
+	if typeof(d) != TYPE_DICTIONARY:
+		return false
+	for k in ["teams", "inn", "cur", "phase", "toss", "result", "seed", "venue"]:
+		if not d.has(k):
+			return false
+	if typeof(d.teams) != TYPE_ARRAY or d.teams.size() != 2 or typeof(d.inn) != TYPE_ARRAY:
+		return false
+	if typeof(d.phase) != TYPE_STRING or not ["toss", "play", "break", "done"].has(d.phase):
+		return false
+	if typeof(d.cur) != TYPE_INT or d.cur < -1 or d.cur >= d.inn.size():
+		return false
+	for t in d.teams:
+		if typeof(t) != TYPE_DICTIONARY or not t.has("xi") or typeof(t.xi) != TYPE_ARRAY or t.xi.size() != 11 or not t.has("abbr"):
+			return false
+	for inn in d.inn:
+		if typeof(inn) != TYPE_DICTIONARY or not inn.has("bc") or not inn.has("wc") or not inn.has("rules") or not inn.has("bat") or not inn.has("bowl"):
+			return false
+	if d.phase != "toss" and d.cur < 0:
+		return false
+	return true
+
 static func from_save(d: Dictionary) -> CricketMatch:
 	var m := CricketMatch.new()
 	m.s = d

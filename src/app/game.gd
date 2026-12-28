@@ -50,7 +50,7 @@ var _cup_backup: Dictionary = {}
 func load_career() -> void:
 	career = {}
 	var d := SaveStore.read("career")
-	if not d.is_empty() and d.has("c"):
+	if not d.is_empty() and d.has("c") and Career.valid(d.c):
 		career = d.c
 	elif SaveStore.has_files("career"):
 		SaveStore.quarantine("career")
@@ -132,11 +132,15 @@ func load_profile() -> void:
 	var saved := SaveStore.read("profile")
 	if not saved.is_empty():
 		_merge(profile, saved)
+		if not Tournament.valid(profile.tournament):
+			profile.tournament = {}          # an unusable cup is dropped; the rest of the profile stays
+			cup_dropped = true
 	elif SaveStore.has_files("profile"):
 		SaveStore.quarantine("profile")
 		profile_damaged = true
 	Sfx.apply(profile.settings)
 
+var cup_dropped := false         ## set when a saved Tactix Cup had an unusable shape and was reset (stats and progress are kept)
 var profile_damaged := false     ## set when load_profile() had to set a damaged profile aside; the menu reports it once
 
 func _default_profile() -> Dictionary:
@@ -146,11 +150,18 @@ func _default_profile() -> Dictionary:
 		"daily": {"done_day": -1, "streak": 0, "best": 0, "wins": 0}, "xp": 0, "roster": {"v": 1, "teams": {}, "players": {}}, "tips": {}}
 
 func _merge(dst: Dictionary, src: Dictionary) -> void:
+	## Saved values replace defaults, but only when they have the same kind of value (a number for a number, a list for a list). A field of the wrong
+	## kind keeps its default, so one bad field cannot take the rest of the profile down.
 	for k in src:
-		if dst.has(k) and typeof(dst[k]) == TYPE_DICTIONARY and typeof(src[k]) == TYPE_DICTIONARY:
-			_merge(dst[k], src[k])
-		else:
+		if not dst.has(k):
 			dst[k] = src[k]
+			continue
+		var a = dst[k]
+		var b = src[k]
+		if typeof(a) == TYPE_DICTIONARY and typeof(b) == TYPE_DICTIONARY:
+			_merge(a, b)
+		elif typeof(a) == typeof(b) or (typeof(a) in [TYPE_INT, TYPE_FLOAT] and typeof(b) in [TYPE_INT, TYPE_FLOAT]) or typeof(a) == TYPE_NIL:
+			dst[k] = b
 
 func reset_career() -> void:
 	## Erases stats, stars, achievements, history, the cup, daily progress and XP. Settings are kept. Any saved match goes too.
@@ -236,11 +247,11 @@ func check_save_health() -> bool:
 
 func has_saved_match() -> bool:
 	var d := SaveStore.read("match")
-	return not d.is_empty() and d.has("m") and d.m.get("phase", "") != "done"
+	return not d.is_empty() and d.has("m") and CricketMatch.valid_save(d.m) and d.m.get("phase", "") != "done"
 
 func saved_match_summary() -> Dictionary:
 	var d := SaveStore.read("match")
-	if d.is_empty() or not d.has("m"):
+	if d.is_empty() or not d.has("m") or not CricketMatch.valid_save(d.m):
 		return {}
 	var m := CricketMatch.from_save(d.m)
 	var inn: Dictionary = m.cur() if m.s.cur >= 0 else {}
@@ -271,6 +282,10 @@ func load_match() -> bool:
 	var d := SaveStore.read("match")
 	if d.is_empty() or not d.has("m"):
 		return false
+	if not CricketMatch.valid_save(d.m):
+		SaveStore.quarantine("match")
+		notify("Your saved match could not be read, so it was set aside.", "error")
+		return false
 	cm = CricketMatch.from_save(d.m)
 	cm_ctx = d.get("ctx", {})
 	return _align_with_ctx(cm_ctx)           # a career match resumes inside its own league
@@ -289,7 +304,7 @@ func recover_finished_match() -> Dictionary:
 	## screen, a second or two later. If the app is killed in between, the save holds a finished match that has_saved_match() rightly
 	## does not offer to resume. Record it now (once) so the result is never lost; returns the result summary, or {} if there is nothing to do.
 	var d := SaveStore.read("match")
-	if d.is_empty() or not d.has("m") or d.m.get("phase", "") != "done":
+	if d.is_empty() or not d.has("m") or not CricketMatch.valid_save(d.m) or d.m.get("phase", "") != "done":
 		return {}
 	var m := CricketMatch.from_save(d.m)
 	if _already_recorded(m):

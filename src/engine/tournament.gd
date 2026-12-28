@@ -17,6 +17,36 @@ static func create(user_team: int, diff: int, seed_v: int) -> Dictionary:
 	return {"v": 1, "user": user_team, "diff": diff, "seed": seed_v, "rounds": rounds, "round": 0, "results": {}, "stage": "league",
 		"playoffs": [], "champion": -1, "user_log": [], "stats": {}}
 
+static func valid(t) -> bool:
+	## An empty dictionary means "no cup yet". Anything else must have the shape the screens and the table rely on.
+	if typeof(t) != TYPE_DICTIONARY:
+		return false
+	if t.is_empty():
+		return true
+	for k in ["user", "diff", "seed", "rounds", "round", "results", "stage", "playoffs", "champion"]:
+		if not t.has(k):
+			return false
+	if typeof(t.rounds) != TYPE_ARRAY or t.rounds.size() != 7 or typeof(t.results) != TYPE_DICTIONARY or typeof(t.playoffs) != TYPE_ARRAY:
+		return false
+	if typeof(t.round) != TYPE_INT or t.round < 0 or t.round > 7 or typeof(t.user) != TYPE_INT or t.user < 0 or t.user > 7:
+		return false
+	if typeof(t.stage) != TYPE_STRING or not ["league", "semi", "final", "done"].has(t.stage):
+		return false
+	for k in t.results:
+		var r = t.results[k]
+		if typeof(r) != TYPE_DICTIONARY:
+			return false
+		if String(k).begins_with("L"):
+			for f in ["a", "b", "ra_runs", "ra_balls", "rb_runs", "rb_balls", "winner"]:
+				if not r.has(f):
+					return false
+			if typeof(r.a) != TYPE_INT or typeof(r.b) != TYPE_INT or r.a < 0 or r.a > 7 or r.b < 0 or r.b > 7:
+				return false
+	for fx in t.rounds:
+		if typeof(fx) != TYPE_ARRAY or fx.size() != 4:
+			return false
+	return true
+
 static func key(a: int, b: int, tag: String) -> String:
 	return "%s:%d-%d" % [tag, a, b]
 

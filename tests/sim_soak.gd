@@ -283,6 +283,76 @@ func _worlds(n: int) -> void:
 			_v("%s runs per over %.2f outside 5..12" % [key, rpo])
 	print("SOAK SUMMARY worlds matches=%d %s violations=%d" % [n, " | ".join(out), bad.size()])
 
+func _faults(_n: int) -> void:
+	## Fault injection on an isolated user directory (run with XDG_DATA_HOME pointing at a temp folder): payloads that pass the file checksum but are
+	## semantically wrong. The app must reject or repair them without a script error and without taking the player's other data down with it.
+	G = root.get_node("Game")
+	G.profile = G._default_profile()
+	G.rebuild_world()
+	var base := Career.create("captain", 0, 1, 4242, 1)
+	var bad_careers: Array = [
+		{"c": {}}, {"c": {"levels": []}}, {"c": {"kind": "captain", "level": 9, "levels": base.levels, "user": 1, "t": base.t}},
+		{"c": {"kind": "captain", "level": 0, "levels": base.levels, "user": 99, "t": base.t}},
+		{"c": {"kind": "captain", "level": 0, "levels": base.levels, "user": 1}},
+		{"c": {"kind": "player", "level": 0, "levels": base.levels, "user": 1, "t": base.t}},
+		{"c": 5}, {"x": 1}]
+	for i in bad_careers.size():
+		SaveStore.write("career", bad_careers[i])
+		G.load_career()
+		if not G.career.is_empty():
+			var ok := false
+			if G.career.has("levels") and G.career.levels.size() == 4 and int(G.career.get("level", -1)) in [0, 1, 2, 3] and G.career.has("t"):
+				ok = true
+			if not ok:
+				_v("fault career %d: an unusable career was accepted" % i)
+	var bad_matches: Array = [{"m": {}}, {"m": {"phase": "play"}}, {"m": {"phase": "play", "teams": [], "inn": []}}, {"m": 3}, {"m": {"phase": "play", "cur": 7}}]
+	for i in bad_matches.size():
+		SaveStore.write("match", bad_matches[i])
+		var offered: bool = G.has_saved_match()
+		if offered:
+			var sm: Dictionary = G.saved_match_summary()
+			var loaded: bool = G.load_match()
+			if loaded and (G.cm == null or G.cm.s.teams.size() != 2):
+				_v("fault match %d: an unusable match was loaded" % i)
+	var bad_profiles: Array = [{"tournament": {"stage": "banana", "round": 99, "results": 5}}, {"stats": {"matches": "lots"}}, {"tournament": {"stage": "league", "round": -3, "results": {}, "rounds": []}},
+		{"xp": -50, "settings": 7}, {"history": "x", "ach": 4}]
+	for i in bad_profiles.size():
+		SaveStore.write("profile", bad_profiles[i])
+		G.load_profile()
+		var li: Dictionary = G.level_info()
+		if int(li.level) < 1:
+			_v("fault profile %d: level %d" % [i, int(li.level)])
+		if typeof(G.profile.settings) != TYPE_DICTIONARY or typeof(G.profile.stats) != TYPE_DICTIONARY or typeof(G.profile.history) != TYPE_ARRAY:
+			_v("fault profile %d: a field has the wrong type after loading" % i)
+		var t: Dictionary = G.profile.tournament
+		if not t.is_empty():
+			var tb: Array = Tournament.table(t)
+			if tb.size() != 8 and not t.get("stage", "") in ["", "none"]:
+				_v("fault profile %d: cup table has %d rows" % [i, tb.size()])
+	# wrong-phase and nonsense calls on a live engine must be refused and change nothing
+	var a: Dictionary = Content.world()[0]
+	var b: Dictionary = Content.world()[1]
+	var m := CricketMatch.create({"teams": [a, b], "xi": [Content.default_xi(a), Content.default_xi(b)], "captain": [0, 0], "keeper": [0, 0], "user": 0, "diff": 1,
+		"rules": Rules.t20(20), "venue": Content.pick_venue(RandomNumberGenerator.new()), "seed": 5, "meta": {}})
+	var snap0 := var_to_bytes(m.s)
+	m.play_ball(4, {"type": "yorker", "line": "stumps", "tactic": "none"})          # before the toss
+	m.set_bowler(3)
+	m.continue_after_break()
+	if var_to_bytes(m.s) != snap0:
+		_v("fault engine: a call before the toss changed the match")
+	m.toss(true)
+	m.elect("bat")
+	var snap1 := var_to_bytes(m.s)
+	for it in [0, 5, 7, -1, 99]:
+		m.play_ball(it, {"type": "good_length", "line": "stumps", "tactic": "none"})
+	m.play_ball(4, {"type": "not_a_delivery", "line": "wide", "tactic": "banana"})
+	m.set_bowler(-4)
+	m.set_bowler(99)
+	m.set_field("nonsense")
+	if var_to_bytes(m.s) != snap1:
+		_v("fault engine: invalid input changed the match")
+	print("SOAK SUMMARY faults careers=%d matches=%d profiles=%d violations=%d" % [bad_careers.size(), bad_matches.size(), bad_profiles.size(), bad.size()])
+
 func _init() -> void:
 	await process_frame
 	var mode := _arg("mode", "focus")
@@ -292,4 +362,5 @@ func _init() -> void:
 		"resume": _resume(n)
 		"profile": _profile(n)
 		"worlds": _worlds(n)
+		"faults": _faults(n)
 	quit(1 if not bad.is_empty() else 0)

@@ -35,7 +35,7 @@ Rule that governs everything here: **a 9+ score is earned by evidence, never dec
 ## OPEN list (unresolved, ordered)
 1. **No physical Android device**: frame rate, touch feel, haptics, audio, battery, heat, low storage are unmeasured. Blocks Performance and Audio scores. Owner action: install the APK on a phone; see `docs/DEVICE_TEST_PLAN.md`.
 2. **No human playtest**: comprehension, fairness, fun, replay intent are unobserved. Owner action: 3 to 5 unfamiliar players, unguided, 20 minutes each (protocol in the scorecard).
-3. Difficulty ladder: reading the odds beats random play by about 25 to 33 points at every difficulty tested so far (easy 88 v 65, 1: 80 v 55, 2: 80 v 48; 3 pending), which is a skill reward, but random play still wins about half at the lower levels; decide with the owner whether Easy is meant to be that forgiving.
+3. Difficulty ladder measured (40 matches per cell, equal teams, user bats first): reading the odds wins 88%, 80%, 80%, 58% and random tapping 65%, 55%, 48%, 30% at difficulties 0 to 3. Ordered and skill-rewarding; Easy is forgiving by design (owner may want it harder). Sample is small (+/- 15 points).
 4. Career balance (ladder pace, rating effect) is measured by simulation, not felt by players.
 5. Independent reviewer: no second reviewer or separate session has audited this work. This is the largest process risk.
 6. Not built: international tours, calendar, key-moments mode, transfers, contracts, injuries, real names and clubs (rights; owner decision).

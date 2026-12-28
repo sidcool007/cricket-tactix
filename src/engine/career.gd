@@ -221,6 +221,27 @@ const CALL_UP := {"BAT": [24.0, 28.0, 32.0], "WK": [24.0, 28.0, 32.0], "AR": [20
 const DROP_BELOW := {"BAT": 8.0, "WK": 8.0, "AR": 6.0, "BOWL": 5.0}
 const ME := "ME"
 
+static func valid(c) -> bool:
+	## The shape every career screen and the simulation rely on; a saved career that fails this is set aside, not opened.
+	if typeof(c) != TYPE_DICTIONARY:
+		return false
+	for k in ["kind", "level", "levels", "user", "t", "season", "seed", "history"]:
+		if not c.has(k):
+			return false
+	if not ["captain", "player"].has(c.kind) or typeof(c.levels) != TYPE_ARRAY or c.levels.size() != 4 or typeof(c.t) != TYPE_DICTIONARY:
+		return false
+	if typeof(c.level) != TYPE_INT or c.level < 0 or c.level > 3 or typeof(c.user) != TYPE_INT or c.user < 0 or c.user > 7:
+		return false
+	for lv in c.levels:
+		if typeof(lv) != TYPE_ARRAY or lv.size() != 8:
+			return false
+		for t in lv:
+			if typeof(t) != TYPE_DICTIONARY or not t.has("squad") or typeof(t.squad) != TYPE_ARRAY or t.squad.size() < 11:
+				return false
+	if c.kind == "player" and (not c.has("player") or typeof(c.player) != TYPE_DICTIONARY):
+		return false
+	return true
+
 static func user_team(c: Dictionary) -> Dictionary:
 	return c.levels[c.level][c.user]
 

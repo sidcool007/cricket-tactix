@@ -29,6 +29,9 @@ func _ready() -> void:
 	if Game.profile_damaged:
 		Game.profile_damaged = false
 		Game.notify("Your career data could not be read (the file was damaged), so it was set aside and a new career was started.", "error")
+	if Game.cup_dropped:
+		Game.cup_dropped = false
+		Game.notify("Your Tactix Cup data could not be read, so the cup was reset. Your stats and progress are kept.", "error")
 	# hero action: continue a saved match, otherwise start one
 	if Game.has_saved_match():
 		var sm := Game.saved_match_summary()

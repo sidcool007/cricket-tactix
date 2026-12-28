@@ -120,4 +120,6 @@ mut M52-xi-without-bowler-guard src/engine/content.gd "		if n_bowl >= 5:
 mut M53-ratings-drift          src/engine/career.gd "	rebalance(c)
 	for l2 in 4:" "	for l2 in 4:" life Q-LIFE-22
 mut M54-signing-any-role       src/engine/career.gd "		best = replaceable_in(team, role)" "		best = -1" life Q-LIFE-24
+mut M55-career-shape-unchecked src/app/game.gd "	if not d.is_empty() and d.has(\"c\") and Career.valid(d.c):" "	if not d.is_empty() and d.has(\"c\"):" life Q-LIFE-25
+mut M56-profile-types-unchecked src/app/game.gd "		elif typeof(a) == typeof(b) or (typeof(a) in [TYPE_INT, TYPE_FLOAT] and typeof(b) in [TYPE_INT, TYPE_FLOAT]) or typeof(a) == TYPE_NIL:" "		elif true:" life Q-LIFE-25
 echo; [ $FAILS -eq 0 ] && echo "ALL QA MUTATIONS CAUGHT" || echo "$FAILS NOT CAUGHT"; exit $((FAILS>0))

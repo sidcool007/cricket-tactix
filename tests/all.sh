@@ -89,10 +89,12 @@ if [ "$MODE" = full ]; then
   sim sim_resume tests/sim_soak.gd -- mode=resume n=24 &
   sim sim_profile tests/sim_soak.gd -- mode=profile n=150 &
   sim sim_worlds tests/sim_soak.gd -- mode=worlds n=240 &
+  sim sim_faults tests/sim_soak.gd -- mode=faults &
   wait
   verdict "focus-mode matches (60, every role)" "$R/logs/sim_focus.log" "SOAK SUMMARY focus .* violations=0" "SCRIPT ERROR|SOAK VIOLATION"
   verdict "interrupted seasons equal uninterrupted (24)" "$R/logs/sim_resume.log" "SOAK SUMMARY resume .* violations=0" "SCRIPT ERROR|SOAK VIOLATION"
   verdict "profile soak (150 recorded matches)" "$R/logs/sim_profile.log" "SOAK SUMMARY profile .* violations=0" "SCRIPT ERROR|SOAK VIOLATION"
+  verdict "fault injection (bad saves, wrong-phase calls)" "$R/logs/sim_faults.log" "SOAK SUMMARY faults .* violations=0" "SCRIPT ERROR|SOAK VIOLATION"
   verdict "all leagues and formats (240 matches)" "$R/logs/sim_worlds.log" "SOAK SUMMARY worlds .* violations=0" "SCRIPT ERROR|SOAK VIOLATION"
 fi
 
