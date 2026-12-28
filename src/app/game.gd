@@ -52,6 +52,7 @@ func load_career() -> void:
 	var d := SaveStore.read("career")
 	if not d.is_empty() and d.has("c") and Career.valid(d.c):
 		career = d.c
+		Standing.ensure(career)             # a career saved before jobs, boards and captaincy existed gets those fields
 	elif SaveStore.has_files("career"):
 		SaveStore.quarantine("career")
 		notify("Your career file could not be read (it was damaged), so it was set aside.", "error")
@@ -617,7 +618,7 @@ func start_tournament_match(opts: Dictionary) -> void:
 		var xi: Array = Career.xi_for(ut)
 		o["xi_user"] = xi
 		o["keeper_user"] = _find_keeper(ut, xi)
-		o["meta"] = {"focus": Career.ME}
+		o["meta"] = {"focus": Career.ME, "captain": Standing.is_captain(career)}      # a captain also chooses the bowler and the field
 	var m := new_match_for(t.user, opp, o)
 	if career_active:
 		career["last_xi"] = o.get("xi_user", Content.default_xi(world[t.user]))        # who played, for the injury roll after the match

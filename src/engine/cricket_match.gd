@@ -86,6 +86,10 @@ func focus_mode() -> bool:
 	## In a player career the person controls one player only (meta.focus = his id); the rest of the team is run by the AI captain.
 	return s.user >= 0 and String(s.meta.get("focus", "")) != "" and focus_idx() >= 0
 
+func captain_mode() -> bool:
+	## A player who has earned the captaincy still plays one player, but also chooses the bowler of every over and the field (meta.captain).
+	return focus_mode() and bool(s.meta.get("captain", false))
+
 func focus_idx() -> int:
 	var id := String(s.meta.get("focus", ""))
 	if id == "" or s.user < 0:
@@ -887,7 +891,7 @@ func ai_prepare() -> void:
 	var inn := cur()
 	if s.phase != "play" or inn.done:
 		return
-	if s.user != inn.bowl or focus_mode():          # in focus mode the AI captain also runs the user's side
+	if s.user != inn.bowl or (focus_mode() and not captain_mode()):          # in focus mode the AI captain also runs the user's side, unless the person is the captain
 		if inn.bowler < 0:
 			var fp := _focus_bowler_pick()
 			set_bowler(fp if fp >= 0 else AI.choose_bowler(self))

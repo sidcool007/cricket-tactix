@@ -211,6 +211,7 @@ static func create(kind: String, level: int, team_i: int, seed_v: int, diff: int
 	c.t = Tournament.create(team_i, diff, seed_v + 1)
 	c.t["overs"] = int(LEVELS[level].format)
 	c["baseline"] = [level_mean(c, 0), level_mean(c, 1), level_mean(c, 2), level_mean(c, 3)]
+	Standing.ensure(c)
 	return c
 
 const FOCI := {
@@ -292,6 +293,8 @@ static func tick(c: Dictionary) -> Array:
 						if not xi_before.has(j):
 							repl = String(team.squad[j].name)
 					_note(c, "%s: %s, out for %d matches.%s" % [String(p.name), String(p.inj.name), int(p.inj.m), (" The assistant coach brings in %s." % repl) if repl != "" else ""])
+	for n in Standing.after_round(c):          # the board, the fans and the squad react to the round just played
+		_note(c, String(n))
 	var fresh: Array = []
 	var all_notes: Array = c.get("notes", [])
 	var made: int = int(c.get("note_seq", 0)) - n0
@@ -334,7 +337,7 @@ static func valid(c) -> bool:
 				return false
 	if c.kind == "player" and (not c.has("player") or typeof(c.player) != TYPE_DICTIONARY):
 		return false
-	return true
+	return Standing.valid(c)
 
 static func user_team(c: Dictionary) -> Dictionary:
 	return c.levels[c.level][c.user]
@@ -469,6 +472,9 @@ static func rollover(c: Dictionary) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(c.seed) * 31 + int(c.season) * 7919
 	var retired_user: Array = []
+	var mine_ids := {String(user_team(c).id): true}          # every team the person works for (a coach may have a club and a country)
+	for post in c.get("posts", []):
+		mine_ids[String(post.team)] = true
 	for l in 4:
 		for ti in c.levels[l].size():
 			var team: Dictionary = c.levels[l][ti]
@@ -487,7 +493,7 @@ static func rollover(c: Dictionary) -> Dictionary:
 				var age := int(p.age)
 				var retire := not mine and (age >= 39 or (age >= 36 and rng.randf() < 0.45 + 0.1 * float(age - 36)))
 				if retire:
-					if l == c.level and ti == c.user:
+					if mine_ids.has(String(team.id)):
 						retired_user.append("%s (%d)" % [p.name, age])
 					team.squad[k] = new_youth(team, String(p.role), k, gen, l, rng)
 	for l1 in 4:
@@ -592,8 +598,9 @@ static func ranking_for_other_level(c: Dictionary, level: int) -> Array:
 	return order
 
 static func finish_season(c: Dictionary) -> Dictionary:
-	## Called when the user's Cup is over. Records the season, moves the top two up and the bottom two down (only where a league exists above
-	## or below), evolves the world and prepares the next season. Returns a summary for the screen.
+	## Called when the Cup of the active post is over. Records it, lets the board judge it, moves teams between the domestic leagues (the top two
+	## up, the bottom two down; the country league is closed) and then either starts the coach's next Cup (a coach with a club and a country plays
+	## both in one season) or, when the season is done, evolves the world and makes the off-season's job offers. Returns a summary for the screen.
 	var t: Dictionary = c.t
 	var table: Array = Tournament.table(t)
 	var rank := 1
@@ -603,12 +610,14 @@ static func finish_season(c: Dictionary) -> Dictionary:
 	var champion: bool = int(t.champion) == int(c.user)
 	var level: int = c.level
 	var is_player: bool = String(c.kind) == "player"         # in a player career the person moves between leagues, not his team
-	var promoted: bool = (rank <= 2 or champion) and level < 3 and not is_player
-	var relegated: bool = rank >= 7 and level > 0 and not promoted and not is_player
+	var promoted: bool = (rank <= 2 or champion) and level < 2 and not is_player          # the country league is closed: nobody enters or leaves it
+	var relegated: bool = rank >= 7 and level > 0 and level < 3 and not promoted and not is_player
 	var summary := {"season": c.season, "level": level, "rank": rank, "champion": champion, "promoted": promoted, "relegated": relegated,
-		"team": String(user_team(c).name), "moves": []}
+		"team": String(user_team(c).name), "moves": [], "slot": Standing.slot_of(level)}
 	if champion:
 		c.trophies = int(c.trophies) + 1
+	if not is_player:
+		summary["board"] = Standing.close_window(c, rank, champion, promoted, relegated)
 	# league moves (the user's league ranking from the real table; the leagues around it from the quick ranking)
 	var order_here: Array = []
 	for r in table:
@@ -646,13 +655,35 @@ static func finish_season(c: Dictionary) -> Dictionary:
 		var up: bool = int(ss.matches) >= 3 and level < 3 and avg >= float(CALL_UP[role][level])
 		var down: bool = int(ss.matches) >= 3 and level > 0 and avg < float(DROP_BELOW[role]) and not up
 		summary["player"] = {"avg": avg, "stats": ss.duplicate(), "called_up": up, "dropped": down}
+		summary["player"]["rep_delta"] = roundi(Standing.player_rep_after_season(c, avg, int(ss.matches), champion, up, down, level))
+		var cap_res := Standing.close_cap_season(c, rank, champion, avg, int(ss.matches))
+		if not cap_res.is_empty():
+			summary["captain"] = cap_res
 		if up:
 			move_player(c, level + 1)
 		elif down:
 			move_player(c, level - 1)
+		var handed := Standing.release_caps_not_here(c)
+		if not handed.is_empty():
+			summary["handed_over"] = handed
 		pl["season"] = empty_stats()
 	summary["new_level"] = c.level
-	c.history.append({"season": c.season, "level": level, "rank": rank, "champion": champion, "team": summary.team, "promoted": promoted or bool(summary.get("player", {}).get("called_up", false)), "relegated": relegated or bool(summary.get("player", {}).get("dropped", false))})
+	c.history.append({"season": c.season, "level": level, "rank": rank, "champion": champion, "team": summary.team, "promoted": promoted or bool(summary.get("player", {}).get("called_up", false)),
+		"relegated": relegated or bool(summary.get("player", {}).get("dropped", false)), "slot": String(summary.slot)})
+	var left: Array = []
+	if not is_player:
+		var rng_u := RandomNumberGenerator.new()
+		rng_u.seed = int(c.seed) * 47 + int(c.season) * 1291 + int(c.get("win", 0)) * 17
+		left = Standing.release_unhappy(c, rng_u)
+		summary["left"] = left
+		var rev: Array = c.get("review", []) if int(c.get("win", 0)) > 0 else []
+		rev.append({"slot": summary.slot, "team": summary.team, "level": level, "rank": rank, "champion": champion, "promoted": promoted, "relegated": relegated,
+			"board": summary.board.duplicate(true), "left": left})
+		c["review"] = rev
+	if not is_player and int(c.get("win", 0)) + 1 < c.windows.size():
+		summary["window_done"] = true                       # the domestic Cup is over; the country's Cup is next, in the same season
+		Standing.activate(c, int(c.win) + 1)
+		return summary
 	var ro := rollover(c)
 	if is_player:
 		c.player["focus"] = ""                 # the training chosen for this off-season has been applied by the rollover
@@ -665,16 +696,42 @@ static func finish_season(c: Dictionary) -> Dictionary:
 			c.phase = "retired"
 	summary["retired"] = ro.retired
 	c.season = int(c.season) + 1
+	if not is_player:
+		_focus_primary(c)
+		Standing.make_offers(c)
+		c.windows = []
+		c.win = 0
+	elif c.phase != "retired":
+		Standing.make_cap_offer(c)
 	c.prospects = make_prospects(c) if not is_player else []
 	c.t = {}
 	if c.phase != "retired":
 		c.phase = "offseason"
 	return summary
 
-static func start_season(c: Dictionary) -> void:
+static func _focus_primary(c: Dictionary) -> void:
+	## Between seasons the squad, the academy and the tactics screens show the coach's main team: his domestic club, or his country if that is all he has.
+	Standing.refresh_levels(c)
+	var i := Standing.post_index(c, Standing.DOMESTIC)
+	if i < 0:
+		i = Standing.post_index(c, Standing.NATIONAL)
+	if i < 0:
+		return
+	var ref := Standing.team_ref(c, String(c.posts[i].team))
+	if not ref.is_empty():
+		c.level = int(ref[0])
+		c.user = int(ref[1])
+
+static func start_season(c: Dictionary) -> bool:
+	## Begins the season's Cup (the first of the coach's posts). False when a coach has no job: he must accept an offer first.
+	if String(c.kind) != "player":
+		return Standing.begin_season(c)
 	c.t = Tournament.create(int(c.user), int(c.diff), int(c.seed) + 1 + int(c.season) * 7)
 	c.t["overs"] = int(LEVELS[int(c.level)].format)
 	c.phase = "season"
+	Standing.cap_begin_season(c)
+	c.erase("tick_sig")
+	return true
 
 static func fixture_tag(t: Dictionary, f: Array) -> String:
 	if t.stage == "league":
@@ -683,6 +740,18 @@ static func fixture_tag(t: Dictionary, f: Array) -> String:
 		if p[0] == f[0] and p[1] == f[1]:
 			return p[2]
 	return "F"
+
+static func sim_whole_season(c: Dictionary) -> Array:
+	## Plays every Cup of the season (a coach with a club and a country has two) with the quick AI and finishes each. Returns the summaries.
+	var out: Array = []
+	var guard := 0
+	while String(c.phase) == "season" and guard < 3:
+		guard += 1
+		sim_season(c)
+		out.append(finish_season(c))
+		if not bool(out.back().get("window_done", false)):
+			break
+	return out
 
 static func sim_season(c: Dictionary) -> void:
 	## Plays every fixture of the user's season with the quick AI (what the SIM THIS MATCH button does, for all of them). Used by tests and the dev hook.

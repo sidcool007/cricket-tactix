@@ -46,13 +46,36 @@ static func run(kind: String, args: Dictionary) -> void:
 	if kind == "career":
 		Game.start_career(String(args.get("kind", "captain")), int(args.get("team", 2)), 1, {"name": "Rohit Test", "role": args.get("role", "BAT"), "hand": "R", "kind": "offspin"})
 		for i in int(args.get("seasons", 0)):
-			Career.sim_season(Game.career)
-			var sm := Career.finish_season(Game.career)
+			var sms := Career.sim_whole_season(Game.career)
+			var sm: Dictionary = sms.back()
 			if i < int(args.get("seasons", 0)) - 1:
+				if Standing.jobless(Game.career):
+					Standing.accept(Game.career, 0)
 				Career.start_season(Game.career)
 			else:
 				Game.save_career()
 				summary = {"summary": sm}
+		var cc: Dictionary = Game.career
+		if args.has("rep"):
+			cc.rep = float(args.rep)
+			cc["coach_seasons"] = maxi(int(cc.get("coach_seasons", 0)), 3)
+			if String(cc.kind) != "player":
+				Standing.make_offers(cc)
+		if args.get("country", false):          # the coach has taken the national job as well
+			for oi in cc.offers.size():
+				if int(cc.offers[oi].level) == 3:
+					Standing.accept(cc, oi)
+					break
+		if args.get("sacked", false):
+			cc.posts.clear()
+			cc.rep = 24.0
+			Standing.make_offers(cc)
+		if args.get("capoffer", false) or args.get("captain", false):
+			Standing.offer_now(cc)
+			if args.get("captain", false):
+				Standing.accept_cap(cc)
+		if args.has("rep") or args.get("country", false) or args.get("sacked", false) or args.get("capoffer", false) or args.get("captain", false):
+			Game.save_career()
 		if args.get("injure", false):
 			var ut: Dictionary = Career.user_team(Game.career)
 			var xi_i: Array = Content.default_xi(ut)

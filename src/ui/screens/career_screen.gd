@@ -26,12 +26,12 @@ var spec := {"name": "", "role": "BAT", "hand": "R", "kind": "medium"}
 
 func _new_career() -> void:
 	if new_kind == "":
-		var intro := UI.label("Two ways to build a career. Both start at a small club and climb Club, State, Franchise and International. Players age, develop and retire.", 20, Tok.TEXT, "body")
+		var intro := UI.label("Two ways to build a career. Both start at a small club. Boards, fans and team-mates have expectations, and jobs are earned and lost.", 20, Tok.TEXT, "body")
 		intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		intro.custom_minimum_size = Vector2(300, 0)
 		body.add_child(intro)
-		for it in [["CAPTAIN CAREER", "Run the club. You make every decision, pick the team and sign academy youngsters. Finish in the top two to go up.", "captain"],
-				["PLAYER CAREER", "Create your own cricketer. You decide only his batting and bowling; the team plays the rest. Score runs and take wickets to get called up.", "player"]]:
+		for it in [["COACH CAREER", "Run clubs and countries, one club and one country at a time. The board sets objectives, fans and players expect results. Do well and offers arrive; do badly and you are sacked.", "captain"],
+				["PLAYER CAREER", "Create your own cricketer. You decide his batting and bowling. Score runs and take wickets to get called up, then earn the captaincy. It is never given easily.", "player"]]:
 			var b := GButton.make(it[0], "primary" if it[2] == "player" else "secondary", 30)
 			b.custom_minimum_size = Vector2(0, 76)
 			var kind: String = it[2]
@@ -116,10 +116,15 @@ func _hub() -> void:
 		UI.label("%s  ·  SEASON %d  ·  T%d" % [String(lv.name).to_upper(), int(c.season), int(lv.format)], 18, Tok.GOLD_LIGHT, "bold")], -2)], 12)
 	v.add_child(head)
 	v.add_child(_ladder(int(c.level)))
-	v.add_child(UI.label("Seasons played %d  ·  Trophies %d" % [c.history.size(), int(c.trophies)], 18, Tok.TEXT_2, "body"))
+	v.add_child(UI.label("Seasons played %d  ·  Trophies %d  ·  %s (%d)" % [maxi(int(c.season) - 1, 0), int(c.trophies), Standing.rep_label(float(c.rep)), roundi(float(c.rep))], 18, Tok.TEXT_2, "body"))
 	if String(c.kind) == "player":
 		v.add_child(_player_line(c, team))
 	body.add_child(UI.panel(v, Color(Tok.SURFACE, 0.96), 16, 14, Tok.GOLD_DARK))
+	if String(c.kind) == "player":
+		body.add_child(_captain_card(c))
+	else:
+		for pc in _post_cards(c):
+			body.add_child(pc)
 	if c.phase == "retired":
 		_retired(c)
 	elif c.phase == "offseason":
@@ -128,6 +133,7 @@ func _hub() -> void:
 		_season(c)
 	var row := UI.hbox([], 8)
 	var sq := GButton.make("SQUAD", "secondary", 22)
+	sq.visible = not Standing.jobless(c)
 	sq.custom_minimum_size = Vector2(0, UI.TOUCH)
 	sq.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sq.pressed.connect(func():
@@ -173,9 +179,15 @@ func _season(c: Dictionary) -> void:
 	var t: Dictionary = c.t
 	var lv: Dictionary = Career.LEVELS[int(c.level)]
 	var started: bool = int(t.get("round", 0)) > 0 or t.get("stage", "league") != "league"
-	var msg := "A league of eight: 7 rounds, then the top four play semi-finals and a final. Finish in the top two to go up a level."
-	if int(c.level) == 3:
-		msg = "The top level. Win the league and the trophy; the bottom two are relegated."
+	var msg := "A league of eight: 7 rounds, then the top four play semi-finals and a final. The top two go up a level."
+	if String(c.kind) == "player":
+		msg = "A league of eight: 7 rounds, then the top four play semi-finals and a final. Your own figures decide whether you are called up."
+	elif int(c.level) == 2:
+		msg = "The top domestic league. Win it for the trophy; the bottom two go down."
+	elif int(c.level) == 3:
+		msg = "The country league: eight nations, closed to promotion and relegation. The board wants the play-offs at least."
+	if c.windows.size() > 1:
+		msg += "  Two Cups this season: cup %d of 2, %s." % [int(c.win) + 1, "your club" if int(c.win) == 0 else "your country"]
 	var l := UI.label(msg, 19, Tok.TEXT_2, "body")
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(300, 0)
@@ -276,11 +288,183 @@ func _next_match_card(c: Dictionary) -> Control:
 		UI.label("%s in the league (%d pts)  ·  team rating %s" % [_ordinal(pos), pts, rate], 18, Tok.TEXT_2, "body")], 2)
 	return UI.panel(v, Color(Tok.SURFACE, 0.96), 14, 12, Tok.GOLD_DARK)
 
+# ------------------------------------------------------------------------------------------------ jobs: boards, fans, squads, offers, captaincy
+func _post_cards(c: Dictionary) -> Array:
+	## One card per post the coach holds: what the board expects this season and how the board, the fans and the squad feel about it.
+	var out: Array = []
+	var active := Standing.active_post(c) if String(c.phase) == "season" else -1
+	if c.posts.is_empty():
+		var v := UI.vbox([UI.label("NO JOB", 16, Tok.DANGER, "bold"),
+			UI.label("You have no club or country. Take an offer below to carry on.", 19, Tok.TEXT, "body")], 4)
+		v.get_child(1).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.get_child(1).custom_minimum_size = Vector2(300, 0)
+		out.append(UI.panel(v, Color(Tok.SURFACE, 0.96), 14, 12, Tok.DANGER))
+		return out
+	for i in c.posts.size():
+		var p: Dictionary = c.posts[i]
+		var ref := Standing.team_ref(c, String(p.team))
+		if ref.is_empty():
+			continue
+		var tm: Dictionary = c.levels[int(ref[0])][int(ref[1])]
+		var slot_t := "COUNTRY" if Standing.slot_of(int(ref[0])) == Standing.NATIONAL else "CLUB"
+		var head := "%s JOB  ·  %s" % [slot_t, String(Career.LEVELS[int(ref[0])].name).to_upper()]
+		if i == active and c.windows.size() > 1:
+			head += "  ·  PLAYING NOW"
+		var obj_t := String(p.obj.get("text", ""))
+		var rows: Array = [UI.label(head, 16, Tok.GOLD, "bold"), UI.label(String(tm.name), 24, Tok.TEXT, "display"),
+			UI.label("Board expects: %s" % obj_t, 18, Tok.TEXT_2, "body")]
+		rows.append(Meter.make("Board", float(p.conf)))
+		rows.append(Meter.make("Fans", float(p.fans)))
+		rows.append(Meter.make("Squad", float(p.spirit)))
+		var form := " ".join(p.get("form", []))
+		if form != "":
+			rows.append(UI.label("Form: %s  ·  %d seasons in the job" % [form, int(p.seasons)], 17, Tok.TEXT_2, "body"))
+		for r in rows:
+			if r is Label and r.text.length() > 34:
+				r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				r.custom_minimum_size = Vector2(300, 0)
+		out.append(UI.panel(UI.vbox(rows, 2), Color(Tok.SURFACE, 0.96), 14, 12, Tok.GOLD_DARK if i == active else Tok.DIVIDER))
+	return out
+
+func _review_cards(c: Dictionary) -> Array:
+	## How the board judged the season just finished (one card per Cup played). Kept in the save, so it survives a restart.
+	var out: Array = []
+	for r in c.get("review", []):
+		var b: Dictionary = r.get("board", {})
+		if b.is_empty():
+			continue
+		var verdict: String = {"exceeded": "Better than the board hoped.", "met": "The board is pleased.", "missed": "Short of the target.", "failed": "A bad season."}.get(String(b.verdict), "")
+		var rows: Array = [UI.label("SEASON REVIEW  ·  %s" % String(r.team).to_upper(), 16, Tok.GOLD, "bold"),
+			UI.label(verdict, 24, Tok.TEXT, "display"),
+			UI.label("Target: %s. Finished %s%s." % [String(b.objective), _ordinal(int(b.rank)), " and won the league" if bool(r.champion) else ""], 18, Tok.TEXT_2, "body"),
+			UI.label("Board %d → %d  ·  Reputation %+d" % [int(b.conf_before), int(b.conf), int(b.rep_delta)], 18, Tok.TEXT_2, "body")]
+		if bool(b.sacked):
+			rows.append(UI.label("The board has sacked you.", 22, Tok.DANGER, "bold"))
+		if not r.get("left", []).is_empty():
+			rows.append(UI.label("%s asked to leave after too long out of the side." % ", ".join(r.left), 18, Tok.WARN, "body"))
+		for x in rows:
+			if x is Label and x.text.length() > 34:
+				x.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				x.custom_minimum_size = Vector2(300, 0)
+		out.append(UI.panel(UI.vbox(rows, 2), Color(Tok.SURFACE, 0.96), 14, 12, Tok.DANGER if bool(b.sacked) else Tok.DIVIDER))
+	return out
+
+func _offers_cards(c: Dictionary) -> Array:
+	var out: Array = []
+	if c.offers.is_empty():
+		return out
+	out.append(UI.label("JOB OFFERS  ·  %s" % ("PICK ONE TO CARRY ON" if c.posts.is_empty() else "OPTIONAL"), 16, Tok.GOLD, "bold"))
+	for i in c.offers.size():
+		var o: Dictionary = c.offers[i]
+		var slot_t := "COUNTRY" if String(o.slot) == Standing.NATIONAL else "CLUB"
+		var replaces := ""
+		var cur := Standing.post_index(c, String(o.slot))
+		if cur >= 0:
+			var cref := Standing.team_ref(c, String(c.posts[cur].team))
+			replaces = "  Replaces %s." % String(c.levels[int(cref[0])][int(cref[1])].name) if not cref.is_empty() else ""
+		var info := UI.vbox([UI.label("%s  ·  %s" % [String(o.name), slot_t], 21, Tok.TEXT, "bold"),
+			UI.label("%s  ·  squad rated %d  ·  %s board" % [Standing.level_name(int(o.level)), int(o.strength), String(o.amb)], 18, Tok.GOLD_LIGHT, "body"),
+			UI.label("Expects: %s.%s" % [String(o.obj), replaces], 18, Tok.TEXT_2, "body")], 0)
+		for r in info.get_children():
+			r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			r.custom_minimum_size = Vector2(250, 0)
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var acc := GButton.make("ACCEPT", "secondary", 22)
+		acc.custom_minimum_size = Vector2(140, UI.TOUCH)
+		var oi: int = i
+		acc.pressed.connect(func():
+			var r := Standing.accept(Game.career, oi)
+			if not r.is_empty():
+				Game.save_career()
+				Game.notify("You are now %s of %s." % ["head coach" if String(r.slot) == Standing.DOMESTIC else "national coach", r.team], "info")
+			_render())
+		out.append(UI.panel(UI.hbox([info, acc], 8), Color(Tok.SURFACE, 0.96), 12, 10, Tok.DIVIDER))
+	return out
+
+func _captain_card(c: Dictionary) -> Control:
+	## A player's route to the captaincy: what the board expects of him, what he still has to earn, and the offer when one is made.
+	var team: Dictionary = Career.user_team(c)
+	var ci := Standing.cap_index(c, String(team.id))
+	var rows: Array = []
+	if ci >= 0:
+		var cp: Dictionary = c.caps[ci]
+		rows = [UI.label("YOU ARE THE CAPTAIN", 16, Tok.GOLD, "bold"), UI.label("%s  ·  %s" % [String(cp.name), "/".join(cp.fmts)], 22, Tok.TEXT, "display"),
+			UI.label("You choose the bowler and the field when the team bowls. Board expects: %s." % String(cp.obj), 18, Tok.TEXT_2, "body"),
+			Meter.make("Board", float(cp.conf)), Meter.make("Fans", float(cp.fans)), Meter.make("Team", float(cp.spirit))]
+		var form := " ".join(cp.get("form", []))
+		if form != "":
+			rows.append(UI.label("Form: %s" % form, 17, Tok.TEXT_2, "body"))
+	else:
+		rows = [UI.label("CAPTAINCY", 16, Tok.GOLD, "bold"),
+			UI.label("The board gives the captaincy to players who have earned it. You are a candidate when every line below is met.", 18, Tok.TEXT_2, "body")]
+		for r in Standing.cap_requirements(c):
+			var tick: String = "✓ " if bool(r.ok) else "· "
+			var line := UI.label("%s%s  %s / %s" % [tick, String(r.text), str(r.have), str(r.need)], 18, Tok.SUCCESS if bool(r.ok) else Tok.TEXT_2, "body")
+			line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			line.custom_minimum_size = Vector2(300, 0)
+			rows.append(line)
+	for x in rows:
+		if x is Label and x.text.length() > 34:
+			x.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			x.custom_minimum_size = Vector2(300, 0)
+	return UI.panel(UI.vbox(rows, 2), Color(Tok.SURFACE, 0.96), 14, 12, Tok.GOLD_DARK if ci >= 0 else Tok.DIVIDER)
+
+func _captain_offer_card(c: Dictionary) -> Control:
+	var o: Dictionary = c.get("cap_offer", {})
+	if o.is_empty():
+		return null
+	var info := UI.vbox([UI.label("THE BOARD OFFERS YOU THE CAPTAINCY", 16, Tok.GOLD, "bold"),
+		UI.label("%s  ·  %s" % [String(o.name), "/".join(o.fmts)], 22, Tok.TEXT, "display"),
+		UI.label("You would choose the bowler and the field. Board expects: %s. Lose the board's faith and you lose the armband." % String(o.obj), 18, Tok.TEXT_2, "body")], 2)
+	for r in info.get_children():
+		r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		r.custom_minimum_size = Vector2(300, 0)
+	var yes := GButton.make("ACCEPT", "primary", 24)
+	yes.custom_minimum_size = Vector2(0, UI.TOUCH)
+	yes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	yes.pressed.connect(func():
+		if Standing.accept_cap(Game.career):
+			Game.save_career()
+			Game.notify("You are the captain.", "info")
+		_render())
+	var no := GButton.make("NOT NOW", "ghost", 22)
+	no.custom_minimum_size = Vector2(0, UI.TOUCH)
+	no.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	no.pressed.connect(func():
+		Standing.decline_cap(Game.career)
+		Game.save_career()
+		_render())
+	return UI.panel(UI.vbox([info, UI.hbox([yes, no], 8)], 8), Color(Tok.SURFACE, 0.96), 14, 12, Tok.GOLD)
+
+
 func _offseason(c: Dictionary, team: Dictionary) -> void:
+	if String(c.kind) != "player":
+		for rc in _review_cards(c):
+			body.add_child(rc)
+		for oc in _offers_cards(c):
+			body.add_child(oc)
+		if c.posts.size() == 2:
+			var vr := UI.hbox([UI.label("VIEW", 16, Tok.TEXT_2, "bold")], 6)
+			for sl in [[Standing.DOMESTIC, "CLUB"], [Standing.NATIONAL, "COUNTRY"]]:
+				var vb := GButton.make(String(sl[1]), "tab", 18)
+				vb.custom_minimum_size = Vector2(0, UI.TOUCH)
+				vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				vb.selected = Standing.slot_of(int(c.level)) == sl[0]
+				var slot_id: String = sl[0]
+				vb.pressed.connect(func():
+					Standing.focus(Game.career, slot_id)
+					Game.save_career()
+					_render())
+				vr.add_child(vb)
+			body.add_child(vr)
+	else:
+		var oc2 := _captain_offer_card(c)
+		if oc2 != null:
+			body.add_child(oc2)
 	var h: Dictionary = c.history.back() if not c.history.is_empty() else {}
-	if not h.is_empty():
+	if not h.is_empty() and String(c.kind) == "player":
 		var verdict := "Champions!" if h.champion else "Finished %s" % _ordinal(int(h.rank))
-		var fate := " Promoted." if h.promoted else (" Relegated." if h.relegated else "")
+		var fate := " Called up." if h.promoted else (" Dropped." if h.relegated else "")
 		var v := UI.vbox([UI.label("SEASON %d  ·  %s" % [int(h.season), String(Career.LEVELS[int(h.level)].name).to_upper()], 16, Tok.GOLD, "bold"),
 			UI.label(verdict + fate, 28, Tok.TEXT, "display")], 2)
 		if String(c.kind) == "player" and not summary.is_empty() and summary.has("player"):
@@ -328,7 +512,7 @@ func _offseason(c: Dictionary, team: Dictionary) -> void:
 		body.add_child(fr)
 		fl.text = "+2 points. " + String(fdesc[cur_focus])
 		body.add_child(fl)
-	if not c.prospects.is_empty() and String(c.kind) != "player":
+	if not c.prospects.is_empty() and String(c.kind) != "player" and not Standing.jobless(c):
 		body.add_child(UI.label("ACADEMY PROSPECTS  ·  SIGN ONE", 16, Tok.GOLD, "bold"))
 		for i in c.prospects.size():
 			var p: Dictionary = c.prospects[i]
@@ -350,11 +534,13 @@ func _offseason(c: Dictionary, team: Dictionary) -> void:
 				_render())
 			body.add_child(UI.panel(UI.hbox([info, sign], 8), Color(Tok.SURFACE, 0.96), 12, 10, Tok.DIVIDER))
 	body.add_child(UI.spacer())
-	var go := GButton.make("START SEASON %d" % int(c.season), "primary", 30)
+	var jobless: bool = Standing.jobless(c)
+	var go := GButton.make("ACCEPT AN OFFER TO CARRY ON" if jobless else "START SEASON %d" % int(c.season), "primary", 30 if not jobless else 24)
 	go.custom_minimum_size = Vector2(0, 92)
+	go.disabled = jobless
 	go.pressed.connect(func():
-		Career.start_season(Game.career)
-		Game.save_career()
+		if Career.start_season(Game.career):
+			Game.save_career()
 		_render())
 	body.add_child(go)
 

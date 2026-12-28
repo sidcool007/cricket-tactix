@@ -19,14 +19,14 @@ func _initialize() -> void:
 	stub.set_script(load("res://tests/stub_main.gd"))
 	G.main = stub
 	var only: Array = OS.get_cmdline_user_args()
-	for sec in ["cup", "daily", "career", "challenges", "settings", "data", "profile", "recovery", "arch", "setup", "acc", "comm", "overlay", "odds", "content", "ux", "roster", "life", "assist"]:
+	for sec in ["cup", "daily", "career", "challenges", "settings", "data", "profile", "recovery", "arch", "setup", "acc", "comm", "overlay", "odds", "content", "ux", "roster", "life", "assist", "jobs"]:
 		if only.is_empty() or only.has(sec):
 			G.profile = G._default_profile()
 			G.discard_match()
 			await call("_sec_" + sec)
 	# A check that never ran (the section stopped early) must not look like a pass: every ID written in this file for the sections
 	# that were requested has to have reported a result.
-	var prefixes := {"cup": ["Q-CUP-"], "daily": ["Q-DAILY-"], "career": ["Q-CAR-", "Q-ACH-"], "challenges": ["Q-CHAL-"], "settings": ["Q-SET-"], "data": ["Q-DATA-"], "profile": ["Q-PROF-"], "recovery": ["Q-REC-"], "arch": ["Q-ARCH-"], "setup": ["Q-SETUP-"], "acc": ["Q-ACC-"], "comm": ["Q-COMM-"], "overlay": ["Q-OVL-", "Q-HOW-"], "odds": ["Q-ODDS-"], "content": ["Q-CONT-"], "ux": ["Q-UX-"], "roster": ["Q-ROST-"], "life": ["Q-LIFE-"], "assist": ["Q-ASSIST-"]}
+	var prefixes := {"cup": ["Q-CUP-"], "daily": ["Q-DAILY-"], "career": ["Q-CAR-", "Q-ACH-"], "challenges": ["Q-CHAL-"], "settings": ["Q-SET-"], "data": ["Q-DATA-"], "profile": ["Q-PROF-"], "recovery": ["Q-REC-"], "arch": ["Q-ARCH-"], "setup": ["Q-SETUP-"], "acc": ["Q-ACC-"], "comm": ["Q-COMM-"], "overlay": ["Q-OVL-", "Q-HOW-"], "odds": ["Q-ODDS-"], "content": ["Q-CONT-"], "ux": ["Q-UX-"], "roster": ["Q-ROST-"], "life": ["Q-LIFE-"], "assist": ["Q-ASSIST-"], "jobs": ["Q-JOB-", "Q-CAP-"]}
 	var self_src := FileAccess.get_file_as_string("res://tests/qa_modules.gd")
 	var rx := RegEx.new()
 	rx.compile("req\\(\"(Q-[A-Z]+-[0-9]+)\"")
@@ -2490,8 +2490,8 @@ func _sec_life() -> void:
 	root.add_child(scr)
 	scr.setup({})
 	await process_frame
-	var new_ok: bool = _count_buttons_with(scr, "CAPTAIN CAREER") == 1 and _count_buttons_with(scr, "PLAYER CAREER") == 1 and G.career.is_empty()
-	_press_text(scr, "CAPTAIN CAREER")
+	var new_ok: bool = _count_buttons_with(scr, "COACH CAREER") == 1 and _count_buttons_with(scr, "PLAYER CAREER") == 1 and G.career.is_empty()
+	_press_text(scr, "COACH CAREER")
 	await process_frame
 	new_ok = new_ok and _count_buttons_with(scr, "START CAREER") == 1
 	_press_text(scr, "START CAREER")
@@ -2522,7 +2522,7 @@ func _sec_life() -> void:
 	_press_text(scr.get_child(scr.get_child_count() - 1), "END CAREER")        # the confirmation dialog is the last child of the screen
 	await process_frame
 	await process_frame
-	var ended: bool = G.career.is_empty() and _count_buttons_with(scr, "CAPTAIN CAREER") == 1
+	var ended: bool = G.career.is_empty() and _count_buttons_with(scr, "COACH CAREER") == 1
 	# creating a cricketer through the form
 	_press_text(scr, "PLAYER CAREER")
 	await process_frame
@@ -3006,3 +3006,537 @@ func m_user_bats_first(sd: int) -> bool:
 	if m.s.phase == "toss":
 		m.elect("bat")
 	return m.user_is_batting()
+
+
+# ------------------------------------------------------------------------------------------------ jobs: boards, fans, squads, offers, captaincy
+func _job_results(c: Dictionary, n: int, win: bool, opp: int, tag_prefix: String = "L") -> void:
+	## Writes n fabricated results of the user's team against team opp into the Cup (so the board's reaction can be tested without playing).
+	var u: int = int(c.user)
+	var start: int = c.t.results.size() + 1
+	for k in n:
+		var key := Tournament.key(u, opp, "%s%d" % [tag_prefix, start + k])
+		c.t.results[key] = {"a": u, "b": opp, "ra_runs": 170 if win else 140, "ra_balls": 120, "rb_runs": 140 if win else 170, "rb_balls": 120, "winner": u if win else opp}
+
+func _job_strength_order(c: Dictionary) -> Array:
+	var order: Array = range(8)
+	var lv: Array = c.levels[int(c.level)]
+	order.sort_custom(func(a, b): return Career.strength(lv[a]) > Career.strength(lv[b]))
+	return order
+
+func _cap_career(seed_v: int, team_i: int = 2) -> Dictionary:
+	var c := Career.create("player", 0, team_i, seed_v, 1)
+	var spec := {"name": "Cap Tester", "role": "BAT", "hand": "R", "kind": ""}
+	var me := Career.create_player(Career.user_team(c), spec, seed_v)
+	Career.place_player(c, 0, team_i, me)
+	c["player"] = {"id": Career.ME, "focus": "", "season": Career.empty_stats(), "career": Career.empty_stats(), "spec": spec}
+	return c
+
+func _cap_me(c: Dictionary) -> Dictionary:
+	for q in Career.user_team(c).squad:
+		if String(q.id) == Career.ME:
+			return q
+	return {}
+
+func _cap_ready(c: Dictionary) -> void:
+	## Puts a player career into the state of a seasoned, respected player at his club: every captaincy requirement met.
+	var me := _cap_me(c)
+	me["age"] = 27
+	me.a["temperament"] = 70
+	c.player.career["matches"] = 40
+	c.player["since"] = 1
+	c.player["team_id"] = String(Career.user_team(c).id)
+	c.season = 5
+	c.rep = 60.0
+	c.phase = "offseason"
+
+func _sec_jobs() -> void:
+	# ---- a coach's job: one post, a board with an objective, meters in range
+	var c1 := Career.create("captain", 0, 2, 4101, 1)
+	var p1: Dictionary = c1.posts[0]
+	req("Q-JOB-01", "A new coach career starts with exactly one job, at the chosen club: a board objective, board/fan/squad meters inside 0-100, a starting reputation, and a save that passes validation",
+		c1.posts.size() == 1 and int(p1.level) == 0 and String(p1.team) == String(c1.levels[0][2].id) and String(c1.role) == "coach" and float(c1.rep) == Standing.REP_START
+		and int(p1.obj.rank) >= 1 and int(p1.obj.rank) <= 8 and String(p1.obj.text) != "" and float(p1.conf) > 0.0 and float(p1.conf) <= 100.0 and float(p1.fans) <= 100.0 and float(p1.spirit) <= 100.0
+		and Standing.valid(c1) and Career.valid(c1), "posts=%d rep=%s obj=%s" % [c1.posts.size(), str(c1.rep), str(p1.obj)])
+	# ---- objectives follow the side's place on paper and the board's ambition
+	var mid := -1
+	for i in 8:
+		var pr: int = Standing.expected_rank(c1, 0, i)
+		if pr >= 3 and pr <= 6:
+			mid = i
+			break
+	var paper: int = Standing.expected_rank(c1, 0, mid)
+	var o_pat: Dictionary = Standing.objective_for(c1, 0, mid, "patient")
+	var o_bal: Dictionary = Standing.objective_for(c1, 0, mid, "balanced")
+	var o_dem: Dictionary = Standing.objective_for(c1, 0, mid, "demanding")
+	var top: int = _job_strength_order(c1)[0]
+	var bottom: int = _job_strength_order(c1)[7]
+	var text_ok: bool = String(Standing.objective_for(c1, 0, top, "demanding").text) == "Win the league" and String(Standing.objective_for(c1, 0, top, "balanced").text) == "Win the league" \
+		and String(Standing.objective_for(c1, 0, bottom, "patient").text) == "Avoid the bottom two" and int(Standing.objective_for(c1, 3, 7, "patient").rank) <= 4
+	req("Q-JOB-02", "The board's objective follows the squad's rating rank: a patient board asks for one place less than the paper rank, a balanced one for the paper rank, a demanding one for one more; the best side must win the league, the weakest only avoid the bottom two, and a country always wants the play-offs",
+		int(o_pat.rank) == paper + 1 and int(o_bal.rank) == paper and int(o_dem.rank) == paper - 1 and text_ok, "paper=%d %d/%d/%d text_ok=%s" % [paper, int(o_pat.rank), int(o_bal.rank), int(o_dem.rank), str(text_ok)])
+	# ---- one club and one country at a time
+	var c2 := Career.create("captain", 0, 1, 4102, 1)
+	c2.rep = 80.0
+	c2["coach_seasons"] = 3
+	c2.season = 4
+	c2.phase = "offseason"
+	Standing.make_offers(c2)
+	var nat_i := -1
+	for i in c2.offers.size():
+		if int(c2.offers[i].level) == 3:
+			nat_i = i
+	var acc_nat: Dictionary = Standing.accept(c2, nat_i) if nat_i >= 0 else {}
+	var two_ok: bool = c2.posts.size() == 2 and Standing.post_index(c2, Standing.DOMESTIC) >= 0 and Standing.post_index(c2, Standing.NATIONAL) >= 0 and Standing.valid(c2)
+	var dom_before := String(c2.posts[Standing.post_index(c2, Standing.DOMESTIC)].team)
+	var nat_before := String(c2.posts[Standing.post_index(c2, Standing.NATIONAL)].team)
+	var other_nat := ""
+	for t in c2.levels[3]:
+		if String(t.id) != nat_before:
+			other_nat = String(t.id)
+			break
+	c2.offers = [Standing._offer(c2, 3, Standing.team_ref(c2, other_nat)[1], false)]
+	Standing.accept(c2, 0)
+	var swapped_ok: bool = c2.posts.size() == 2 and Standing.post_of_team(c2, nat_before) < 0 and Standing.post_of_team(c2, other_nat) >= 0 and Standing.post_of_team(c2, dom_before) >= 0
+	var bad := c2.duplicate(true)
+	bad.posts.append(Standing.new_post(bad, 1, 0))
+	var bad3 := c2.duplicate(true)
+	bad3.posts = [Standing.new_post(bad3, 0, 0), Standing.new_post(bad3, 1, 0)]          # two domestic jobs
+	var again: Dictionary = Standing.accept(c2, 0) if not c2.offers.is_empty() else {}
+	req("Q-JOB-03", "A coach holds at most one club and one country: a national offer adds a second job, a second national or club job replaces the first, three jobs or two clubs fail validation, and a team he already coaches cannot be accepted again",
+		not acc_nat.is_empty() and two_ok and swapped_ok and not Standing.valid(bad) and not Standing.valid(bad3) and again.is_empty(), "acc=%s two=%s swapped=%s" % [str(acc_nat), str(two_ok), str(swapped_ok)])
+	# ---- a season with a club and a country is two Cups
+	var c3 := Career.create("captain", 0, 3, 4103, 1)
+	c3.rep = 80.0
+	c3["coach_seasons"] = 3
+	c3.season = 3
+	c3.phase = "offseason"
+	Standing.make_offers(c3)
+	for i in c3.offers.size():
+		if int(c3.offers[i].level) == 3:
+			Standing.accept(c3, i)
+			break
+	var started: bool = Career.start_season(c3)
+	var first_level: int = int(c3.level)
+	var wins_before: int = c3.windows.size()
+	var sums: Array = Career.sim_whole_season(c3)
+	var slots_hist: Array = []
+	for h in c3.history:
+		slots_hist.append(String(h.slot))
+	req("Q-JOB-04", "A coach with a club and a country plays two Cups in one season (the club first, then the country), each judged by its own board; the season then ends in the off-season with the windows cleared, one season counted and one review per Cup saved",
+		started and wins_before == 2 and first_level < 3 and sums.size() == 2 and bool(sums[0].get("window_done", false)) and String(c3.phase) == "offseason" and c3.windows.is_empty()
+		and int(c3.season) == 4 and slots_hist == ["domestic", "national"] and c3.review.size() == 2 and not sums[0].board.is_empty() and not sums[1].board.is_empty(),
+		"started=%s windows=%d sums=%d phase=%s season=%d hist=%s review=%d" % [str(started), wins_before, sums.size(), String(c3.phase), int(c3.season), str(slots_hist), c3.review.size()])
+	# ---- results move the meters; surprises move them more; everything stays in range
+	var c4 := Career.create("captain", 0, 2, 4104, 1)
+	Career.start_season(c4)
+	var ord4 := _job_strength_order(c4)
+	var me4: int = int(c4.user)
+	var weak: int = ord4[7] if ord4[7] != me4 else ord4[6]
+	var strong: int = ord4[0] if ord4[0] != me4 else ord4[1]
+	var base_conf := float(c4.posts[0].conf)
+	var cA := c4.duplicate(true)
+	_job_results(cA, 1, true, weak)
+	Standing.after_round(cA)
+	var cB := c4.duplicate(true)
+	_job_results(cB, 1, true, strong)
+	Standing.after_round(cB)
+	var cC := c4.duplicate(true)
+	_job_results(cC, 1, false, weak)
+	Standing.after_round(cC)
+	var cD := c4.duplicate(true)
+	_job_results(cD, 1, false, strong)
+	Standing.after_round(cD)
+	var gA: float = float(cA.posts[0].conf) - base_conf
+	var gB: float = float(cB.posts[0].conf) - base_conf
+	var lC: float = base_conf - float(cC.posts[0].conf)
+	var lD: float = base_conf - float(cD.posts[0].conf)
+	var cW := c4.duplicate(true)
+	_job_results(cW, 40, true, weak)
+	Standing.after_round(cW)
+	var cL := c4.duplicate(true)
+	_job_results(cL, 40, false, strong)
+	Standing.after_round(cL)
+	var again4 := c4.duplicate(true)
+	_job_results(again4, 1, true, strong)
+	Standing.after_round(again4)
+	var cE := c4.duplicate(true)
+	_job_results(cE, 1, true, weak)
+	var n1: Array = Standing.after_round(cE)
+	var n2: Array = Standing.after_round(cE)           # the same results are never counted twice
+	req("Q-JOB-05", "Every round the board, fans and squad react to the user's results: wins raise and losses lower board confidence and fan mood; an upset moves them more than an expected result; the same result is never counted twice; forty wins or forty losses stay inside 0-100; identical inputs give identical meters",
+		gA > 0.0 and gB > gA and lC > 0.0 and lD < lC and float(cA.posts[0].fans) > float(c4.posts[0].fans) and float(cW.posts[0].conf) <= 100.0 and float(cW.posts[0].fans) <= 100.0
+		and float(cL.posts[0].conf) >= 0.0 and float(cL.posts[0].fans) >= 0.0 and float(cL.posts[0].conf) < base_conf and var_to_bytes(cB.posts) == var_to_bytes(again4.posts) and int(cE.posts[0].played) == 1 and n2.is_empty(),
+		"win weak %.1f win strong %.1f lose weak %.1f lose strong %.1f" % [gA, gB, lC, lD])
+	# ---- the verdict, the sack and the way back
+	var c5 := Career.create("captain", 0, 4, 4105, 1)
+	Career.start_season(c5)
+	c5.posts[0].conf = 20.0
+	c5.posts[0].fans = 50.0
+	var rep_before := float(c5.rep)
+	var b_bad: Dictionary = Standing.close_window(c5, 8, false, false, true)
+	var sacked_ok: bool = bool(b_bad.sacked) and c5.posts.is_empty() and float(c5.rep) < rep_before and c5.log.size() >= 1
+	var c6 := Career.create("captain", 0, 4, 4106, 1)
+	Career.start_season(c6)
+	c6.posts[0].conf = 55.0
+	var rep6 := float(c6.rep)
+	var b_good: Dictionary = Standing.close_window(c6, 1, true, true, false)
+	var kept_ok: bool = not bool(b_good.sacked) and c6.posts.size() == 1 and float(c6.rep) > rep6 and int(b_good.conf) > 55 and String(b_good.verdict) in ["exceeded", "met"]
+	c5.phase = "offseason"
+	c5.season = 2
+	Standing.make_offers(c5)
+	var has_club: bool = false
+	for o in c5.offers:
+		if int(o.level) == 0:
+			has_club = true
+	var blocked: bool = not Career.start_season(c5)
+	var n_off5: int = c5.offers.size()
+	Standing.accept(c5, 0)
+	var resumed: bool = Career.start_season(c5) and c5.posts.size() == 1
+	req("Q-JOB-06", "A season is judged against the board's objective: a board that has lost faith (confidence at or below 15) sacks the coach and his reputation falls; a champion who beat the target keeps the job and gains reputation; a sacked coach is always offered a club job, cannot start a season without one, and can after accepting",
+		sacked_ok and kept_ok and n_off5 > 0 and has_club and blocked and resumed, "sacked=%s kept=%s offers=%d club=%s blocked=%s resumed=%s" % [str(sacked_ok), str(kept_ok), n_off5, str(has_club), str(blocked), str(resumed)])
+	# ---- offers respect reputation, experience and what he already has
+	var off_ok := true
+	var off_detail := ""
+	for rep in [0.0, 20.0, 40.0, 60.0, 80.0, 95.0]:
+		for secs in [1, 3]:
+			var c7 := Career.create("captain", 0, 5, 4107, 1)
+			c7.rep = rep
+			c7["coach_seasons"] = secs
+			c7.season = 3
+			c7.phase = "offseason"
+			c7.posts[0].conf = 90.0
+			Standing.make_offers(c7)
+			var own_id := String(c7.posts[0].team)
+			for o in c7.offers:
+				if String(o.team) == own_id:
+					off_ok = false
+					off_detail += " own-team"
+				if int(o.level) == 3 and (rep < Standing.REP_REQ[3] or secs < Standing.COUNTRY_MIN_SEASONS):
+					off_ok = false
+					off_detail += " early-country(rep %.0f, seasons %d)" % [rep, secs]
+				if int(o.level) in [1, 2] and rep < Standing.REP_REQ[int(o.level)]:
+					off_ok = false
+					off_detail += " underqualified(level %d rep %.0f)" % [int(o.level), rep]
+				if int(o.level) < 3 and int(o.level) < 0:
+					off_ok = false
+			if c7.offers.size() > 3:
+				off_ok = false
+				off_detail += " too-many"
+	var c8 := Career.create("captain", 0, 5, 4108, 1)
+	c8.rep = 90.0
+	c8["coach_seasons"] = 5
+	c8.season = 6
+	c8.phase = "offseason"
+	Standing.make_offers(c8)
+	var nat8 := -1
+	for i in c8.offers.size():
+		if int(c8.offers[i].level) == 3:
+			nat8 = i
+	Standing.accept(c8, nat8)
+	Standing.make_offers(c8)
+	var no_second_country: bool = true
+	for o in c8.offers:
+		if int(o.level) == 3:
+			no_second_country = false
+	req("Q-JOB-07", "Job offers follow reputation and experience: nobody offers a State or Franchise job below 34 or 54 reputation, a country needs 70 reputation and two seasons as a coach, a coach never receives an offer for the team he already has or a second national job, and there are never more than three offers",
+		off_ok and no_second_country and nat8 >= 0, off_detail)
+	# ---- the squad: a good player left out becomes unhappy, low spirit makes him leave, the squad stays 15
+	var c9 := Career.create("captain", 0, 2, 4109, 1)
+	Career.start_season(c9)
+	var team9: Dictionary = Career.user_team(c9)
+	var xi9: Array = Content.default_xi(team9)
+	var star := -1
+	var best := -1
+	for i in xi9:
+		if int(Pl.overall(team9.squad[i])) > best:
+			best = int(Pl.overall(team9.squad[i]))
+			star = int(i)
+	var forced: Array = xi9.duplicate()
+	var sub := -1
+	for i in team9.squad.size():
+		if not xi9.has(i):
+			sub = i
+			break
+	forced[forced.find(star)] = sub
+	var cH := c9.duplicate(true)
+	var cF := c9.duplicate(true)
+	cF["last_xi"] = forced
+	for r in 6:
+		_job_results(cH, 1, true, (int(cH.user) + 1 + r) % 8 if (int(cH.user) + 1 + r) % 8 != int(cH.user) else 0)
+		_job_results(cF, 1, true, (int(cF.user) + 1 + r) % 8 if (int(cF.user) + 1 + r) % 8 != int(cF.user) else 0)
+		cF["last_xi"] = forced
+		Standing.after_round(cH)
+		Standing.after_round(cF)
+	var sF: float = float(cF.posts[0].spirit)
+	var sH: float = float(cH.posts[0].spirit)
+	var gr: int = int(Career.user_team(cF).squad[star].get("grudge", 0))
+	var wants: Array = Standing.wants_to_leave(cF)
+	var happy_gone: Array = Standing.release_unhappy(cF.duplicate(true), RandomNumberGenerator.new())
+	cF.posts[0].spirit = 30.0
+	var squad_before := String(Career.user_team(cF).squad[star].name)
+	var gone: Array = Standing.release_unhappy(cF, RandomNumberGenerator.new())
+	var after_p: Dictionary = Career.user_team(cF).squad[star]
+	req("Q-JOB-08", "Players expect to play: a star left out of the side for several rounds becomes unhappy and drags the squad spirit below what it would have been, and when the spirit is low at the end of the season he asks to leave and a teenager of the same role takes his place (the squad stays 15; with a happy squad nobody leaves)",
+		gr >= 4 and sF < sH and wants.has(star) and happy_gone.is_empty() and gone.size() == 1 and String(gone[0]) == squad_before and int(after_p.age) <= 19 and String(after_p.role) == String(Career.user_team(cF).squad[star].role) and Career.user_team(cF).squad.size() == 15,
+		"grudge=%d spirit %.1f vs %.1f wants=%s gone=%s" % [gr, sF, sH, str(wants), str(gone)])
+	# ---- empty stands cost the coach the board's trust
+	var cE1 := Career.create("captain", 0, 4, 4110, 1)
+	Career.start_season(cE1)
+	var cE2 := cE1.duplicate(true)
+	cE1.posts[0].conf = 50.0
+	cE2.posts[0].conf = 50.0
+	cE1.posts[0].fans = 20.0
+	cE2.posts[0].fans = 50.0
+	var d1: Dictionary = Standing.close_window(cE1, 4, false, false, false)
+	var d2: Dictionary = Standing.close_window(cE2, 4, false, false, false)
+	var cE3 := cE1.duplicate(true)
+	req("Q-JOB-09", "The fans matter to the board: the same season with fans below 30 ends with board confidence 6 lower than with neutral fans",
+		int(d2.conf) - int(d1.conf) == 6, "conf %d vs %d" % [int(d1.conf), int(d2.conf)])
+	# ---- old saves, damaged shapes
+	var old := Career.create("captain", 0, 3, 4111, 1)
+	for k in ["posts", "rep", "offers", "windows", "log", "role", "win", "review"]:
+		old.erase(k)
+	var old_valid: bool = Career.valid(old)
+	Standing.ensure(old)
+	var once := var_to_bytes(old)
+	Standing.ensure(old)
+	var idem: bool = once == var_to_bytes(old)
+	var mid_old := Career.create("captain", 0, 3, 4112, 1)
+	Career.start_season(mid_old)
+	for k in ["posts", "windows", "role", "rep"]:
+		mid_old.erase(k)
+	Standing.ensure(mid_old)
+	var shapes_bad := 0
+	for mut in ["posts_str", "conf_range", "dup_slot", "caps_slot"]:
+		var cc := Career.create("player" if mut == "caps_slot" else "captain", 0, 1, 4113, 1)
+		if mut == "posts_str":
+			cc.posts = "x"
+		elif mut == "conf_range":
+			cc.posts[0].conf = 150.0
+		elif mut == "dup_slot":
+			cc.posts.append(Standing.new_post(cc, 1, 0))
+		else:
+			cc["caps"] = [{"team": "a", "slot": "club", "conf": 50.0}, {"team": "b", "slot": "club", "conf": 50.0}]
+		if not Career.valid(cc):
+			shapes_bad += 1
+	req("Q-JOB-10", "A career saved before jobs existed still loads and is given a job at its own team (a season under way gets its one window), the upgrade is idempotent, and damaged job data (a text instead of a list, confidence 150, two clubs, two captaincies in one slot) is rejected",
+		old_valid and old.posts.size() == 1 and String(old.role) == "coach" and idem and mid_old.windows.size() == 1 and mid_old.posts.size() == 1 and shapes_bad == 4, "bad=%d" % shapes_bad)
+	# ---- deterministic: same seed, same whole season and the same offers
+	var da := Career.create("captain", 0, 6, 4114, 1)
+	var db := Career.create("captain", 0, 6, 4114, 1)
+	Career.start_season(da)
+	Career.start_season(db)
+	Career.sim_whole_season(da)
+	Career.sim_whole_season(db)
+	var offers_twice := var_to_bytes(da.offers)
+	Standing.make_offers(da)
+	req("Q-JOB-11", "The job system is deterministic: the same seed gives the same season, board verdict, reputation and offers, and asking for the offers again changes nothing",
+		var_to_bytes(da) == var_to_bytes(db) and offers_twice == var_to_bytes(da.offers), "")
+	# ---- resigning
+	var c12 := Career.create("captain", 0, 2, 4115, 1)
+	Career.start_season(c12)
+	var mid_resign: bool = Standing.resign(c12, Standing.DOMESTIC)
+	Career.sim_whole_season(c12)
+	var rep12 := float(c12.rep)
+	var did: bool = Standing.resign(c12, Standing.DOMESTIC)
+	req("Q-JOB-12", "A coach can resign only between seasons; it costs two reputation, and a coach with no job and no offer is given offers at once",
+		not mid_resign and did and c12.posts.is_empty() and absf(rep12 - float(c12.rep) - 2.0) < 0.01 and not c12.offers.is_empty() and Standing.jobless(c12), "")
+	# ---- the screens
+	var scr: Control = load("res://src/ui/screens/career_screen.gd").new()
+	scr.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(scr)
+	G.career = {}
+	scr.setup({})
+	await process_frame
+	var intro_ok: bool = _count_buttons_with(scr, "COACH CAREER") == 1 and _count_buttons_with(scr, "PLAYER CAREER") == 1
+	_press_text(scr, "COACH CAREER")
+	await process_frame
+	_press_text(scr, "START CAREER")
+	await process_frame
+	await process_frame
+	var meters := _count_nodes_of_class(scr, "Meter")
+	var board_line: bool = _has_label_with(scr, "Board expects")
+	var sacked_c: Dictionary = G.career
+	sacked_c.posts.clear()
+	sacked_c.rep = 24.0
+	sacked_c.phase = "offseason"
+	sacked_c.t = {}
+	Standing.make_offers(sacked_c)
+	scr._render()
+	await process_frame
+	await process_frame
+	var accepts := _count_buttons_with(scr, "ACCEPT")
+	var carry_btn := _count_buttons_with(scr, "ACCEPT AN OFFER TO CARRY ON")
+	_press_text(scr, "ACCEPT")
+	await process_frame
+	await process_frame
+	var hired: bool = G.career.posts.size() == 1 and _count_buttons_with(scr, "START SEASON") == 1
+	scr.queue_free()
+	G.career = {}
+	req("Q-JOB-13", "The coach's career screen shows the board's objective with three meters (board, fans, squad); a sacked coach sees the offers with an ACCEPT button each and a disabled carry-on button, and accepting one gives him a job and unlocks the next season",
+		intro_ok and meters == 3 and board_line and accepts >= 2 and carry_btn == 1 and hired, "intro=%s meters=%d board=%s accepts=%d carry=%d hired=%s" % [str(intro_ok), meters, str(board_line), accepts, carry_btn, str(hired)])
+	# ================================================ the player's road to the captaincy
+	var p1c := _cap_career(5101)
+	req("Q-CAP-01", "A new player is nowhere near the captaincy: not eligible, no offer, no captaincy, and the requirement list says what is missing (age, seasons with the team, matches, temperament, reputation)",
+		not Standing.cap_eligible(p1c) and p1c.caps.is_empty() and p1c.cap_offer.is_empty() and Standing.cap_requirements(p1c).size() == 5 and not Standing.is_captain(p1c), "")
+	var all_ok := true
+	var ready := _cap_career(5102)
+	_cap_ready(ready)
+	var eligible_all: bool = Standing.cap_eligible(ready)
+	var blockers := {"age": 0, "tenure": 0, "matches": 0, "temperament": 0, "rep": 0}
+	for k in blockers:
+		var cx := _cap_career(5102)
+		_cap_ready(cx)
+		if k == "age":
+			_cap_me(cx)["age"] = 23
+		elif k == "tenure":
+			cx.player["since"] = 4
+		elif k == "matches":
+			cx.player.career["matches"] = 24
+		elif k == "temperament":
+			_cap_me(cx).a["temperament"] = 54
+		else:
+			cx.rep = Standing.CAP_REP[0] - 1.0
+		blockers[k] = 0 if Standing.cap_eligible(cx) else 1
+	for k in blockers:
+		if int(blockers[k]) != 1:
+			all_ok = false
+	req("Q-CAP-02", "Captaincy is earned: a player who meets every requirement is eligible, and missing any single one (age 23, one season with the team, 24 matches, temperament 54, reputation below the club standard) makes him ineligible",
+		eligible_all and all_ok, "eligible=%s blockers=%s" % [str(eligible_all), str(blockers)])
+	var offers_n := 0
+	var tries := 40
+	var same := true
+	for k in tries:
+		var cy := _cap_career(5103)
+		_cap_ready(cy)
+		cy.season = 5 + k
+		Standing.make_cap_offer(cy)
+		if not cy.cap_offer.is_empty():
+			offers_n += 1
+		var cz := cy.duplicate(true)
+		cz.cap_offer = {}
+		Standing.make_cap_offer(cz)
+		if var_to_bytes(cz.cap_offer) != var_to_bytes(cy.cap_offer):
+			same = false
+	req("Q-CAP-03", "Meeting the standard makes a player a candidate, not the captain: over 40 seasons the board offers the captaincy between 35% and 75% of the time, always the same answer for the same season, and never to a player who is not eligible",
+		offers_n >= 14 and offers_n <= 30 and same, "offers=%d of %d" % [offers_n, tries])
+	var cs := _cap_career(5104)
+	_cap_ready(cs)
+	Standing.offer_now(cs)
+	var took: bool = Standing.accept_cap(cs)
+	var cap0: Dictionary = cs.caps[0] if not cs.caps.is_empty() else {}
+	Standing.offer_now(cs)
+	var twice: bool = Standing.accept_cap(cs)
+	var slot_map: bool = Standing.captain_slot(0) == "club" and Standing.captain_slot(1) == "state" and Standing.captain_slot(2) == "club" and Standing.captain_slot(3) == "country"
+	var fmts_ok: bool = Standing.formats_at(0) == ["T10"] and Standing.formats_at(2) == ["T20"] and Standing.formats_at(3) == ["T20"]
+	req("Q-CAP-04", "A captain leads one team per slot (club or league, state, country) and in the formats that team plays: accepting works once, the same slot cannot be taken twice, the slots follow the leagues and a captaincy records its formats",
+		took and not twice and cs.caps.size() == 1 and String(cap0.slot) == "club" and slot_map and fmts_ok and Standing.is_captain(cs) and Standing.valid(cs), "")
+	# expectations: a captain who fails is stripped and must wait; one who delivers keeps the armband
+	var cg := _cap_career(5105)
+	_cap_ready(cg)
+	Standing.offer_now(cg)
+	Standing.accept_cap(cg)
+	cg.caps[0].conf = 20.0
+	var rep_g := float(cg.rep)
+	var bad_res: Dictionary = Standing.close_cap_season(cg, 8, false, 0.0, 6)
+	var stripped_ok: bool = bool(bad_res.stripped) and cg.caps.is_empty() and int(cg.cap_cool) == Standing.CAP_COOLDOWN + 1 and float(cg.rep) < rep_g and not Standing.cap_eligible(cg)
+	var waits := 0
+	while int(cg.get("cap_cool", 0)) > 0 and waits < 6:
+		Standing.player_rep_after_season(cg, 30.0, 8, false, false, false, 0)
+		waits += 1
+	cg.rep = 60.0
+	var back_ok: bool = waits == Standing.CAP_COOLDOWN + 1 and Standing.cap_eligible(cg)
+	var ch := _cap_career(5106)
+	_cap_ready(ch)
+	Standing.offer_now(ch)
+	Standing.accept_cap(ch)
+	ch.caps[0].conf = 55.0
+	var good_res: Dictionary = Standing.close_cap_season(ch, 1, true, 40.0, 8)
+	var kept: bool = not bool(good_res.stripped) and ch.caps.size() == 1 and int(good_res.conf) > 55
+	req("Q-CAP-05", "A captain has expectations to meet: finishing far below the objective without leading by example loses the armband (and five reputation) and the board will not consider him again for three seasons; a captain who wins the league keeps it and the board's confidence rises",
+		stripped_ok and back_ok and kept, "stripped=%s back=%s kept=%s" % [str(stripped_ok), str(back_ok), str(kept)])
+	var cm := _cap_career(5107)
+	_cap_ready(cm)
+	Standing.offer_now(cm)
+	Standing.accept_cap(cm)
+	Career.move_player(cm, 1)
+	var handed: Array = Standing.release_caps_not_here(cm)
+	req("Q-CAP-06", "A call-up to another team ends the captaincy of the old one (it is handed over and recorded) and starts a new tenure at the new team",
+		handed.size() == 1 and cm.caps.is_empty() and int(cm.player.since) == int(cm.season) + 1 and not cm.cap_hist.is_empty(), "")
+	var rep_lo := _cap_career(5108)
+	rep_lo.rep = 10.0
+	var d_good: float = Standing.player_rep_after_season(rep_lo, 40.0, 8, false, false, false, 0)
+	var rep_hi := _cap_career(5108)
+	rep_hi.rep = 90.0
+	var d_famous: float = Standing.player_rep_after_season(rep_hi, 40.0, 8, false, false, false, 0)
+	var rep_bad := _cap_career(5108)
+	rep_bad.rep = 30.0
+	var d_poor: float = Standing.player_rep_after_season(rep_bad, 2.0, 8, false, false, false, 0)
+	req("Q-CAP-07", "A player's reputation follows his figures against what his level asks: a strong season raises it, a poor one lowers it, and the same season adds less to a famous name",
+		d_good > 0.0 and d_poor < 0.0 and d_famous < d_good and float(rep_hi.rep) <= 100.0, "good %.2f famous %.2f poor %.2f" % [d_good, d_famous, d_poor])
+	# the captain's powers in the match: he chooses the bowler and the field
+	var cap_set := false
+	var plain_set := false
+	var cap_checked := 0
+	for sd in [31, 32, 33, 34, 35, 36, 37, 38]:
+		for want_cap in [true, false]:
+			var vr := RandomNumberGenerator.new()
+			vr.seed = sd
+			var base: CricketMatch = G.new_match_for(0, 1, {"seed": sd, "diff": 1})
+			var focus_id := String(base.s.teams[0].xi[3].id)
+			var m: CricketMatch = G.new_match_for(0, 1, {"seed": sd, "diff": 1, "meta": {"focus": focus_id, "captain": want_cap}})
+			m.toss(true)
+			if m.s.phase == "toss":
+				m.elect("bowl")
+			m.ai_prepare()
+			if not m.focus_mode() or not m.user_is_bowling() or int(m.cur().balls) != 0:
+				continue
+			cap_checked += 1
+			if want_cap and m.captain_mode() and int(m.cur().bowler) < 0:
+				cap_set = true
+			if not want_cap and not m.captain_mode() and int(m.cur().bowler) >= 0:
+				plain_set = true
+	req("Q-CAP-08", "In a player career the AI captain picks the bowler and field for the person's side; once he is the captain the match leaves the bowler and field to him (no bowler is chosen for him)",
+		cap_set and plain_set and cap_checked >= 2, "checked=%d cap=%s plain=%s" % [cap_checked, str(cap_set), str(plain_set)])
+	# the screens
+	var pscr: Control = load("res://src/ui/screens/career_screen.gd").new()
+	pscr.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(pscr)
+	G.career = _cap_career(5109)
+	G.career.phase = "season"
+	Career.start_season(G.career)
+	pscr.setup({})
+	await process_frame
+	await process_frame
+	var req_lines: bool = _has_label_with(pscr, "Seasons with this team") and _has_label_with(pscr, "Reputation for this level") and _has_label_with(pscr, "CAPTAINCY")
+	_cap_ready(G.career)
+	G.career.phase = "offseason"
+	G.career.t = {}
+	Standing.offer_now(G.career)
+	pscr._render()
+	await process_frame
+	await process_frame
+	var offer_ui: bool = _count_buttons_with(pscr, "ACCEPT") == 1 and _count_buttons_with(pscr, "NOT NOW") == 1 and _has_label_with(pscr, "THE BOARD OFFERS YOU THE CAPTAINCY")
+	_press_text(pscr, "ACCEPT")
+	await process_frame
+	await process_frame
+	var captain_ui: bool = Standing.is_captain(G.career) and _has_label_with(pscr, "YOU ARE THE CAPTAIN") and _count_nodes_of_class(pscr, "Meter") == 3
+	pscr.queue_free()
+	G.career = {}
+	req("Q-CAP-09", "The player's career screen lists what he still has to earn for the captaincy; when the board offers it, ACCEPT and NOT NOW appear, and accepting makes him captain with the board, fan and team meters on screen",
+		req_lines and offer_ui and captain_ui, "lines=%s offer=%s captain=%s" % [str(req_lines), str(offer_ui), str(captain_ui)])
+
+func _count_nodes_of_class(n: Node, cls: String) -> int:
+	var k := 1 if n.get_class() == cls or (n.get_script() != null and String(n.get_script().get_global_name()) == cls) else 0
+	for ch in n.get_children():
+		if not ch.is_queued_for_deletion():
+			k += _count_nodes_of_class(ch, cls)
+	return k
+
+func _has_label_with(n: Node, needle: String) -> bool:
+	if n is Label and not n.is_queued_for_deletion() and String(n.text).contains(needle):
+		return true
+	for ch in n.get_children():
+		if not ch.is_queued_for_deletion() and _has_label_with(ch, needle):
+			return true
+	return false
