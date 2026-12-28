@@ -1,0 +1,28 @@
+# AUDIT REGISTER (module by module)
+
+Status: V verified by executed tests and inspection, P partly, U unverified. "Last inspected" is the round. Findings point to `DEFECT_REGISTER.md`.
+
+| Module | Inspected | Status | Evidence | Open findings |
+|---|---|---|---|---|
+| Startup, scene management, autoloads (`main.gd`, `game.gd`) | R5 | P | Journeys J1,J3..J7, chaos soak, recovery | `game.gd` large (maintainability) |
+| Navigation and Android back | R5 | V | Chaos soak (Back, pause/resume, resize), journeys | none |
+| Main menu, modes | R5 | V | Screenshots, layout audit | Career icon duplicated the Cup (fixed R5) |
+| Match setup (format, teams, XI, toss) | R5 | V | Q-SETUP, journeys, spec rules | faint selected state (OPEN 8) |
+| Resolver, odds (`resolver.gd`) | R5 | V | unit, odds-vs-resolved 0.32 pts, 3 engine mutations, 51 QA mutations | none |
+| Match engine rules (extras, wickets, strike, overs, targets, super over) | R5 | V | 13,678 checks, 65 rule reqs, fuzzer, reconciliation in 500+ soak matches | none |
+| AI (`ai.gd`) | R5 | P | no hidden info checks, skill sweep, exploit sweeps | difficulty 3 pending; credibility unjudged by humans |
+| Match UI (scoreboard, field, tiles, overlays) | R5 | P | Layout audit, screenshots, odds overlay reviewed | no human test |
+| Bowler picker, field overlay | R5 | P | Q-UX, screenshots | none |
+| Pause, save and exit, recovery | R5 | V | kill/resume journeys, Q-REC, 24 interrupted seasons | device lifecycle not exercised |
+| Result and scorecards | R5 | V | reconciliation, screenshots (result, scorecard) | none |
+| Tactix Cup | R5 | V | cup integrity, journeys, Q-CUP | none |
+| Challenges (8) and Daily | R5 | V | journeys, Q-CHAL, Q-DAILY (UTC, streak, duplicates) | none |
+| Career statistics, achievements | R5 | V | Q-CAR, Q-ACH, profile soak 150 | none |
+| Teams and player data | R5 | V | Q-CONT, name guard, roster editor tests | ratings cluster (several equal 71s), design choice |
+| Career modes (Captain, Player) | R5 | P | 24 simulated careers, Q-LIFE 24 checks, screenshots | found and fixed QA-D021..D029; unplayed by humans |
+| Settings and onboarding | R5 | V | Q-SET, Q-HOW, first decision in 6 taps | none |
+| Persistence and migration | R5 | V | SaveStore tests, corrupted data, schema checks | none |
+| Audio, haptics | R5 | U | settings respected | never heard on a device |
+| Animation, trails, confetti | R5 | P | animation cannot change outcome (tests) | feel unjudged |
+| Performance | R5 | U | draw-call budget, emulator timings | no device |
+| Android build, signing, permissions | R5 | P | `ci/check_apk.sh`, signature v2 and v3, VIBRATE only, 4 emulators | debug-signed; no release build; no device |
