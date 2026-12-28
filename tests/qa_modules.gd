@@ -2825,7 +2825,100 @@ func _sec_assist() -> void:
 					m4.set_field(Coach.field_for(m4))
 				m4.step_user_bowl(Coach.bowl_delivery(m4, {}))
 		fin.append([m4.s.phase, hash(var_to_bytes(m4.s))])
+	_sec_assist_injuries()
 	req("Q-ASSIST-05", "A match played entirely by the coach finishes and is identical when played again (deterministic, no refused ball)", fin[0][0] == "done" and fin[0] == fin[1], "phase=%s same=%s" % [str(fin[0][0]), str(fin[0] == fin[1])])
+
+func _sec_assist_injuries() -> void:
+	var c := Career.create("captain", 0, 2, 5150, 1)
+	var team: Dictionary = Career.user_team(c)
+	var xi0: Array = Content.default_xi(team)
+	var hurt_i: int = xi0[3]
+	team.squad[hurt_i]["inj"] = {"name": "ankle sprain", "m": 2}
+	var xi1: Array = Content.default_xi(team)
+	var kp := 0
+	for j in xi1:
+		if team.squad[j].role == "WK":
+			kp = j
+	var excluded: bool = not xi1.has(hurt_i) and xi1.size() == 11 and Content.validate_xi(team, xi1, kp) == ""
+	var rejected: bool = Content.validate_xi(team, xi0, kp).contains("injured") if xi0.has(hurt_i) else false
+	# many injuries: still eleven players
+	var c2 := Career.create("captain", 0, 3, 5151, 1)
+	var t2: Dictionary = Career.user_team(c2)
+	for k in 7:
+		t2.squad[k]["inj"] = {"name": "groin strain", "m": 3}
+	var xi_many: Array = Content.default_xi(t2)
+	req("Q-ASSIST-06", "The assistant coach never picks an injured player while 11 are fit (valid XI with five bowlers), the engine rejects an XI that includes one with a clear message, and a squad with too few fit players still fields 11", excluded and rejected and xi_many.size() == 11, "excluded=%s rejected=%s many=%d" % [str(excluded), str(rejected), xi_many.size()])
+	# healing and rolling: one round of matches
+	var c3 := Career.create("captain", 0, 1, 5152, 1)
+	var t3: Dictionary = Career.user_team(c3)
+	t3.squad[4]["inj"] = {"name": "hamstring strain", "m": 2}
+	t3.squad[5]["inj"] = {"name": "finger fracture", "m": 1}
+	c3.t["round"] = 1
+	Career.tick(c3)
+	var healed_one: bool = int(t3.squad[4].inj.m) == 1 and not t3.squad[5].has("inj")
+	var again: Array = Career.tick(c3)          # the same round must not tick twice
+	var once: bool = again.is_empty() and int(t3.squad[4].inj.m) == 1
+	req("Q-ASSIST-07", "Healing counts down one match per round for everyone injured, a player whose time is up is fit again, and the same round never counts twice", healed_one and once, "healed=%s once=%s" % [str(healed_one), str(once)])
+	# rates, determinism, and the person's own player
+	var total := 0
+	var me_hurt := false
+	var det_a := ""
+	var det_b := ""
+	for rep in 2:
+		var c4 := Career.create("player", 0, 1, 5153, 1)
+		var me := Career.create_player(Career.user_team(c4), {"name": "Imaan Khan", "role": "BOWL", "hand": "R", "kind": "fast"}, 5153)
+		Career.place_player(c4, 0, 1, me)
+		c4["player"] = {"id": Career.ME, "focus": "", "season": Career.empty_stats(), "career": Career.empty_stats(), "spec": {}}
+		for r in 7:
+			c4.t["round"] = r + 1
+			c4.t.results["x%d" % r] = {}
+			Career.tick(c4)
+		for tm in c4.levels[0]:
+			for q in tm.squad:
+				if Content.is_out(q):
+					total += 1 if rep == 0 else 0
+					if String(q.id) == Career.ME:
+						me_hurt = true
+		var sig := ""
+		for tm in c4.levels[0]:
+			for q in tm.squad:
+				if q.has("inj"):
+					sig += "%s%d;" % [q.id, int(q.inj.m)]
+		if rep == 0:
+			det_a = sig
+		else:
+			det_b = sig
+	req("Q-ASSIST-08", "A season of injuries is deterministic for a given career and never touches the person's own player", det_a == det_b and not me_hurt, "same=%s me_hurt=%s" % [str(det_a == det_b), str(me_hurt)])
+	# long run rate: about one injury a season for a team; between 0.3 and 3 per team per 7-round season across the league
+	var made := 0
+	var seasons := 0
+	for sd in 4:
+		var c5 := Career.create("captain", 0, sd, 6000 + sd, 1)
+		for yr in 3:
+			for r in 7:
+				c5.t["round"] = r + 1
+				c5.t.results["y%d_%d" % [yr, r]] = {}
+				Career.tick(c5)
+			Career.rollover(c5)
+			c5["season"] = int(c5.season) + 1
+			c5.t["round"] = 0
+			seasons += 1
+		made += int(c5.get("note_seq", 0))
+	var per: float = float(made) / float(seasons)
+	req("Q-ASSIST-09", "The injury rate is plausible: between 0.4 and 6 notes (injuries and recoveries) a season for the user's team, and the off-season heals six matches of injury", per >= 0.4 and per <= 6.0, "notes per season %.2f" % per)
+	var c6 := Career.create("captain", 0, 1, 5160, 1)
+	var t6: Dictionary = Career.user_team(c6)
+	t6.squad[2]["inj"] = {"name": "back stress fracture", "m": 8}
+	t6.squad[3]["inj"] = {"name": "groin strain", "m": 4}
+	Career.rollover(c6)
+	var found_hurt := 0
+	var found_short := 0
+	for q in Career.user_team(c6).squad:
+		if q.has("inj"):
+			found_hurt += 1
+			if int(q.inj.m) == 2:
+				found_short += 1
+	req("Q-ASSIST-10", "The off-season heals six matches of injury: 8 left becomes 2, 4 left is fit", found_hurt >= 1 and found_short >= 1, "hurt=%d with_2_left=%d" % [found_hurt, found_short])
 
 func m_user_bats_first(sd: int) -> bool:
 	var m: CricketMatch = G.new_match_for(0, 1, {"seed": sd, "diff": 1})

@@ -4,6 +4,9 @@ extends SceneTree
 ## usage: godot --headless --script tests/sim_career.gd -- kind=captain|player seeds=6 seasons=22 [role=BAT|BOWL|AR|WK] [first=1]
 ## Output lines: SIMC season rows, SIMC VIOLATION lines (must be none), SIMC SUMMARY.
 var violations: Array = []
+var injured_in_xi := 0
+var injuries_seen := 0
+var team_seasons := 0
 var rows: Array = []
 
 func _arg(name: String, d: String) -> String:
@@ -39,6 +42,17 @@ func _check_world(c: Dictionary, tag: String) -> void:
 				for q in t.squad:
 					dbg.append("%s/%s/%s/can%s/b%d/o%d/a%d" % [q.role, q.kind, "XI" if xi.has(t.squad.find(q)) else "--", str(Pl.can_bowl(q)), Pl.bowl_ovr(q), Pl.overall(q), int(q.age)])
 				_v("%s team %s default XI invalid: %s  %s" % [tag, t.name, err, " ".join(dbg)])
+			var fit := 0
+			for q in t.squad:
+				if Content.is_out(q):
+					if typeof(q.inj) != TYPE_DICTIONARY or typeof(q.inj.m) != TYPE_INT or int(q.inj.m) < 1 or int(q.inj.m) > 9:
+						_v("%s %s has a malformed injury %s" % [tag, q.id, str(q.inj)])
+					if String(q.id) == Career.ME:
+						_v("%s the person's own player was injured" % tag)
+					if xi.has(t.squad.find(q)) and fit >= 0:
+						injured_in_xi += 1
+				else:
+					fit += 1
 			var surn := {}
 			var wk := 0
 			for p in t.squad:
@@ -117,6 +131,7 @@ func _init() -> void:
 				_v("seed %d season %d did not finish (stage %s round %s results %d playoffs %s user %s fixture %s champion %s)" % [s, season + 1, t.stage, str(t.round), t.results.size(), str(t.playoffs), str(t.user), str(Tournament.user_fixture(t)), str(t.champion)])
 				break
 			var lvl_before := int(c.level)
+			team_seasons += 1
 			var sm := Career.finish_season(c)
 			var tag := "seed %d season %d" % [s, season + 1]
 			_check_world(c, tag)
@@ -148,6 +163,7 @@ func _init() -> void:
 			if c.phase == "offseason":
 				Career.start_season(c)
 			rows.append("SIMC seed=%d season=%d level=%d->%d rank=%d champion=%s%s" % [s, season + 1, lvl_before, int(c.level), int(sm.rank), str(sm.champion), (" ovr=%d age=%d" % [Pl.overall(_find_me(c)), int(_find_me(c).age)]) if kind == "player" and not _find_me(c).is_empty() else ""])
+		injuries_seen += int(c.get("note_seq", 0))
 		reached_top.append(top_season)
 		trophies.append(int(c.trophies))
 		peak_ovr.append(peak)
@@ -161,6 +177,9 @@ func _init() -> void:
 	var total_seasons := 0
 	for k in levels_hist:
 		total_seasons += int(levels_hist[k])
+	if injured_in_xi > 0:
+		_v("injured players were picked in a default XI %d times" % injured_in_xi)
+	print("SIMC injuries notes per season (user team): %.2f" % (float(injuries_seen) / maxf(float(team_seasons), 1.0)))
 	print("SIMC SUMMARY kind=%s role=%s careers=%d seasons_played=%d level_share=%s reached_international_season=%s trophies=%s peak_ovr=%s retire_age=%s max_career_kb=%.0f wall_s=%.0f violations=%d" % [
 		kind, role, seeds, total_seasons, str(levels_hist), str(reached_top), str(trophies), str(peak_ovr), str(retire_age), save_kb, (Time.get_ticks_msec() - t0) / 1000.0, violations.size()])
 	quit(1 if not violations.is_empty() else 0)

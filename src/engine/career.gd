@@ -221,6 +221,100 @@ const CALL_UP := {"BAT": [24.0, 28.0, 32.0], "WK": [24.0, 28.0, 32.0], "AR": [20
 const DROP_BELOW := {"BAT": 8.0, "WK": 8.0, "AR": 6.0, "BOWL": 5.0}
 const ME := "ME"
 
+# ----------------------------------------------------------------------------------------------- injuries (managed by the assistant coach)
+const INJURIES := [
+	{"name": "hamstring strain", "min": 1, "max": 3, "w": 30.0, "pace": 1.6},
+	{"name": "ankle sprain", "min": 1, "max": 3, "w": 25.0},
+	{"name": "groin strain", "min": 2, "max": 4, "w": 18.0},
+	{"name": "finger fracture", "min": 3, "max": 6, "w": 12.0},
+	{"name": "shoulder strain", "min": 2, "max": 5, "w": 12.0, "bowl": 1.8},
+	{"name": "back stress fracture", "min": 5, "max": 9, "w": 5.0, "pace": 3.5}]
+
+static func injury_chance(p: Dictionary) -> float:
+	## Per match played. Fast bowlers carry the most load, then all-rounders; fitter players are hurt less often.
+	var base := 0.011
+	if Pl.can_bowl(p) and p.role == "BOWL":
+		base = 0.016 if Pl.is_spin(p) else 0.026
+	elif p.role == "AR":
+		base = 0.016
+	return base * clampf(1.35 - float(p.a.get("stamina", 60)) / 100.0, 0.7, 1.2)
+
+static func _pick_injury(p: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
+	var ws: Array = []
+	for inj in INJURIES:
+		var w: float = inj.w
+		if inj.has("pace") and Pl.can_bowl(p) and not Pl.is_spin(p):
+			w *= float(inj.pace)
+		if inj.has("bowl") and Pl.can_bowl(p):
+			w *= float(inj.bowl)
+		ws.append(w)
+	var k := Resolver.sample_weights(ws, rng)
+	var inj: Dictionary = INJURIES[k]
+	return {"name": inj.name, "m": rng.randi_range(int(inj.min), int(inj.max))}
+
+static func tick(c: Dictionary) -> Array:
+	## One round of matches has been played in the user's league. Everyone injured gets a match closer to fitness, then the players who played may be
+	## hurt. The assistant coach handles the rest on his own: the default XI never includes an injured player, and the captain is told what happened.
+	var t: Dictionary = c.t
+	var sig := "%d:%s:%d" % [int(t.get("round", 0)), String(t.get("stage", "")), t.results.size()]
+	if String(c.get("tick_sig", "")) == sig:
+		return []
+	c["tick_sig"] = sig
+	var n0: int = int(c.get("note_seq", 0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(c.seed) * 131 + int(c.season) * 977 + t.results.size() * 17 + int(t.get("round", 0))
+	var teams: Array = c.levels[int(c.level)]
+	for ti in teams.size():
+		var team: Dictionary = teams[ti]
+		var mine: bool = ti == int(c.user)
+		var xi_before: Array = Content.default_xi(team)
+		if mine and c.has("last_xi") and typeof(c.last_xi) == TYPE_ARRAY and c.last_xi.size() == 11:
+			xi_before = c.last_xi
+		for p in team.squad:
+			if Content.is_out(p):
+				p.inj.m = int(p.inj.m) - 1
+				if int(p.inj.m) <= 0:
+					p.erase("inj")
+					if mine:
+						_note(c, "%s is fit again." % String(p.name))
+		for i in xi_before:
+			if int(i) < 0 or int(i) >= team.squad.size():
+				continue
+			var p: Dictionary = team.squad[i]
+			if String(p.id) == ME or Content.is_out(p):
+				continue
+			if rng.randf() < injury_chance(p):
+				p["inj"] = _pick_injury(p, rng)
+				if mine:
+					var repl := ""
+					var xi_now: Array = Content.default_xi(team)
+					for j in xi_now:
+						if not xi_before.has(j):
+							repl = String(team.squad[j].name)
+					_note(c, "%s: %s, out for %d matches.%s" % [String(p.name), String(p.inj.name), int(p.inj.m), (" The assistant coach brings in %s." % repl) if repl != "" else ""])
+	var fresh: Array = []
+	var all_notes: Array = c.get("notes", [])
+	var made: int = int(c.get("note_seq", 0)) - n0
+	for k in range(maxi(all_notes.size() - made, 0), all_notes.size()):
+		fresh.append(all_notes[k])
+	return fresh
+
+static func _note(c: Dictionary, text: String) -> void:
+	var n: Array = c.get("notes", [])
+	n.append(text)
+	while n.size() > 12:
+		n.pop_front()
+	c["notes"] = n
+	c["note_seq"] = int(c.get("note_seq", 0)) + 1
+
+static func injured_list(team: Dictionary) -> Array:
+	var out: Array = []
+	for p in team.squad:
+		if Content.is_out(p):
+			out.append(p)
+	out.sort_custom(func(a, b): return int(a.inj.m) > int(b.inj.m))
+	return out
+
 static func valid(c) -> bool:
 	## The shape every career screen and the simulation rely on; a saved career that fails this is set aside, not opened.
 	if typeof(c) != TYPE_DICTIONARY:
@@ -386,6 +480,10 @@ static func rollover(c: Dictionary) -> Dictionary:
 				if mine:
 					apply_focus(p, String(c.player.get("focus", "")))      # a season of the training you chose
 				develop(p, rng)
+				if Content.is_out(p):                    # the off-season is time to heal: six matches' worth
+					p.inj.m = int(p.inj.m) - 6
+					if int(p.inj.m) <= 0:
+						p.erase("inj")
 				var age := int(p.age)
 				var retire := not mine and (age >= 39 or (age >= 36 and rng.randf() < 0.45 + 0.1 * float(age - 36)))
 				if retire:
@@ -608,4 +706,5 @@ static func sim_season(c: Dictionary) -> void:
 		while t.stage in ["semi", "final"] and not Tournament.user_alive(t) and g2 < 4:
 			g2 += 1
 			Tournament.advance(t, teams)
+		tick(c)
 

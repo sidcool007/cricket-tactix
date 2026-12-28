@@ -53,6 +53,12 @@ static func run(kind: String, args: Dictionary) -> void:
 			else:
 				Game.save_career()
 				summary = {"summary": sm}
+		if args.get("injure", false):
+			var ut: Dictionary = Career.user_team(Game.career)
+			var xi_i: Array = Content.default_xi(ut)
+			ut.squad[xi_i[1]]["inj"] = {"name": "hamstring strain", "m": 2}
+			ut.squad[xi_i[8]]["inj"] = {"name": "back stress fracture", "m": 6}
+			Career._note(Game.career, "%s: hamstring strain, out for 2 matches. The assistant coach brings in %s." % [String(ut.squad[xi_i[1]].name), String(ut.squad[Content.default_xi(ut)[10]].name)])
 		if args.get("midseason", false):
 			var tt: Dictionary = Game.career.t
 			for k in 3:

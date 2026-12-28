@@ -369,8 +369,10 @@ func _step_squad() -> void:
 		for st in ["normal", "hover", "pressed", "focus"]:
 			b.add_theme_stylebox_override(st, sbn)
 		var rc: Color = {"BAT": Tok.BLUE, "BOWL": Tok.DANGER, "AR": Tok.GREEN_LIGHT, "WK": Tok.WARN}[p.role]
-		var h := UI.hbox([Frame.chip(String(p.role), rc), UI.label(Pl.short_name(p), 21, Tok.TEXT, "bold"),
-			UI.spacer(), UI.label("B%d" % Pl.bat_ovr(p), 18, Tok.TEXT, "bold"), UI.label("W%d" % Pl.bowl_ovr(p) if Pl.can_bowl(p) else "W-", 18, Tok.TEXT_2, "bold")], 10)
+		var hurt: bool = Content.is_out(p)
+		var tail: Control = UI.label("OUT %d" % int(p.inj.m), 18, Tok.DANGER, "bold") if hurt else UI.label("B%d" % Pl.bat_ovr(p), 18, Tok.TEXT, "bold")
+		var h := UI.hbox([Frame.chip(String(p.role), rc), UI.label(Pl.short_name(p), 21, Tok.TEXT_2 if hurt else Tok.TEXT, "bold"),
+			UI.spacer(), tail, UI.label("W%d" % Pl.bowl_ovr(p) if Pl.can_bowl(p) else "W-", 18, Tok.TEXT_2, "bold")], 10)
 		h.set_anchors_preset(Control.PRESET_FULL_RECT)
 		h.offset_left = 8
 		h.offset_right = -8
@@ -450,6 +452,10 @@ func _step_squad() -> void:
 
 func _toggle(i: int) -> void:
 	var team: Dictionary = Game.world[mine]
+	if Content.is_out(team.squad[i]) and not chosen.has(i):
+		msg.text = "%s is injured (out %d more matches). The assistant coach manages injuries and replacements." % [String(team.squad[i].name), int(team.squad[i].inj.m)]
+		Sfx.play("tick")
+		return
 	var cap_sq: int = chosen[cap_pos] if cap_pos < chosen.size() else -1
 	if chosen.has(i):
 		chosen.erase(i)

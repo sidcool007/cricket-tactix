@@ -619,6 +619,8 @@ func start_tournament_match(opts: Dictionary) -> void:
 		o["keeper_user"] = _find_keeper(ut, xi)
 		o["meta"] = {"focus": Career.ME}
 	var m := new_match_for(t.user, opp, o)
+	if career_active:
+		career["last_xi"] = o.get("xi_user", Content.default_xi(world[t.user]))        # who played, for the injury roll after the match
 	start_match(m, {"mode": "tournament", "a": f[0], "b": f[1], "tag": _fixture_tag(t, f), "career": career_active})
 
 func _fixture_tag(t: Dictionary, f: Array) -> String:
@@ -698,6 +700,9 @@ func _record_tournament(m: CricketMatch, ctx: Dictionary, forfeit: bool) -> void
 	while t.stage in ["semi", "final"] and not Tournament.user_alive(t) and guard < 4:
 		guard += 1
 		Tournament.advance(t, world)
+	if career_active:
+		for nt in Career.tick(career):
+			notify(String(nt), "info")
 	if t.stage == "done" and t.champion == t.user and not profile.ach.has("cup") and not career_active:
 		profile.ach["cup"] = Time.get_unix_time_from_system()
 		profile.cups += 1

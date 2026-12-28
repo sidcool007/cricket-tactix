@@ -184,6 +184,8 @@ func _season(c: Dictionary) -> void:
 		var nxt := _next_match_card(c)
 		if nxt != null:
 			body.add_child(nxt)
+	if String(c.kind) == "captain":
+		body.add_child(_coach_report(c))
 	body.add_child(_table_card(c))
 	body.add_child(UI.spacer())
 	var play := GButton.make("CONTINUE SEASON" if started else "PLAY SEASON", "primary", 34)
@@ -211,6 +213,34 @@ func _table_card(c: Dictionary) -> Control:
 		if k == 3:
 			v.add_child(UI.divider())
 	return UI.panel(v, Color(Tok.SURFACE, 0.96), 14, 12, Tok.DIVIDER)
+
+func _coach_report(c: Dictionary) -> Control:
+	## The assistant coach looks after injuries, healing and replacements; this is his report to the captain.
+	var team: Dictionary = Career.user_team(c)
+	var hurt: Array = Career.injured_list(team)
+	var rows: Array = [UI.label("ASSISTANT COACH", 16, Tok.GOLD, "bold")]
+	if hurt.is_empty():
+		rows.append(UI.label("The squad is fully fit. I pick the XI from the fit players and tell you who comes in.", 18, Tok.TEXT_2, "body"))
+	else:
+		for k in mini(hurt.size(), 4):
+			var p: Dictionary = hurt[k]
+			var r := UI.label("%s  ·  %s  ·  back in %d match%s" % [Pl.short_name(p), String(p.inj.name), int(p.inj.m), "" if int(p.inj.m) == 1 else "es"], 18, Tok.DANGER.lightened(0.2), "body")
+			r.clip_text = true
+			rows.append(r)
+		if hurt.size() > 4:
+			rows.append(UI.label("and %d more" % (hurt.size() - 4), 16, Tok.TEXT_2, "body"))
+	var notes: Array = c.get("notes", [])
+	if not notes.is_empty():
+		var nl := UI.label(String(notes.back()), 17, Tok.TEXT, "body")
+		nl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		nl.custom_minimum_size = Vector2(300, 0)
+		rows.append(nl)
+	for r in rows:
+		if r is Label and r.autowrap_mode == TextServer.AUTOWRAP_OFF and r.text.length() > 40:
+			r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			r.custom_minimum_size = Vector2(300, 0)
+			r.clip_text = false
+	return UI.panel(UI.vbox(rows, 2), Color(Tok.SURFACE, 0.96), 14, 12, Tok.DIVIDER)
 
 func team_role(c: Dictionary) -> String:
 	for p in Career.user_team(c).squad:

@@ -155,10 +155,21 @@ static func gen_player(rng: RandomNumberGenerator, td: Dictionary, role: String,
 	player["pot"] = clampi(Pl.overall(player) + roundi(headroom + rng.randf_range(0.0, 3.0)), 30, 97)
 	return player
 
+static func is_out(p: Dictionary) -> bool:
+	## True while a player is injured (career leagues only; the base teams never have injuries).
+	var inj = p.get("inj", null)
+	return typeof(inj) == TYPE_DICTIONARY and int(inj.get("m", 0)) > 0
+
 static func default_xi(team: Dictionary) -> Array:
-	## Best balanced XI as squad indices, in batting order.
+	## Best balanced XI as squad indices, in batting order. Injured players are never picked while there are 11 fit players: the assistant coach
+	## replaces them on his own.
 	var sq: Array = team.squad
-	var idx: Array = range(sq.size())
+	var idx: Array = range(sq.size()).filter(func(i): return not is_out(sq[i]))
+	if idx.size() < 11:           # a squad with fewer than 11 fit players plays its least injured
+		var rest: Array = range(sq.size()).filter(func(i): return is_out(sq[i]))
+		rest.sort_custom(func(x, y): return int(sq[x].inj.m) < int(sq[y].inj.m))
+		while idx.size() < 11 and not rest.is_empty():
+			idx.append(rest.pop_front())
 	var chosen: Array = []
 	var pick := func(role: String, n: int) -> void:
 		var c: Array = idx.filter(func(i): return sq[i].role == role and not chosen.has(i))
@@ -226,6 +237,8 @@ static func validate_xi(team: Dictionary, xi: Array, keeper_idx: int) -> String:
 		if seen.has(i):
 			return "A player is selected twice."
 		seen[i] = true
+		if is_out(team.squad[i]):
+			return "%s is injured (out for %d more matches). The assistant coach has the squad's injuries in hand." % [String(team.squad[i].name), int(team.squad[i].inj.m)]
 	var bowlers := 0
 	var wk := false
 	for i in xi:

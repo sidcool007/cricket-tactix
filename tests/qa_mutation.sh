@@ -125,4 +125,12 @@ mut M56-profile-types-unchecked src/app/game.gd "		elif typeof(a) == typeof(b) o
 mut M57-stance-ignored         src/engine/coach.gd '			return cost * 1.9' '			return cost' assist Q-ASSIST-01
 mut M58-plan-ignored           src/engine/coach.gd '	if plan == "auto" or not PLANS.has(plan):' '	if true:' assist Q-ASSIST-03
 mut M59-field-always-balanced  src/engine/coach.gd '	var base := Field.suggest_for(bw, over, inn.rules)' '	var base := "balanced"' assist Q-ASSIST-04
+mut M60-xi-ignores-injury      src/engine/content.gd '	var idx: Array = range(sq.size()).filter(func(i): return not is_out(sq[i]))' '	var idx: Array = range(sq.size())' assist Q-ASSIST-06
+mut M61-injury-never-heals     src/engine/career.gd '				p.inj.m = int(p.inj.m) - 1
+				if int(p.inj.m) <= 0:
+					p.erase("inj")
+					if mine:' '				if int(p.inj.m) <= 0:
+					p.erase("inj")
+					if mine:' assist Q-ASSIST-07
+mut M62-offseason-no-heal      src/engine/career.gd '					p.inj.m = int(p.inj.m) - 6' '					p.inj.m = int(p.inj.m) - 0' assist Q-ASSIST-10
 echo; [ $FAILS -eq 0 ] && echo "ALL QA MUTATIONS CAUGHT" || echo "$FAILS NOT CAUGHT"; exit $((FAILS>0))
