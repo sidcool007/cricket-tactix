@@ -155,6 +155,7 @@ func _resume(n: int) -> void:
 			while c.t.stage in ["semi", "final"] and not Tournament.user_alive(c.t) and g2 < 4:
 				g2 += 1
 				Tournament.advance(c.t, teams)
+			Career.tick(c)                       # the app does this after every round (injuries, healing, the board); the quick season does too
 			cut -= 1
 			if cut == 0:
 				c = SaveStore.unpack(SaveStore.pack({"c": c})).c          # the app is killed here and restarted from disk

@@ -2804,7 +2804,20 @@ func _sec_assist() -> void:
 				m3.step_user_bowl(Coach.bowl_delivery(m3, {}))
 			else:
 				m3.step_user_bat(Coach.bat_intent(m3, "auto"))
-	req("Q-ASSIST-04", "The coach picks a legal bowler every over and a legal field preset that follows the situation (at least 3 different presets across 4 matches)", all_valid and fids.size() >= 3, "valid=%s presets=%s" % [str(all_valid), str(fids.keys())])
+	# the first over of an innings is the powerplay: a pace bowler gets the powerplay field and a spinner the spin-attack field, whatever else the coach does later
+	var rule_ok := true
+	var rule_n := 0
+	for sd4 in [21, 22, 23, 24, 25, 26, 27, 28]:
+		var m4 := _assist_match(sd4, "bowl")
+		m4.ai_prepare()
+		if not m4.user_is_bowling() or int(m4.cur().balls) != 0:
+			continue
+		var b4 := Coach.pick_bowler(m4)
+		var want4 := "spin_attack" if Pl.is_spin(m4.bowler_p(b4)) else "powerplay"
+		rule_n += 1
+		if Coach.field_for(m4, b4) != want4:
+			rule_ok = false
+	req("Q-ASSIST-04", "The coach picks a legal bowler every over and a legal field preset that follows the situation (at least 3 different presets across 4 matches; the first over gets the powerplay or spin-attack field)", all_valid and fids.size() >= 3 and rule_ok and rule_n >= 2, "valid=%s presets=%s rule_ok=%s n=%d" % [str(all_valid), str(fids.keys()), str(rule_ok), rule_n])
 	# a whole match with the coach on both sides of the captain's decisions finishes and reconciles, repeatably
 	var fin: Array = []
 	for rep in 2:
