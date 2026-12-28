@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.0 (assistant coach)
+For captains and coaches who want to run the team rather than tap every ball.
+- **Assistant coach (match option, default on in a Captain Career).** You choose the bowler each over, the bowling plan (CONTROL, NORMAL, ATTACK), the line (OFF, STUMPS, LEG) and, if you want, the ball (a yorker, a slower ball, a googly). The coach bowls every ball inside that plan, choosing from the same odds you can see. Batting: DEFEND, BALANCED, ATTACK or AUTO; the coach picks each shot from the situation. COACH ON/OFF takes the ball back to you at any moment. The coach only advises on the field: it sets a field for you each over, you may change it any time, and a late suggestion appears as an APPLY button. (`docs/COACH.md`)
+- **Custom field.** Besides the seven presets the captain can place all nine fielders: tap a fielder, tap where he should stand. Fielders are named for where they stand, the layout is checked against the powerplay and normal limits before it is accepted, it changes the real odds and it survives a save and reload.
+- **Injuries, healing and replacements (career leagues).** Players get hurt after matches (fast bowlers most, fitter players less), heal match by match and the off-season; the assistant coach never picks an injured player, replaces him with the best fit player and reports to you on the career screen. You cannot select an injured player in the squad; they are marked OUT with the matches remaining. Your own created player in a Player Career is never injured. Not built: injuries during a match, substitute fielders.
+- **Fault injection.** A career, saved match or cup with a valid checksum but a wrong shape is refused safely instead of crashing; one wrong-typed profile field keeps its default and the rest loads.
+- **Simulations.** Long-horizon career and soak simulations are part of the full gate (`tests/sim_career.gd`, `tests/sim_soak.gd`); they found and fixed six career bugs.
+- **UI.** New Career icon, equal role chips on the team list, a next-match card and a default, explained training focus in the career hub.
+- Version 0.5.0, versionCode 11.
+
 ## 0.4.0 (player-perspective update)
 From a critical look at the game as a player: the odds were hidden, ratings barely mattered, the content was thin and there was no reason to come back.
 - **You can see your chances.** Each of the five shots shows the runs a ball you can expect and your chance of getting out; ODDS lists every outcome (dot, 1, 2, 3, 4, 6, out). Delivery tiles and the bowler picker show the same for bowling (rating, wicket chance, runs a ball against the batter on strike). The figures are the resolver's own arithmetic and match 40,000 resolved balls to within 0.32 percentage points.
