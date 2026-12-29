@@ -10,8 +10,8 @@ const INTENT_HINT := {1: "ROTATE: low risk, keep the strike moving.", 2: "PUSH: 
 	3: "FIND GAP: place it between fielders.", 4: "BOUNDARY: high reward, more risk.", 6: "GO BIG: maximum risk, maximum reward."}
 const LINES := [["off", "OFF"], ["stumps", "STUMPS"], ["leg", "LEG"]]
 const TACTICS := [["control", "CONTROL"], ["none", "NORMAL"], ["attack", "ATTACK"]]
-const SPEEDS := [0.0, 1.0, 2.0]    # the labels below say exactly this
-const SPEED_NAMES := ["SKIP", "1x", "2x"]
+const SPEEDS := [0.0, 1.0, 2.0, 3.0]    # the labels below say exactly this
+const SPEED_NAMES := ["SKIP", "1x", "2x", "3x"]
 
 var m: CricketMatch
 var fv: FieldView
@@ -50,6 +50,7 @@ var banner: Label
 var fh_badge: Label
 var btn_tactics: GButton
 var btn_assist: GButton
+var btn_declare: GButton
 var _assist_token := 0
 var _focus_auto := false      # true while the balls of other players are being played for you (player career)
 var btn_auto: GButton
@@ -253,6 +254,8 @@ func _build_bottom() -> Control:
 	btn_assist = mk.call("COACH", _toggle_assist)
 	btn_assist.glyph = "sim"
 	btn_assist.visible = false
+	btn_declare = mk.call("DECLARE", _open_declare)
+	btn_declare.visible = false          # a Test captain only, while his side bats
 	btn_speed = mk.call("", _cycle_speed)
 	btn_speed.glyph = "speed"
 	_update_speed_btn()
@@ -265,14 +268,15 @@ func _resume() -> void:
 	_next()
 
 func _speed() -> float:
-	return SPEEDS[clampi(int(Game.setting("anim")), 0, 2)]
+	return SPEEDS[clampi(int(Game.setting("anim")), 0, 3)]
 
 func _cycle_speed() -> void:
-	Game.set_setting("anim", (int(Game.setting("anim")) + 1) % 3)
+	var cur_sp := clampi(int(Game.setting("anim")), 0, 3)
+	Game.set_setting("anim", {1: 2, 2: 3, 3: 0, 0: 1}[cur_sp])        # 1x, 2x, 3x, SKIP and round again
 	_update_speed_btn()
 
 func _update_speed_btn() -> void:
-	btn_speed.text = SPEED_NAMES[clampi(int(Game.setting("anim")), 0, 2)]
+	btn_speed.text = SPEED_NAMES[clampi(int(Game.setting("anim")), 0, 3)]
 
 func _next() -> void:
 	if dead:
@@ -475,6 +479,42 @@ func _toggle_auto() -> void:
 	if not busy:
 		_next()
 
+func _open_declare() -> void:
+	if m.s.phase != "play" or not m.can_declare() or m.cur().bat != m.s.user or busy:
+		return
+	var inn := m.cur()
+	var lead: int = m.test_lead()
+	var v := UI.vbox([], 12)
+	v.add_child(UI.label("DECLARE?", 40, Tok.GOLD, "display", HORIZONTAL_ALIGNMENT_CENTER))
+	var sit := "%d/%d, a lead of %d" % [inn.runs, inn.wkts, lead] if lead > 0 else ("%d/%d, still %d behind" % [inn.runs, inn.wkts, -lead])
+	var l1 := UI.label("Close the innings at %s. About %d overs of the match are left." % [sit, m.balls_left(inn) / Rules.bpo(inn.rules)], 22, Tok.TEXT, "bold", HORIZONTAL_ALIGNMENT_CENTER)
+	l1.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l1.custom_minimum_size = Vector2(300, 0)
+	v.add_child(l1)
+	if lead <= 0:
+		var l2 := UI.label("You have not passed their total yet. Declaring now hands them the match unless you can still bowl them out twice.", 18, Tok.WARN, "body", HORIZONTAL_ALIGNMENT_CENTER)
+		l2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l2.custom_minimum_size = Vector2(300, 0)
+		v.add_child(l2)
+	var hb := UI.hbox([], 12)
+	var keep := GButton.make("KEEP BATTING", "secondary", 24)
+	keep.custom_minimum_size = Vector2(0, 68)
+	keep.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	keep.pressed.connect(_close_overlay)
+	hb.add_child(keep)
+	var go := GButton.make("DECLARE", "primary", 26)
+	go.custom_minimum_size = Vector2(0, 68)
+	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	go.pressed.connect(func():
+		if m.declare():
+			Game.save_match()
+			Sfx.play("whoosh")
+			_close_overlay()
+			_next())
+	hb.add_child(go)
+	v.add_child(hb)
+	_modal(v, 620)
+
 func _stop_auto() -> void:
 	auto_until = -1
 	btn_auto.text = "SIM OVER"
@@ -620,7 +660,15 @@ func _hud() -> void:
 	top_team.text = String(bt.name).to_upper()
 	top_score.text = "%d/%d" % [inn.runs, inn.wkts]
 	top_over.text = "(%s / %d)" % [m.over_text(inn.balls), inn.rules.overs]
-	if inn.target > 0:
+	if Rules.is_test(inn.rules):
+		top_over.text = "(%s ov)" % m.over_text(inn.balls)
+		var lead: int = int(info.lead)
+		top_l1.text = "INNINGS %d  ·  DAY %d" % [int(inn.idx) + 1, int(info.day)]
+		if inn.target > 0:
+			top_l2.text = "NEED %d  ·  %d OV LEFT" % [info.need, int(info.left) / Rules.bpo(inn.rules)]
+		else:
+			top_l2.text = ("LEAD BY %d" % lead) if lead > 0 else (("TRAIL BY %d" % -lead) if lead < 0 else "SCORES LEVEL")
+	elif inn.target > 0:
 		top_l1.text = "TARGET %d" % inn.target
 		top_l2.text = "NEED %d OFF %d  ·  RRR %.2f" % [info.need, info.left, info.rrr]
 	else:
@@ -632,6 +680,8 @@ func _hud() -> void:
 		# Pressure: required rate against the rate the innings has been scoring, plus wickets lost.
 		var pr: float = clampf((float(info.rrr) - Rules.par_rate(inn.rules)) / (Rules.par_rate(inn.rules) * 0.8) + float(inn.wkts) * 0.04, 0.0, 1.0)
 		tension.set_state(ratio, pr)
+	elif Rules.is_test(inn.rules):
+		tension.set_state(clampf(1.0 - float(info.left) / float(Rules.test_total_balls(inn.rules)), 0.0, 1.0), -1.0)
 	else:
 		tension.set_state(float(inn.balls) / float(maxi(inn.rules.overs * Rules.bpo(inn.rules), 1)), -1.0)
 	_music_level(inn, info)
@@ -667,6 +717,7 @@ func _hud() -> void:
 	btn_tactics.text = "FIELD" if m.user_is_bowling() else "ODDS"
 	btn_tactics.glyph = "field" if m.user_is_bowling() else "odds"
 	coach_panel.visible = coach_panel.visible and m.user_is_batting()
+	btn_declare.visible = m.s.phase == "play" and m.can_declare() and m.cur().bat == m.s.user and not _focus_auto
 	btn_assist.visible = _coach_available() and m.s.phase == "play"
 	btn_assist.text = "COACH ON" if _assist_on() else "COACH OFF"
 	btn_assist.selected = _assist_on()
@@ -1206,7 +1257,10 @@ func _show_break() -> void:
 	if wc.balls > 0:
 		v.add_child(UI.label("Best bowling: %s %d/%d" % [Pl.short_name(m.team(n.bowl).xi[best_w]), wc.wkts, wc.runs], 21, Tok.TEXT, "bold", HORIZONTAL_ALIGNMENT_CENTER))
 	v.add_child(UI.divider())
-	if so:
+	var test_break: bool = Rules.is_test(n.rules)
+	if test_break:
+		_test_break_text(v, n)
+	elif so:
 		v.add_child(UI.label("Scores are level! One over each and two wickets in hand.", 22, Tok.TEXT, "bold", HORIZONTAL_ALIGNMENT_CENTER))
 	else:
 		var other: Dictionary = m.team(n.bowl)
@@ -1221,12 +1275,25 @@ func _show_break() -> void:
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.pressed.connect(_open_card)
 	hb.add_child(card)
+	if m.s.has("pending_followon"):
+		var enf := GButton.make("ENFORCE FOLLOW-ON", "secondary", 22)
+		enf.custom_minimum_size = Vector2(0, 68)
+		enf.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		enf.pressed.connect(func():
+			if m.follow_on(true):
+				Game.save_match()
+				_show_break())
+		v.add_child(enf)
 	var go := GButton.make("START SUPER OVER" if so else ("START CHASE" if m.s.inn[idx].target == 0 else "START INNINGS %d" % (idx + 2)), "primary", 28)
+	if test_break:
+		go.text = ("BAT AGAIN" if m.s.has("pending_followon") else "START INNINGS %d" % (idx + 2))
 	go.custom_minimum_size = Vector2(0, 68)
 	go.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	go.pressed.connect(func():
 		if m.s.phase != "break":
 			return   # double tap on START INNINGS
+		if m.s.has("pending_followon"):
+			m.follow_on(false)        # BAT AGAIN: the person chose to bat on rather than enforce
 		m.continue_after_break()
 		Game.save_match()
 		Sfx.play("whoosh")
@@ -1234,6 +1301,30 @@ func _show_break() -> void:
 	hb.add_child(go)
 	v.add_child(hb)
 	_modal(v, 640)
+
+func _test_break_text(v: VBoxContainer, n: Dictionary) -> void:
+	## What the Test break says: the day, where the match stands and, if the person leads by enough, the follow-on choice.
+	var lines: Array = []
+	lines.append("DAY %d  ·  %d OVERS PLAYED" % [m.test_day(), m.balls_total() / Rules.bpo(n.rules)])
+	if m.s.has("pending_followon"):
+		var pf: Dictionary = m.s.pending_followon
+		lines.append("You lead by %d. Enforce the follow-on and make %s bat again, or bat again yourselves?" % [int(pf.lead), m.team(1 - int(pf.leader)).name])
+	elif m.s.has("test_next"):
+		var nx: Dictionary = m.s.test_next
+		var bat_name: String = String(m.team(int(nx.bat)).name)
+		if int(nx.target) > 0:
+			var you_chase: bool = int(nx.bat) == m.s.user
+			lines.append("%s need %d to win with about %d overs left." % [bat_name, int(nx.target), m.balls_left(n) / Rules.bpo(n.rules)])
+			lines.append("You are chasing." if you_chase else "You are defending. Bowl them out.")
+		else:
+			if bool(m.s.get("followed_on", false)):
+				lines.append("%s have been asked to follow on." % bat_name)
+			lines.append("%s bat next." % bat_name)
+	for t in lines:
+		var l := UI.label(t, 21, Tok.TEXT, "bold", HORIZONTAL_ALIGNMENT_CENTER)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(300, 0)
+		v.add_child(l)
 
 # ---- over plan (bowler + field)
 func _open_plan(new_over: bool) -> void:

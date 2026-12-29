@@ -122,6 +122,10 @@ static func innings_balls(r: Dictionary) -> int:
 	## Balls in a limited-overs innings (0 for a Test: no limit).
 	return int(r.get("overs", 20)) * bpo(r)
 
+static func xp_overs(r: Dictionary) -> int:
+	## The length a format counts for in the XP formula (a Test is a long match; the Hundred is a T20-sized one).
+	return 40 if is_test(r) else int(r.get("overs", 20))
+
 static func test_total_balls(r: Dictionary) -> int:
 	return int(r.get("days", 5)) * int(r.get("day_overs", 72)) * bpo(r)
 

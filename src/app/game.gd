@@ -455,7 +455,7 @@ func finish_match() -> Dictionary:
 	if int(profile.daily.get("best", 0)) >= 3: unlock.call("streak3")
 	var xp_gain := 0
 	if m.s.scenario == "":
-		xp_gain = match_xp(won, runs, wk, fours, sixes, int(m.s.diff), int(m.s.inn[0].rules.overs))
+		xp_gain = match_xp(won, runs, wk, fours, sixes, int(m.s.diff), Rules.xp_overs(m.s.inn[0].rules))
 	var lv_before: int = level_info().level
 	profile.xp = int(profile.get("xp", 0)) + xp_gain
 	var lv_after: int = level_info().level

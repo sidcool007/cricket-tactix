@@ -21,6 +21,8 @@ static func after_delay(ev: Dictionary, speed: float, auto_playing: bool) -> flo
 		delay = maxf(delay, 0.55)
 	if speed <= 0.0:
 		delay *= 0.3
+	elif speed > 2.5:
+		delay *= 0.4
 	elif speed > 1.5:
 		delay *= 0.6
 	if auto_playing:

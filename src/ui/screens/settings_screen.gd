@@ -43,8 +43,8 @@ func setup(_a: Dictionary) -> void:
 	right.add_child(UI.label("Animation speed", 20, Tok.TEXT, "bold"))
 	var hb := UI.hbox([], 8)
 	var btns: Array = []
-	for i in 3:
-		var b := GButton.make(["SKIP", "NORMAL", "FAST"][i], "tab", 20)
+	for i in 4:
+		var b := GButton.make(["SKIP", "1x", "2x", "3x"][i], "tab", 20)
 		b.custom_minimum_size = Vector2(0, UI.TOUCH)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.selected = int(st.anim) == i

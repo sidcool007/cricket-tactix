@@ -27,8 +27,8 @@ func setup(a: Dictionary) -> void:
 	var hero := UI.panel(null, Color(Tok.SURFACE, 0.94), 18, 14, won_color(won, r))
 	var hv := UI.vbox([], 6)
 	hero.add_child(hv)
-	var head_txt := "VICTORY" if won else ("MATCH TIED" if r.type == "tie" else "DEFEAT")
-	var hc := Tok.GOLD if won else (Tok.WARN if r.type == "tie" else Tok.DANGER)
+	var head_txt := "VICTORY" if won else ("MATCH TIED" if r.type == "tie" else ("MATCH DRAWN" if r.type == "draw" else "DEFEAT"))
+	var hc := Tok.GOLD if won else (Tok.WARN if (r.type == "tie" or r.type == "draw") else Tok.DANGER)
 	hv.add_child(UI.label(head_txt, 60, hc, "display", HORIZONTAL_ALIGNMENT_CENTER))
 	var rt := UI.label(String(r.text), 24, Tok.TEXT, "bold", HORIZONTAL_ALIGNMENT_CENTER)
 	rt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -106,7 +106,7 @@ func setup(a: Dictionary) -> void:
 	Haptics.play("win" if won else "lose")
 
 func won_color(won: bool, r: Dictionary) -> Color:
-	return Tok.GOLD_DARK if won else (Tok.WARN if r.type == "tie" else Tok.DIVIDER)
+	return Tok.GOLD_DARK if won else (Tok.WARN if (r.type == "tie" or r.type == "draw") else Tok.DIVIDER)
 
 func _mom_line(mom: Dictionary) -> String:
 	var tot_r := 0
@@ -230,7 +230,7 @@ func _worm_card() -> Control:
 	var w := Worm.new()
 	w.custom_minimum_size = Vector2(0, 230)
 	w.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	w.max_overs = int(m.s.inn[0].rules.overs)
+	w.max_overs = maxi(int(m.s.inn[0].rules.overs), 1)
 	var legend := UI.hbox([], 16)
 	for inn in m.s.inn:
 		if inn.synthetic or inn.so or inn.overs.is_empty():
@@ -246,6 +246,7 @@ func _worm_card() -> Control:
 		var tm: Dictionary = m.team(inn.bat)
 		var col := Color(tm.c1).lightened(0.25)
 		w.series.append({"pts": pts, "col": col})
+		w.max_overs = maxi(w.max_overs, pts.size())          # a Test innings is not limited to a set number of overs
 		legend.add_child(UI.label("%s %d/%d" % [tm.abbr, inn.runs, inn.wkts], 20, col, "bold"))
 	if w.series.is_empty():
 		return null

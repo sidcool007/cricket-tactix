@@ -17,7 +17,7 @@ static func phase_table(inn: Dictionary) -> Array:
 		if not e.has("ov"):
 			continue
 		var ov: int = int(e.ov)
-		var ph := 0 if ov < pp else (2 if ov >= death_start else 1)
+		var ph := 0 if ov < pp else (2 if (ov >= death_start and overs > 0) else 1)       # a Test has no death overs
 		var r: Dictionary = rows[ph]
 		r.recorded += 1
 		r.runs += int(e.runs)

@@ -1,17 +1,12 @@
 extends Control
 ## Match setup: format + difficulty, teams + venue, then squad selection. Tournament matches only show the squad step.
 
-const FORMATS := [
-	{"overs": 20, "name": "T20", "sub": "20 OVERS · THE FULL GAME", "on": true},
-	{"overs": 10, "name": "T10", "sub": "10 OVERS · QUICK BLAST", "on": true},
-	{"overs": 5, "name": "T5", "sub": "5 OVERS · INSTANT THRILL", "on": true},
-	{"overs": 50, "name": "ODI", "sub": "50 OVERS", "on": false},
-	{"overs": 0, "name": "TEST", "sub": "MULTI-DAY", "on": false},
-]
+const MINUTES := {"T20": 28, "T10": 14, "T5": 7, "H100": 24, "ODI": 75, "TEST": 180}      # at 1x with ordinary thinking time (docs/FORMATS.md); SIM and 3x shorten them
 
 var mode := "quick"
 var step := 0
 var overs := 20
+var fmt := "T20"
 var diff := 1
 var mine := 0
 var opp := 1
@@ -35,6 +30,9 @@ func setup(a: Dictionary) -> void:
 	squad_tab = int(a.get("tab", 0))
 	var st: Dictionary = Game.profile.settings
 	overs = int(st.overs)
+	fmt = String(st.get("format", Rules.format_of(Rules.for_overs(overs))))
+	if not Rules.FORMATS.has(fmt):
+		fmt = "T20"
 	diff = int(st.diff)
 	mine = int(st.team)
 	opp = int(st.get("opp", (mine + 1) % 8))
@@ -48,7 +46,8 @@ func setup(a: Dictionary) -> void:
 		diff = t.diff
 		var f := Tournament.user_fixture(t)
 		opp = f[1] if f[0] == t.user else f[0]
-		overs = 20
+		fmt = String(t.get("format", Rules.format_of(Rules.for_overs(int(t.get("overs", 20))))))
+		overs = int(t.get("overs", 20))
 		step = 2
 	var f2 := Frame.build(self, "Tactix Cup · Playing XI" if mode == "tournament" else "New Match", true, 4)
 	body_root = f2.body
@@ -91,6 +90,7 @@ func _save_prefs() -> void:
 		return
 	var st: Dictionary = Game.profile.settings
 	st.overs = overs
+	st.format = fmt
 	st.diff = diff
 	st.team = mine
 	st.opp = opp
@@ -162,26 +162,28 @@ func _render() -> void:
 # ------------------------------------------------------------------------------ step 1
 func _step_match() -> void:
 	content.add_child(UI.label("FORMAT", 16, Tok.GOLD, "bold"))
-	var fr := UI.hbox([], 8)
-	content.add_child(fr)
-	for f in FORMATS:
-		if not f.on:
-			continue
-		var t := Tile.make(f.name, String(f.sub).split(" · ")[0], Tok.GOLD)
-		t.title_size = 40
+	var rows := UI.vbox([], 8)
+	content.add_child(rows)
+	var fr: HBoxContainer = null
+	for i in Rules.FORMATS.size():
+		if i % 3 == 0:
+			fr = UI.hbox([], 8)
+			rows.add_child(fr)
+		var fid: String = Rules.FORMATS[i]
+		var t := Tile.make(String(Rules.LABELS[fid]).to_upper() if fid != "H100" else "100", ("%s OVERS" % String(Rules.SUBS[fid]).split(" ")[0]) if fid in ["T5", "T10", "T20", "ODI"] else ("BALLS" if fid == "H100" else "5 DAYS"), Tok.GOLD)
+		t.title_size = 36
 		t.custom_minimum_size = Vector2(0, 96)
 		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		t.selected = f.overs == overs
+		t.selected = fid == fmt
 		if t.selected:
 			t.tag = "SELECTED"
-		var ov: int = f.overs
 		t.pressed.connect(func():
-			overs = ov
+			fmt = fid
+			overs = int(Rules.make(fid).overs)
 			_save_prefs()
 			_render())
 		fr.add_child(t)
-	var mins := {20: 28, 10: 14, 5: 7}
-	var later := UI.label("T%d takes about %d minutes at normal speed. SIM OVER and SKIP make it shorter." % [overs, int(mins.get(overs, 20))], 18, Tok.TEXT_2, "body")
+	var later := UI.label("%s: %s. Takes about %s at normal speed. SIM and 3x make it shorter." % [Rules.LABELS[fmt], String(Rules.SUBS[fmt]).to_lower(), _dur_text(int(MINUTES[fmt]))], 18, Tok.TEXT_2, "body")
 	later.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	later.custom_minimum_size = Vector2(300, 0)
 	content.add_child(later)
@@ -204,6 +206,9 @@ func _step_match() -> void:
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note.custom_minimum_size = Vector2(300, 0)
 	content.add_child(note)
+
+func _dur_text(mins: int) -> String:
+	return "%d minutes" % mins if mins < 90 else "%d hours" % int(round(mins / 60.0))
 
 # ------------------------------------------------------------------------------ step 2
 func _team_btn(i: int, selected: bool, cb: Callable, disabled: bool = false) -> Button:
@@ -490,7 +495,7 @@ func _start() -> void:
 		msg.text = err
 		Sfx.play("groan", 0.6)
 		return
-	var o := {"overs": overs, "diff": diff, "xi_user": chosen.duplicate(), "keeper_user": chosen.find(keeper_sq), "captain_user": cap_pos, "meta": {"coach": true, "assist": assist}}
+	var o := {"overs": overs, "format": fmt, "diff": diff, "xi_user": chosen.duplicate(), "keeper_user": chosen.find(keeper_sq), "captain_user": cap_pos, "meta": {"coach": true, "assist": assist}}
 	if mode == "tournament":
 		Game.start_tournament_match(o)
 		return
