@@ -3972,7 +3972,15 @@ func _sec_calfmt() -> void:
 		me_p.a[ak2] = 99
 	var opp_x: int = 0 if int(s_item.t.user) != 0 else 1
 	var lines_with: Array = Tournament.sim_fixture(s_item.t, int(s_item.t.user), opp_x, "Zq1", s_teams, []).get("lines", [])
-	var lines_away: Array = Tournament.sim_fixture(s_item.t, int(s_item.t.user), opp_x, "Zq1", s_teams, [Career.ME]).get("lines", [])
+	var s_idx := -1
+	for ix in cx.cal.items.size():
+		if String(cx.cal.items[ix].comp) == "state_t20":
+			s_idx = ix
+	Cal._auto_round(cx, s_idx, 5)                      # the calendar's own path for a fixture played while he is with a higher duty
+	var lines_away: Array = []
+	var abs_x: Array = cx.cal.items[s_idx].t.get("absent", [])
+	if not abs_x.is_empty():
+		lines_away = cx.cal.items[s_idx].t.results[abs_x[abs_x.size() - 1]].get("lines", [])
 	var in_with := false
 	var in_away := false
 	for l2 in lines_with:
@@ -3981,7 +3989,7 @@ func _sec_calfmt() -> void:
 	for l3 in lines_away:
 		if String(l3.get("id", "")) == Career.ME:
 			in_away = true
-	req("Q-CAL-04b", "A fixture played without him leaves him out of the XI even when he is the best player in the squad, and he is in it when he is available", in_with and not in_away and not me_p.has("away"), "with=%s away=%s lines=%d" % [str(in_with), str(in_away), lines_with.size()])
+	req("Q-CAL-04b", "A fixture played without him leaves him out of the XI even when he is the best player in the squad, and he is in it when he is available", in_with and not in_away and not abs_x.is_empty() and not me_p.has("away"), "with=%s away=%s lines=%d" % [str(in_with), str(in_away), lines_with.size()])
 	var cap_state_ok := true
 	var st_ci := -1
 	req("Q-CAL-05", "The higher duty always has him: no fixture of the country is ever played without him while a lower team's is, over a whole season (country items have no absences)",
