@@ -3925,6 +3925,9 @@ func _sec_calfmt() -> void:
 					higher = true
 			if not higher:
 				clash_ok = false
+	for r2 in rows:
+		if int(r2.level) == 3 and not bool(r2.on_duty):
+			clash_ok = false                # the country is never the side that goes without him
 	req("Q-CAL-03", "A player with a state team, a league team and a country sees the clashes in his calendar: in every week where two of his teams play, the team of higher duty is marked ON DUTY and each other team WITHOUT YOU with the team that has him", mem_ok and saw_clash and clash_ok and rows.size() >= 10, "mem=%s clash=%s rows=%d" % [str(mem_ok), str(saw_clash), rows.size()])
 	# play it: the first week with a clash
 	var first_state_week := -1

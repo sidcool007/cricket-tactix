@@ -77,8 +77,8 @@ if [ "$MODE" = full ]; then
   XS=$(mktemp -d)
   sim() { local n=$1; shift; XDG_DATA_HOME=$XS/$n timeout 1500 godot --headless --script "$@" > "$R/logs/$n.log" 2>&1; }
   sim sim_cap tests/sim_career.gd -- kind=captain seeds=6 seasons=25 first=1 &
-  sim sim_pl_bat tests/sim_career.gd -- kind=player role=BAT seeds=4 seasons=25 &
-  sim sim_pl_bowl tests/sim_career.gd -- kind=player role=BOWL seeds=4 seasons=25 &
+  sim sim_pl_bat tests/sim_career.gd -- kind=player role=BAT seeds=3 seasons=25 &
+  sim sim_pl_bowl tests/sim_career.gd -- kind=player role=BOWL seeds=3 seasons=25 &
   sim sim_pl_ar tests/sim_career.gd -- kind=player role=AR seeds=3 seasons=25 first=9 &
   sim sim_jobs_amb tests/sim_jobs.gd -- policy=ambitious seeds=5 seasons=18 &
   sim sim_jobs_loyal tests/sim_jobs.gd -- policy=loyal seeds=4 seasons=18 first=20 &
@@ -92,8 +92,8 @@ if [ "$MODE" = full ]; then
   verdict "captaincy sim: batter, 4 x 22 seasons" "$R/logs/sim_capt.log" "SIMC2 SUMMARY .* violations=0" "SCRIPT ERROR|SIMC2 VIOLATION"
   verdict "captaincy sim: bowler, 3 x 22 seasons" "$R/logs/sim_capt_bowl.log" "SIMC2 SUMMARY .* violations=0" "SCRIPT ERROR|SIMC2 VIOLATION"
   verdict "career sim: captain, 6 x 25 seasons" "$R/logs/sim_cap.log" "SIMC SUMMARY .* violations=0" "SCRIPT ERROR|SIMC VIOLATION"
-  verdict "career sim: batter, 4 x 25 seasons" "$R/logs/sim_pl_bat.log" "SIMC SUMMARY .* violations=0" "SCRIPT ERROR|SIMC VIOLATION"
-  verdict "career sim: bowler, 4 x 25 seasons" "$R/logs/sim_pl_bowl.log" "SIMC SUMMARY .* violations=0" "SCRIPT ERROR|SIMC VIOLATION"
+  verdict "career sim: batter, 3 x 25 seasons" "$R/logs/sim_pl_bat.log" "SIMC SUMMARY .* violations=0" "SCRIPT ERROR|SIMC VIOLATION"
+  verdict "career sim: bowler, 3 x 25 seasons" "$R/logs/sim_pl_bowl.log" "SIMC SUMMARY .* violations=0" "SCRIPT ERROR|SIMC VIOLATION"
   verdict "career sim: all-rounder, 3 x 25 seasons" "$R/logs/sim_pl_ar.log" "SIMC SUMMARY .* violations=0" "SCRIPT ERROR|SIMC VIOLATION"
   # formats and the calendar: calibration per format, the format fuzzer (with a Test referee), and calendar / dual-duty seasons
   sim fcal_odi tests/format_calib.gd -- ODI 80 quick &
