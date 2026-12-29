@@ -168,7 +168,7 @@ mut M83-clash-not-resolved   src/engine/cal.gd '		for k in range(1, group.size()
 mut M84-absence-not-recorded src/engine/cal.gd '	if last_k != "" and not res.is_empty():
 		absent.append(last_k)' '	if false:
 		absent.append(last_k)' calfmt Q-CAL-04
-mut M85-person-plays-both    src/engine/cal.gd 'Tournament.auto_step(t, teams, [Career.ME] if player else [])' 'Tournament.auto_step(t, teams, [])' calfmt Q-CAL-04
+mut M85-person-plays-both    src/engine/cal.gd 'Tournament.auto_step(t, teams, [Career.ME] if player else [])' 'Tournament.auto_step(t, teams, [])' calfmt Q-CAL-04b
 mut M86-club-slot-not-shared src/engine/cal.gd '	if level == 2:
 		var club := member_index(c, 0)' '	if false:
 		var club := member_index(c, 0)' calfmt Q-CAL-08

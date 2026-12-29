@@ -3957,6 +3957,31 @@ func _sec_calfmt() -> void:
 	var notes: Array = cd.get("cal_notes", [])
 	req("Q-CAL-04", "When his country plays in the same week as his state side, the state side's fixture is played without him at once: it is recorded as one he missed, he is not in the batting or bowling lines of that match, a stand-in captain leads and a note tells him what happened",
 		int(st_item.absent) >= 2 and absent_keys.size() == int(st_item.absent) and not me_in_absent and not notes.is_empty() and String(notes[0]).contains("without you") and Cal.season_done(cd), "absent=%d keys=%d notes=%d" % [int(st_item.absent), absent_keys.size(), notes.size()])
+	# the XI is built without him: make him the best batter in the state squad, play the fixture with him on duty elsewhere, then without that
+	var cx := _dual_career(9201)
+	var s_item: Dictionary = {}
+	for it_x in cx.cal.items:
+		if String(it_x.comp) == "state_t20":
+			s_item = it_x
+	var s_teams: Array = cx.levels[int(s_item.level)]
+	var s_team: Dictionary = s_teams[int(s_item.t.user)]
+	var me_i := Cal._me_in(s_team)
+	var me_p: Dictionary = s_team.squad[me_i]
+	me_p["role"] = "BAT"
+	for ak2 in me_p.a:
+		me_p.a[ak2] = 99
+	var opp_x: int = 0 if int(s_item.t.user) != 0 else 1
+	var lines_with: Array = Tournament.sim_fixture(s_item.t, int(s_item.t.user), opp_x, "Zq1", s_teams, []).get("lines", [])
+	var lines_away: Array = Tournament.sim_fixture(s_item.t, int(s_item.t.user), opp_x, "Zq1", s_teams, [Career.ME]).get("lines", [])
+	var in_with := false
+	var in_away := false
+	for l2 in lines_with:
+		if String(l2.get("id", "")) == Career.ME:
+			in_with = true
+	for l3 in lines_away:
+		if String(l3.get("id", "")) == Career.ME:
+			in_away = true
+	req("Q-CAL-04b", "A fixture played without him leaves him out of the XI even when he is the best player in the squad, and he is in it when he is available", in_with and not in_away and not me_p.has("away"), "with=%s away=%s lines=%d" % [str(in_with), str(in_away), lines_with.size()])
 	var cap_state_ok := true
 	var st_ci := -1
 	req("Q-CAL-05", "The higher duty always has him: no fixture of the country is ever played without him while a lower team's is, over a whole season (country items have no absences)",
