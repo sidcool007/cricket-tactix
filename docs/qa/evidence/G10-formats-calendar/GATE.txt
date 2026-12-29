@@ -1,0 +1,6 @@
+QA gate G10-formats-calendar  2026-12-29T21:07:04Z  commit 03311d6
+all-full                           PASS  (6682s)
+journeys                           PASS  (367s)
+journey-kill                       PASS  (174s)
+qa-mutation                        PASS  (6059s)
+engine-mutation                    PASS  (9s)

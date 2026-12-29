@@ -1,0 +1,8 @@
+Gate G10 (0.7.0: formats, calendar, dual duty, morale actions, speeds). It ran in four parts because a background job is limited to two hours.
+- all-full (tests/all.sh full), journeys and kill/resume ran at commit 9e346b9. Since then src/ and the test .gd files are unchanged; only tests/qa_mutation.sh, tests/qa_full.sh and docs changed.
+- GATE.txt is from the final, clean run of the two mutation stages (tests/qa_full.sh with PART=3, commit 03311d6): 97 of 97 QA mutations caught, engine mutations all caught.
+How earlier attempts failed, and what was changed (failed evidence was not committed):
+- Six long simulations timed out at 1500 s because nine ran at once on four cores: now two waves, 3000 s limit; the batter and bowler career sims were also cut from 4 to 3 careers.
+- M82 (duty order swapped) was MISSED: Q-CAL-03 compared against the code's own table; it now checks the absolute rule. M85 (dual duty ignored in the auto-round) was MISSED: Q-CAL-04b added.
+- M47 was MISSED because the calendar's format key masked the planted overs change: the mutation now plants both. M50, M68, M69 were SKIPPED (stale patterns after the 0.7.0 code): refreshed, each caught (Q-LIFE-15b, Q-JOB-04, Q-JOB-05).
+Not covered by any gate: a physical device, a human playtest, release signing.

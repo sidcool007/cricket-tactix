@@ -1,0 +1,9 @@
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+
+always1  win% 0  avg runs 48.0  avg wkts 1.1  (44708 ms)
+always2  win% 7  avg runs 68.0  avg wkts 2.3  (43881 ms)
+always3  win% 10  avg runs 71.8  avg wkts 3.4  (38205 ms)
+always4  win% 7  avg runs 69.9  avg wkts 3.7  (47658 ms)
+always6  win% 7  avg runs 59.2  avg wkts 7.4  (44061 ms)
+random   win% 13  avg runs 79.0  avg wkts 2.7  (42621 ms)
+smart    win% 27  avg runs 89.2  avg wkts 4.0  (61437 ms)

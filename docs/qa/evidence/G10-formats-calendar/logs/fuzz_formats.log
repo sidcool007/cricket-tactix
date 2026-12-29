@@ -1,0 +1,610 @@
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+WARNING: play_ball refused: phase=break
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:551)
+         [1] _one (res://tests/fuzz_formats.gd:56)
+         [2] _init (res://tests/fuzz_formats.gd:26)
+FUZZF matches=240 checks=2229999 draws=0 ties=0 innings_wins=12 followons=3 declarations=66
+FUZZF RESULT: no violations

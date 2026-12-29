@@ -1,0 +1,301 @@
+         [4] _sec_ux (res://tests/qa_modules.gd:1978)
+WARNING: play_ball refused: intent=3 bowler=-1
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:555)
+         [1] play_out (res://tests/sim_lib.gd:39)
+         [2] _sec_roster (res://tests/qa_modules.gd:2068)
+         [3] _initialize (res://tests/qa_modules.gd:26)
+         [4] _sec_ux (res://tests/qa_modules.gd:1978)
+WARNING: play_ball refused: intent=3 bowler=-1
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:555)
+         [1] play_out (res://tests/sim_lib.gd:39)
+         [2] _sec_roster (res://tests/qa_modules.gd:2068)
+         [3] _initialize (res://tests/qa_modules.gd:26)
+         [4] _sec_ux (res://tests/qa_modules.gd:1978)
+WARNING: play_ball refused: intent=3 bowler=-1
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:555)
+         [1] play_out (res://tests/sim_lib.gd:39)
+         [2] _sec_roster (res://tests/qa_modules.gd:2068)
+         [3] _initialize (res://tests/qa_modules.gd:26)
+         [4] _sec_ux (res://tests/qa_modules.gd:1978)
+WARNING: play_ball refused: intent=3 bowler=-1
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:555)
+         [1] play_out (res://tests/sim_lib.gd:39)
+         [2] _sec_roster (res://tests/qa_modules.gd:2068)
+         [3] _initialize (res://tests/qa_modules.gd:26)
+         [4] _sec_ux (res://tests/qa_modules.gd:1978)
+WARNING: play_ball refused: intent=3 bowler=-1
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:555)
+         [1] play_out (res://tests/sim_lib.gd:39)
+         [2] _sec_roster (res://tests/qa_modules.gd:2068)
+         [3] _initialize (res://tests/qa_modules.gd:26)
+         [4] _sec_ux (res://tests/qa_modules.gd:1978)
+WARNING: play_ball refused: intent=3 bowler=-1
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:555)
+         [1] play_out (res://tests/sim_lib.gd:39)
+         [2] _sec_roster (res://tests/qa_modules.gd:2068)
+         [3] _initialize (res://tests/qa_modules.gd:26)
+         [4] _sec_ux (res://tests/qa_modules.gd:1978)
+WARNING: play_ball refused: intent=3 bowler=-1
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:555)
+         [1] play_out (res://tests/sim_lib.gd:39)
+         [2] _sec_roster (res://tests/qa_modules.gd:2068)
+         [3] _initialize (res://tests/qa_modules.gd:26)
+         [4] _sec_ux (res://tests/qa_modules.gd:1978)
+WARNING: play_ball refused: intent=3 bowler=-1
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:555)
+         [1] play_out (res://tests/sim_lib.gd:39)
+         [2] _sec_roster (res://tests/qa_modules.gd:2068)
+         [3] _initialize (res://tests/qa_modules.gd:26)
+         [4] _sec_ux (res://tests/qa_modules.gd:1978)
+WARNING: play_ball refused: intent=3 bowler=-1
+     at: push_warning (core/variant/variant_utility.cpp:1033)
+     GDScript backtrace (most recent call first):
+         [0] play_ball (res://src/engine/cricket_match.gd:555)
+         [1] play_out (res://tests/sim_lib.gd:39)
+         [2] _sec_roster (res://tests/qa_modules.gd:2068)
+         [3] _initialize (res://tests/qa_modules.gd:26)
+         [4] _sec_ux (res://tests/qa_modules.gd:1978)
+QA Q-CUP-01 PASS League has 7 rounds of 4; every one of the 28 pairs meets exactly once; nobody plays twice in a round
+QA Q-CUP-02 PASS Win = 2 points, tie = 1 each, loss = 0; played/won/lost counted
+QA Q-CUP-03 PASS Net run rate is runs per over scored minus runs per over conceded (hand-worked: 160/20 - 150/20 = +0.50)
+QA Q-CUP-04 PASS NRR for a chase that finishes early uses the balls actually faced (101 off 10 overs = 10.1 rpo against 100 off 20 = 5.0 rpo: +5.10)
+QA Q-CUP-05 PASS Teams level on points and NRR are ordered deterministically by team index (here teams 0,2 tie, then 4,5,6,7 tie, then 1,3 tie)
+QA Q-CUP-06 PASS Over a full simulated league: everyone played 7; wins = losses; points = 2 x decisive + 2 x ties; runs for = runs against
+QA Q-CUP-07 PASS Net run rates across the league sum to about zero (every run scored is a run conceded)
+QA Q-CUP-08 PASS A forfeit is a loss for the forfeiting side (opponent gets 2 points, 1 win) and adds no runs or balls, so net run rates are untouched
+QA Q-CUP-09 PASS A whole Cup played through the Game API ends in 'done' with a champion: 28 league results, semis are 1v4 and 2v3 of the final table, the final is between the semi winners and decides the champion
+QA Q-CUP-10 PASS A user who forfeits every league match is eliminated and the Cup still completes to a champion (no stuck state)
+QA Q-CUP-11 PASS Cup progress (results, round, stage) is identical after the profile is saved and loaded again
+QA Q-DAILY-01 PASS Day numbers are whole UTC days: second 0 and 86399 are day 0, 86400 starts day 1, and a late timestamp lands on the right day
+QA Q-DAILY-02 PASS The daily scenario is a pure function of the UTC day: stable within a day, different on consecutive days, and all 8 scenarios appear equally often in 16 days
+QA Q-DAILY-03 PASS Streak rules: first win starts at 1; the next day adds 1; the same day adds nothing; a missed day restarts at 1; a clock set backwards adds nothing
+QA Q-DAILY-04 PASS The streak shown lapses to 0 after a missed day (without writing anything) and survives yesterday
+QA Q-DAILY-05 PASS Completing the daily twice on one day counts once; a loss changes nothing; the next day opens again and extends the streak; a 3-day gap restarts it at 1 while 'best' keeps 2
+QA Q-DAILY-06 PASS Moving the device clock backwards cannot replay the daily or grow the streak (done_day in the future still counts as done)
+QA Q-DAILY-07 PASS Playing the daily scenario through the real completion path: losses leave the streak alone; the first win records exactly once even if the result is submitted twice
+QA Q-DAILY-08 PASS Daily progress survives a save and reload
+QA Q-CAR-01 PASS After 8 matches, every career total equals an independent recount from the scorecards (matches, wins, runs, wickets, fours, sixes, highest score)
+QA Q-CAR-02 PASS Best bowling is the best figures of any of the user's bowlers across matches (most wickets, then fewest runs)
+QA Q-CAR-10 PASS Best bowling comparison: more wickets wins, the same wickets are decided by fewer runs, equal figures do not replace, the first spell replaces nothing
+QA Q-CAR-03 PASS Match history has one entry per match, newest first, each with the real result text
+QA Q-CAR-04 PASS Submitting the same finished match three times counts it once
+QA Q-CAR-05 PASS An interrupted, restarted or abandoned quick match changes no statistic and adds no history
+QA Q-CAR-06 PASS A Challenge adds no matches, wins, runs, wickets, highest score or XP to the career (stars only)
+QA Q-CAR-07 PASS History keeps the latest 40 matches while the career counter keeps counting (45 played)
+QA Q-CAR-08 PASS The whole career is identical after the app restarts (profile saved and loaded)
+QA Q-CAR-09 PASS Reset career wipes stats, history, stars, achievements, cups, the Cup in progress, daily and XP, keeps the settings, and the reset is what is on disk
+QA Q-ACH-01 PASS Match achievements (win, Veteran, Legend, super over, century, fifty, 8 sixes, four-for, defend-low) unlock at the stated threshold and not one below it (19 boundary cases)
+QA Q-ACH-02 PASS Cumulative achievements (10 and 25 wins, 25 matches, 1,000 runs, 100 wickets) unlock exactly when the career total crosses the threshold
+QA Q-ACH-03 PASS Level, streak and star achievements: level 5 starts at exactly 150+300+450+600 XP; a best daily streak of 3 unlocks On a Roll; 10 stars unlock Challenge Hunter
+QA Q-ACH-04 PASS A replay that earns fewer stars never lowers the stars already earned; the total adds the best per challenge
+QA Q-ACH-05 PASS An achievement is unlocked once and its first unlock time is never overwritten
+QA Q-CHAL-01 PASS All 8 challenges start in exactly the state their definition says: role, overs, difficulty, wickets down, balls left, runs needed, pitch, and none is already decided
+QA Q-CHAL-02 PASS The 8 challenges are genuinely distinct (no two share role, overs, target, balls, wickets and mode)
+QA Q-CHAL-03 PASS Playing each challenge to the end: stars are 0 on a loss and 1-3 on a win, the stars are stored, and a replay starts from a fresh match
+QA Q-CHAL-04 PASS Every challenge reaches a recorded result (win, loss or tie) and never hangs
+QA Q-CHAL-05 PASS Challenge stars persist across a restart
+QA Q-SET-01 PASS Defaults exist for every setting the UI reads (master, sfx, crowd, music, mute, anim, hints, vibrate, calm, diff, overs, team)
+QA Q-SET-02 PASS The master slider and the mute switch change the real audio bus (0.5 is quieter than 0.9; mute mutes; unmute restores)
+QA Q-SET-03 PASS Every setting survives an app restart (profile reload)
+QA Q-SET-04 PASS Coach hints are available on Rookie and Pro only; the setting can only switch them off, never force them on for Veteran or Legend
+QA Q-SET-05 PASS The animation-speed setting indexes the real speeds (0 = skip, 1 = 1x, 2 = 2x)
+QA Q-SET-06 PASS Every sound effect and haptic pattern named in the code exists (a missing name would fail silently)
+QA Q-DATA-01 PASS 8 teams; each squad has 14+ players, a wicketkeeper, and every bowler has a non-empty repertoire
+QA Q-DATA-02 PASS All 120 players have unique ids and unique names; every skill is within 0 to 100
+QA Q-DATA-03 PASS Every team's default XI is 11 distinct players and passes validation
+QA Q-DATA-04 PASS XI validation rejects: a player selected twice, an index outside the squad, 10 players, and no keeper
+QA Q-DATA-05 PASS In T20, T10 and T5 every default XI has enough eligible bowlers to bowl all the overs within the per-bowler quota
+QA Q-DATA-06 PASS 6 venues with a pitch type each, using exactly the 5 pitch types the engine knows
+QA Q-DATA-07 PASS The format, difficulty, XI order and keeper chosen in setup arrive in the match engine unchanged (10 overs, Veteran, reversed batting order)
+QA Q-PROF-01 PASS A profile saved by an older build (missing fields) loads: its data is kept and every missing field gets its default
+QA Q-PROF-02 PASS A damaged profile file is reported (profile_damaged), set aside as profile.sav.corrupt, and a fresh default career starts
+QA Q-PROF-03 PASS If the live profile file is damaged but the backup is good, the backup is used and nothing is reported as lost
+QA Q-PROF-04 PASS Successive writes always leave a readable profile on disk (write, verify, rotate to .bak)
+QA Q-PROF-05 PASS A save from a newer, unknown format version is refused rather than half-read
+QA Q-REC-01 PASS A match that finished but was killed before its result was recorded is recovered exactly once at the next launch: counted in the career (matches, runs, wickets) and not offered as a resumable match
+QA Q-REC-02 PASS Recovering twice does nothing the second time (no double counting)
+QA Q-REC-03 PASS A stale finished-match file for a match that was already recorded is cleared without counting it again
+QA Q-REC-04 PASS A finished Cup match found after a kill is recorded once and the Cup advances one round (round 1, one result for the user)
+QA Q-REC-05 PASS A match killed at the toss, mid-over, at the innings break or in the second innings resumes with exactly the saved state and is offered for resume
+QA Q-REC-06 PASS Killing and resuming after every single ball gives the identical final match as playing straight through (real save file on disk each time)
+QA Q-REC-07 PASS If the newest save file is torn, the match resumes from the previous good checkpoint (one ball earlier) instead of being lost
+QA Q-REC-08 PASS The AI's next-over preparation (bowler and field) is identical on the original and on a copy restored from a save, at 53 over boundaries across all four difficulty levels
+QA Q-ARCH-01 PASS No network code anywhere in the game: no HTTP, sockets, multiplayer, browser or shell calls (offline-first, no telemetry)
+QA Q-ARCH-02 PASS The match engine (src/engine) knows nothing about UI, audio, input, scenes or the Game autoload (engine-authoritative, independent of presentation)
+QA Q-ARCH-03 PASS Exactly two autoloads (Game, Sfx): global state is limited to the app/profile manager and the audio player
+QA Q-ARCH-04 PASS The Android build requests only the VIBRATE permission (no internet, storage, location, camera, microphone)
+QA Q-ARCH-05 PASS Portrait only, 720x1280 base canvas with expand stretch, immersive mode on, 32- and 64-bit ARM, no x86 in the release
+QA Q-ARCH-06 PASS No machine-specific absolute paths in game code, tests or tools (nothing that only works on one computer)
+QA Q-ARCH-07 PASS No credentials or tokens committed in game code, tests or tools
+QA Q-ARCH-08 PASS Debug and developer hooks are inert in a normal launch: every dev mode needs an explicit command-line flag or a marker file the player never creates
+QA Q-ARCH-10 PASS The version number shown in the game (project.godot) equals the version of the Android build (export preset): the menu must not say a different version from the APK
+QA Q-ARCH-09 PASS Saved structures are versioned: the save wrapper has a format version, the profile has 'v', rules have 'version', a match has 'v'
+QA Q-SETUP-01 PASS Defaults: T20, Pro difficulty, two different teams, step 1 of 3, an 11-player XI that passes validation with a keeper and a captain
+QA Q-SETUP-02 PASS Format, difficulty, opponent and a hand-made batting order are all still there after jumping MATCH, TEAMS, SQUAD, MATCH, SQUAD
+QA Q-SETUP-03 PASS Choosing another team replaces the XI with that team's default (valid, keeper in it), not the old team's players
+QA Q-SETUP-04 PASS An XI with 10 players, a repeated player, no keeper or too few bowlers disables START MATCH, shows a reason, and does not start a match
+QA Q-SETUP-05 PASS START MATCH hands the engine exactly what was chosen, in T20, T10 and T5 separately: overs, bowler quota, powerplay, difficulty, venue, opponent, XI in the chosen batting order, captain, keeper; the match opens at the toss
+QA Q-SETUP-06 PASS Moving players around the batting order keeps the same captain and the same keeper (they follow the player, not the position)
+QA Q-SETUP-07 PASS All six formats (T5, T10, T20, The Hundred, ODI, Test) are startable from the setup screen and the match gets that format's rules
+QA Q-SETUP-08 PASS A Cup match starts from the squad step alone, as the scheduled fixture, with the Cup's difficulty and 20 overs
+QA Q-ACC-01 PASS The innings total equals the sum of the runs of every ball in the log (24 matches, 48 innings, 555 overs, 210 wickets, 9 maidens)
+QA Q-ACC-02 PASS Each bowler's runs conceded equal the log (byes and leg-byes are not charged to the bowler) (24 matches, 48 innings, 555 overs, 210 wickets, 9 maidens)
+QA Q-ACC-03 PASS Each bowler's balls, wickets (run-outs excluded), wides and no-balls equal the log (24 matches, 48 innings, 555 overs, 210 wickets, 9 maidens)
+QA Q-ACC-04 PASS Maidens equal an independent recount (an over of six legal balls with no runs charged) (24 matches, 48 innings, 555 overs, 210 wickets, 9 maidens)
+QA Q-ACC-05 PASS Balls faced by each batter equal the log (wides are not faced, no-balls are) (24 matches, 48 innings, 555 overs, 210 wickets, 9 maidens)
+QA Q-ACC-06 PASS Partnership runs and balls add up to the innings total, including the unfinished partnership (24 matches, 48 innings, 555 overs, 210 wickets, 9 maidens)
+QA Q-ACC-07 PASS Fall of wickets: one entry per wicket, in order, scores never decrease and never exceed the total (24 matches, 48 innings, 555 overs, 210 wickets, 9 maidens)
+QA Q-ACC-08 PASS Batter states are consistent: dismissed count equals wickets, at most two at the crease, nobody 'yet to bat' has a score (24 matches, 48 innings, 555 overs, 210 wickets, 9 maidens)
+QA Q-ACC-09 PASS The per-over strip data agrees with the totals and no over has more than six legal balls (24 matches, 48 innings, 555 overs, 210 wickets, 9 maidens)
+QA Q-ACC-10 PASS Over text is whole overs.balls: 0 balls = 0.0, 6 = 1.0, 7 = 1.1, 119 = 19.5, 120 = 20.0
+QA Q-ACC-11 PASS The live scoreboard (score, overs, target, runs needed, balls left, required and current run rate, projection) shows exactly the independently computed text in 39 real match states, first innings and chases
+QA Q-COMM-01 PASS Commentary narrates exactly what the engine resolved for every legal combination of extra (none, wide, no-ball) x dismissal (none, bowled, lbw, caught behind, stumped, hit wicket, run out, caught, caught and bowled) x boundary x runs x free hit (68 combinations): each dismissal, extra, boundary and run count is stated, and nothing that did not happen is claimed
+QA Q-OVL-01 PASS The bowler-and-field overlay opens at the start of the user's over, and tapping bowlers and field presets (without START OVER) and then closing it changes nothing in the match
+QA Q-OVL-02 PASS START OVER commits exactly what was picked: the bowler on the second card and the DEFENSIVE field now stand in the match
+QA Q-OVL-03 PASS Android Back opens the pause menu and Back again closes it without touching the match; SAVE & EXIT writes the exact current state to disk and the match is then offered for resume
+QA Q-HOW-01 PASS How To Play teaches the five intents (1, 2, 3, 4 or 6), bowling choices and field presets, and promises nothing the game does not have (no ODI, multiplayer, currency, online)
+QA Q-HOW-02 PASS How To Play opens automatically once on the first launch, can be skipped, and can be reopened from the menu and from Settings
+QA Q-ODDS-01 PASS The odds for all five shots and for every delivery add up to 100%, and asking for them changes nothing in the match and gives the same answer twice
+QA Q-ODDS-02 PASS The percentages the engine hands to the screen are what the resolver really produces: 4 situations x 20,000 resolved balls (spread over every delivery the bowler can bowl), every outcome within 1.3 percentage points of the displayed figure (3 standard errors of the sample; the old top-3-sector estimate was 4-5 points off)
+QA Q-ODDS-03 PASS Ratings move the odds the right way: a better batter is dismissed less and hits more sixes; a better bowler dismisses more and concedes fewer sixes
+QA Q-ODDS-04 PASS A weak opener (60) against a world-class bowler (85) is in real trouble, in 4 different situations: dismissal chance at least 1.6x (on average 1.8x) that of an elite batter against a weak bowler and 1.12x an equal contest, at least 1.5x fewer sixes, 3 points more dots
+QA Q-ODDS-05 PASS The odds depend only on what the batter can see: changing the random seed and ball counter (the hidden future) does not change them
+QA Q-ODDS-06 PASS The five shot tiles show 'avg' and 'out' equal to the engine's numbers, the ODDS button is there while batting, and its table shows the engine's six and out chances
+QA Q-ODDS-07 PASS While bowling, each delivery tile shows the engine's wicket chance and runs a ball for the chosen line and plan, and the button reads FIELD
+QA Q-CONT-01 PASS Every squad has 15 different surnames (no clone families) and all 120 players in the world have different surnames
+QA Q-CONT-02 PASS No surname or part of a surname on the best-effort list of well-known real cricketers (a guard, not a legal clearance)
+QA Q-CONT-03 PASS Every player has an age (18 to 39) and a potential that is at least his current rating; players of 22 or younger have more room to grow than players of 30 or older
+QA Q-CONT-04 PASS Inside every squad there are stars and weak links (rating spread of at least 4.5) and the world runs from at most 62 to at least 85
+QA Q-CONT-05 PASS Plain-language tags read the player's own numbers: a batter weak against the short ball is told so, a leg-spinner with big turn, accuracy and variation is told so, and never more than three tags
+QA Q-CONT-06 PASS The world is generated identically every time (same seed gives the same players, ages and potentials)
+QA Q-UX-01 PASS Possessives are written correctly: Kulkar's, Titans', Hossen's (no "Titans's")
+QA Q-UX-02 PASS The bowler picker shows, for every available bowler, his rating, wicket chance and runs a ball against the batter on strike (equal to the engine's figures), best-rated first
+QA Q-UX-03 PASS The result summary shows runs over the match for both innings: each line ends on the innings total and never goes down
+QA Q-UX-04 PASS The menu has no duplicated entry: PLAY leads to the mode choice (Quick Match, Cup, Challenges) and the card grid holds only Teams, My Stats, How To Play and Settings; a Cup in progress is one tap away
+QA Q-UX-05 PASS Tips are shown once, at the moment they matter (first batting decision, first bowler choice), are remembered on disk and survive a career reset; the menu offers the career in progress
+QA Q-ROST-01 PASS Typed names are cleaned: control and direction-override characters removed, spaces collapsed, trimmed, limited to 24 characters, and a name without any letter is refused
+QA Q-ROST-02 PASS Applying edits renames the team, its code and the player, ignores unknown ids, never touches ratings, roles or ids, and does not modify the world it was given
+QA Q-ROST-03 PASS Copy then paste is lossless: exporting every name and importing it again rebuilds exactly the same world
+QA Q-ROST-04 PASS A bad paste (empty, not JSON, wrong format, damaged entries, nameless players, bad codes, oversize) is rejected with a message and changes nothing; unknown ids in an otherwise good paste are counted and skipped
+QA Q-ROST-05 PASS Edits are saved in the profile, are still there after a restart, and survive a career reset (they are content, not progress); an empty roster restores the original world
+QA Q-ROST-06 PASS A renamed player and team appear in the match: team names and abbreviations in the state, the player in the ball log, commentary and the saved match
+QA Q-ROST-07 PASS The editor screen produces exactly the edits typed (cleaned), and a blank field means the original name
+QA Q-LIFE-01 PASS A new career builds 4 leagues of 8 teams with 15-player squads, every player and team id unique, valid XIs and different surnames in every squad, and each league stronger than the one below (club 57, state 64, franchise 70, international 76)
+QA Q-LIFE-02 PASS The career world is deterministic: the same seed builds the same world, a different seed a different one
+QA Q-LIFE-03 PASS A season rollover ages everyone by one year, keeps squads at 15 with the same roles and unique ids, retires only players who turn 36 or more and replaces them with 17 to 19 year olds
+QA Q-LIFE-04 PASS Development has the right shape: young players (23 or less) gain on average (+2.56), veterans (33 or more) lose on average (-1.62)
+QA Q-LIFE-05 PASS Promotion and relegation work: a champion moves up with the same team and squad, a bottom side moves down, the bottom league cannot be left downwards nor the top league upwards, and every league still has 8 teams with 32 different teams in the world
+QA Q-LIFE-06 PASS After a season: history has an entry, the season number rose, the phase is the off-season, three academy prospects (age 17 to 19) are offered and no Cup is running
+QA Q-LIFE-07 PASS Signing a prospect puts him in the squad, releases one player, keeps 15 players and at least one wicketkeeper, and clears the offer; a bad index signs nobody
+QA Q-LIFE-08 PASS A career is saved in its own file and comes back exactly as it was; ending the career deletes the file
+QA Q-LIFE-09 PASS A damaged career file is set aside and reported, never replaced silently or crashing the game
+QA Q-LIFE-10 PASS Inside a career the Cup screens see the league's teams and the career's Cup; saving the profile there never writes the career's Cup into the profile (xp is saved, tournament stays empty) and leaving restores the base world
+QA Q-LIFE-11 PASS A career match is played in the league's format (Club: 10 overs), is tagged as a career match, and if the app is killed at the final ball it is recorded into the career's season (once) and not into the base Cup
+QA Q-LIFE-13 PASS A created cricketer is in the squad as typed (name cleaned, role, left-hand bat, leg-spin), 18 years old with room to grow, and in all 32 combinations of role and club the squad stays 15 and the XI with him in it is valid
+QA Q-LIFE-14 PASS Focus mode: only the person's player is ever the person's decision (28 of 129 balls), never anyone else's batting or bowling, the bowler of an over is never chosen by the person, and the match plays to a result
+QA Q-LIFE-15 PASS The player's match figures are read from the real scorecard (runs 20, wickets 0) and match points follow a fixed formula
+QA Q-LIFE-20 PASS A created player gets to play: over 10 matches each, batters and keepers face a ball in at least 85-90% of them, all-rounders bat and bowl in at least 80%, bowlers bowl in at least 90% (never a string of matches without involvement)
+QA Q-LIFE-15b PASS A player's season decides his level, not his team's table: strong figures (40 points a match) call him up to the next league and into a squad there (he keeps his club place as well: a call-up adds a team); poor figures (4 a match) drop him a level; middling figures keep him; the team itself is never promoted
+QA Q-LIFE-16 PASS A player's career ends at 40: at 39 the next season turns him 40 and the career is marked retired, and before that he is never retired automatically
+QA Q-LIFE-17 PASS The training focus matters: after one off-season with POWER the player's power is higher than the identical player without it (81 against 79) and unrelated skills are the same
+QA Q-LIFE-19 PASS On the match screen in a player career the team's other balls are played for you and the five shots appear when your player is on strike; SIM OVER is hidden, ODDS is offered
+QA Q-LIFE-18 PASS The create-a-cricketer form shows bowling styles only for bowlers and starts a player career with exactly what was chosen (name cleaned, bowler, left-handed, leg-spin)
+QA Q-LIFE-12 PASS The career screen works end to end: new career offers the two kinds and a club and starts one; after a season it offers three prospects and signing one changes the squad; the next season starts; ending asks first and then deletes the career
+QA Q-LIFE-25 PASS Fault injection: a career, a saved match and a cup with the wrong shape (valid checksum) are refused without an error, and one bad profile field keeps its default while the other fields load
+QA Q-LIFE-21 PASS After 12 simulated off-seasons every team in all four leagues still has a valid default XI (five bowling options, a keeper, a legal mix)
+QA Q-LIFE-22 PASS Ratings do not drift over a long career: each league's average player rating stays within 1.5 points of where it started after 12 seasons
+QA Q-LIFE-23 PASS The default XI always contains five real bowling options when the squad has them
+QA Q-LIFE-24 PASS Signing an academy prospect replaces a player of the same role (the batters, bowlers and all-rounders in a squad cannot be eroded by signings)
+QA Q-ASSIST-01 PASS The batting stance changes the coach's risk: over 90 real decisions DEFEND takes a lower wicket chance than BALANCED, which takes a lower one than ATTACK, and ATTACK scores faster than DEFEND
+QA Q-ASSIST-02 PASS The coach only reads the match: asking for a decision changes nothing and asking twice gives the same answer
+QA Q-ASSIST-03 PASS The coach bowls inside the captain's plan: the plan, line and ball type that were chosen are the ones bowled; AUTO and an impossible ball type still give a legal delivery (24 balls checked)
+QA Q-ASSIST-04 PASS The coach picks a legal bowler every over and a legal field preset that follows the situation (at least 3 different presets across 4 matches; the first over gets the powerplay or spin-attack field)
+QA Q-ASSIST-06 PASS The assistant coach never picks an injured player while 11 are fit (valid XI with five bowlers), the engine rejects an XI that includes one with a clear message, and a squad with too few fit players still fields 11
+QA Q-ASSIST-07 PASS Healing counts down one match per round for everyone injured, a player whose time is up is fit again, and the same round never counts twice
+QA Q-ASSIST-08 PASS A season of injuries is deterministic for a given career and never touches the person's own player
+QA Q-ASSIST-09 PASS The injury rate is plausible: between 0.4 and 6 notes (injuries and recoveries) a season for the user's team, and the off-season heals six matches of injury
+QA Q-ASSIST-10 PASS The off-season heals six matches of injury: 8 left becomes 2, 4 left is fit
+QA Q-ASSIST-11 PASS A custom field: illegal layouts (eight fielders, off the ground, too many outside the circle) are refused with a reason and change nothing; a legal one is accepted, named in cricket terms, used by the engine and survives a save and reload
+QA Q-ASSIST-12 PASS A custom field changes the odds the way cricket says it should: with every fielder on the rope a boundary attempt is less likely to reach the fence than with everyone in the ring
+QA Q-ASSIST-13 PASS Placing a fielder: tapping a spot on the ground gives back exactly the angle and distance that draw there (both hands, 80 spots, worst error 0.0000)
+QA Q-ASSIST-05 PASS A match played entirely by the coach finishes and is identical when played again (deterministic, no refused ball)
+QA Q-JOB-01 PASS A new coach career starts with exactly one job, at the chosen club: a board objective, board/fan/squad meters inside 0-100, a starting reputation, and a save that passes validation
+QA Q-JOB-02 PASS The board's objective follows the squad's rating rank: a patient board asks for one place less than the paper rank, a balanced one for the paper rank, a demanding one for one more; the best side must win the league, the weakest only avoid the bottom two, and a country always wants the play-offs
+QA Q-JOB-03 PASS A coach holds at most one club and one country: a national offer adds a second job, a second national or club job replaces the first, three jobs or two clubs fail validation, and a team he already coaches cannot be accepted again
+QA Q-JOB-04 PASS A coach with a club and a country plays two Cups in one season (the club first, then the country), each judged by its own board; the season then ends in the off-season with the windows cleared, one season counted and one review per Cup saved
+QA Q-JOB-05 PASS Every round the board, fans and squad react to the user's results: wins raise and losses lower board confidence and fan mood; an upset moves them more than an expected result; the same result is never counted twice; forty wins or forty losses stay inside 0-100; identical inputs give identical meters
+QA Q-JOB-06 PASS A season is judged against the board's objective: a board that has lost faith (confidence at or below 15) sacks the coach and his reputation falls; a champion who beat the target keeps the job and gains reputation; a sacked coach is always offered a club job, cannot start a season without one, and can after accepting
+QA Q-JOB-07 PASS Job offers follow reputation and experience: nobody offers a State or Franchise job below 34 or 54 reputation, a country needs 70 reputation and two seasons as a coach, a coach never receives an offer for the team he already has or a second national job, and there are never more than three offers
+QA Q-JOB-08 PASS Players expect to play: a star left out of the side for several rounds becomes unhappy and drags the squad spirit below what it would have been, and when the spirit is low at the end of the season he asks to leave and a teenager of the same role takes his place (the squad stays 15; with a happy squad nobody leaves)
+QA Q-JOB-09 PASS The fans matter to the board: the same season with fans below 30 ends with board confidence 6 lower than with neutral fans
+QA Q-JOB-10 PASS A career saved before jobs existed still loads and is given a job at its own team (a season under way gets its one window), the upgrade is idempotent, and damaged job data (a text instead of a list, confidence 150, two clubs, two captaincies in one slot) is rejected
+QA Q-JOB-11 PASS The job system is deterministic: the same seed gives the same season, board verdict, reputation and offers, and asking for the offers again changes nothing
+QA Q-JOB-12 PASS A coach can resign only between seasons; it costs two reputation, and a coach with no job and no offer is given offers at once
+QA Q-JOB-13 PASS The coach's career screen shows the board's objective with three meters (board, fans, squad); a sacked coach sees the offers with an ACCEPT button each and a disabled carry-on button, and accepting one gives him a job and unlocks the next season
+QA Q-JOB-14 PASS Through the app's own calls a two-team season is played in calendar order and judged league by league: finishing the club's league (window_done) switches the career to the country's league and its completed Cup, which the Cup screens can show, and finishing that ends the season in the off-season
+QA Q-CAP-01 PASS A new player is nowhere near the captaincy: not eligible, no offer, no captaincy, and the requirement list says what is missing (age, seasons with the team, matches, temperament, reputation)
+QA Q-CAP-02 PASS Captaincy is earned: a player who meets every requirement is eligible, and missing any single one (age 23, one season with the team, 24 matches, temperament 54, reputation below the club standard) makes him ineligible
+QA Q-CAP-03 PASS Meeting the standard makes a player a candidate, not the captain: over 40 seasons the board offers the captaincy between 35% and 75% of the time, always the same answer for the same season, and never to a player who is not eligible
+QA Q-CAP-04 PASS A captain leads one team per slot (club or league, state, country) and in the formats that team plays: accepting works once, the same slot cannot be taken twice, the slots follow the leagues and a captaincy records its formats
+QA Q-CAP-05 PASS A captain has expectations to meet: finishing far below the objective without leading by example loses the armband (and five reputation) and the board will not consider him again for three seasons; a captain who wins the league keeps it and the board's confidence rises
+QA Q-CAP-06 PASS A call-up that only adds a team keeps the old captaincy; leaving a team (here the club slot goes to a league team) hands that captaincy over and records it
+QA Q-CAP-07 PASS A player's reputation follows his figures against what his level asks: a strong season raises it, a poor one lowers it, and the same season adds less to a famous name
+QA Q-CAP-08 PASS In a player career the AI captain picks the bowler and field for the person's side; once he is the captain the match leaves the bowler and field to him (no bowler is chosen for him)
+QA Q-CAP-09 PASS The player's career screen lists what he still has to earn for the captaincy; when the board offers it, ACCEPT and NOT NOW appear, and accepting makes him captain with the board, fan and team meters on screen
+QA Q-CAP-10 PASS On the real match screen a captain whose team bowls is shown the bowler sheet and no bowler is chosen for him; a player who is not the captain gets the AI captain's bowler and no sheet
+QA Q-FMT-01 PASS Each of the six formats is a rules dictionary with its own overs, balls per over and bowler quota (T5 5/6/1, T10 10/6/2, T20 20/6/4, Hundred 20 sets of 5 with 4 sets a bowler, ODI 50/6/10, Test unlimited), and the id is recoverable from the dictionary
+QA Q-FMT-02 PASS An ODI limits the fielders outside the circle by phase: two in overs 1-10, four in 11-40, five in 41-50, and the engine's legalised field respects the powerplay limit
+QA Q-FMT-03 PASS The Hundred is 100 balls in sets of five: an innings ends at 100 legal balls or ten wickets, no bowler bowls more than 20 balls, and the over counter ticks every five
+QA Q-FMT-04 PASS An ODI is 50 overs: an innings ends at 300 legal balls or ten wickets, no bowler bowls more than ten overs, and a chase ends the moment the target is passed
+QA Q-FMT-05 PASS Each format has its own tempo: over 6 matches each, ODI scores clearly slower per over than T20 (about 5.5-6.2 against 7.8-8.8)
+QA Q-FMT-06 PASS In a Test the batting side can declare (only after a ball has been bowled and never in the last innings): the innings closes, the other side bats next with no target, and a second declaration in the same break is refused
+QA Q-FMT-07 PASS When the person's side leads by 200 or more after the second innings he is offered the follow-on (a lead of 150 is not enough): the match waits for his answer, enforcing makes the other side bat again (innings 3, no target), and the answer cannot be given twice
+QA Q-FMT-08 PASS A Test won by an innings is recognised: 400 declared, then 120 and 100 all out is a win by an innings and 180 runs without a fourth innings, and the result text says so
+QA Q-FMT-09 PASS Over 14 simulated Tests every result is consistent with the innings (margins recomputed from the totals, no more than four innings, never past the last day), and the results are a believable mix of decisive results
+QA Q-FMT-10 PASS A Test is deterministic and resumable: two copies of the same mid-match state finish with the same result, scores and ball count
+QA Q-SPD-01 PASS There are four speeds, SKIP, 1x, 2x and 3x, each faster than the one before (the pause after a ball shrinks), and the labels say what they are
+QA Q-CAL-01 PASS Every competition in the calendar has one week for each of the person's fixtures (the league rounds, then the semi-final if there is one, then the final) in increasing order within a 40-week season, and between them they use T10, T20, The Hundred, ODI and Test
+QA Q-CAL-02 PASS A state side plays the State T20 Trophy, the One-Day Cup and the Championship; the country adds a Test series and one world event a season: the World T20 in even seasons, the World One-Day Championship in seasons 1, 5, 9 and the World Test Championship in seasons 3, 7, 11
+QA Q-CAL-03 PASS A player with a state team, a league team and a country sees the clashes in his calendar: in every week where two of his teams play, the team of higher duty is marked ON DUTY and each other team WITHOUT YOU with the team that has him
+QA Q-CAL-04 PASS When his country plays in the same week as his state side, the state side's fixture is played without him at once: it is recorded as one he missed, he is not in the batting or bowling lines of that match, a stand-in captain leads and a note tells him what happened
+QA Q-CAL-04b PASS A fixture played without him leaves him out of the XI even when he is the best player in the squad, and he is in it when he is available
+QA Q-CAL-05 PASS The higher duty always has him: no fixture of the country is ever played without him while a lower team's is, over a whole season (country items have no absences)
+QA Q-CAL-06 PASS A match he missed still counts for his team's table (the side played), but not for his own figures: matches played by him are the team's matches minus the ones he missed
+QA Q-CAL-07 PASS When every Cup is over the leagues are judged one after another (one summary for each team he is with), the season advances once, his teams stay one per level with at most three and never a club together with a league team, and the career points at his highest team
+QA Q-CAL-08 PASS A call-up adds a team (club to state keeps the club; the franchise league takes the club's place; the country is a third team) and a drop takes the highest away, and the person's player is in exactly the squads of the teams he is with
+QA Q-CAL-09 PASS A season is deterministic: two careers with the same seed and the same choices play identical Cups in every competition
+QA Q-CAL-10 PASS A saved career keeps its calendar: after loading, every competition's Cup is back, the Cup on screen is the calendar's active one, and a finished season is still finished
+QA Q-CAL-11 PASS A short Cup (four league rounds, then the top two in a final) is valid, plays to a champion and records one fixture per round for the user
+QA Q-CAL-12 PASS A coach with a club and a country also has clashes: the country has him, the club's match is run by the assistant coach and counted as an absence against the board's patience (when the two overlap)
+QA Q-ACT-01 PASS A coach can lift the fans: meeting the fans costs two morale points and raises the fans' mood, an action he cannot afford is refused with the reason, and a stand that is already full gains less than one that is empty
+QA Q-ACT-02 PASS Morale points are earned by playing (half a point a match, up to eight) and an action changes only the three meters and the points: nothing else of the post, and no number the match engine reads
+QA Q-ACT-03 PASS Briefing the board helps less in a losing slide (three defeats in a row) than when results are mixed: a board wants results, not talk
+QA Q-ACT-04 PASS A captain can rally the dressing room and raise the fans and the team's backing; a player who is not a captain has no such actions; a coach-only action is not offered to a captain and the other way round
+QA Q-ACT-05 PASS The coach's hub shows LIFT THE MOOD with an action button each in season; pressing one spends its morale points; the hub has a CALENDAR button during the season
+QA SUMMARY 217 checks, 0 failed
+WARNING: 8 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 190 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
+ERROR: 14 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+ERROR: 107 RID allocations of type 'PN18TextServerAdvanced22ShapedTextDataAdvancedE' were leaked at exit.
+ERROR: 2 RID allocations of type 'PN18TextServerAdvanced12FontAdvancedE' were leaked at exit.
+[truncated to the last 300 lines; original 1344605 bytes]
