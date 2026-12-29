@@ -155,6 +155,18 @@ func balls_total() -> int:
 		t += n.balls
 	return t
 
+func balls_left(inn: Dictionary = {}) -> int:
+	## Balls the innings can still use: its overs in a limited-overs match, the time left in the whole match in a Test.
+	var n: Dictionary = cur() if inn.is_empty() else inn
+	if Rules.is_test(n.rules):
+		return maxi(Rules.test_total_balls(n.rules) - balls_total(), 0)
+	return n.rules.overs * Rules.bpo(n.rules) - n.balls
+
+func test_day() -> int:
+	## 1-based day of a Test (the whole match counts balls, 90 overs a day).
+	var r: Dictionary = s.rules
+	return mini(balls_total() / maxi(int(r.get("day_overs", 72)) * Rules.bpo(r), 1) + 1, int(r.get("days", 5)))
+
 func over_text(balls: int) -> String:
 	var B: int = Rules.bpo(cur().rules) if s.cur >= 0 else 6
 	return "%d.%d" % [balls / B, balls % B]
@@ -198,6 +210,13 @@ func start_next_innings() -> void:
 	## Called from the innings break (or after a tied match goes to a super over).
 	var prev: Dictionary = cur()
 	var r: Dictionary = prev.rules
+	if Rules.is_test(r) and s.has("test_next"):
+		var nx: Dictionary = s.test_next
+		s.erase("test_next")
+		s.inn.append(_new_innings(int(nx.bat), 1 - int(nx.bat), r, int(nx.target)))
+		s.cur += 1
+		s.phase = "play"
+		return
 	var target: int = prev.runs + 1
 	s.inn.append(_new_innings(prev.bowl, prev.bat, r, target))
 	s.cur += 1
@@ -338,22 +357,38 @@ func valid_delivery(dv: Dictionary) -> bool:
 func info() -> Dictionary:
 	var inn := cur()
 	var B: int = Rules.bpo(inn.rules)
-	var max_balls: int = inn.rules.overs * B
-	var left: int = max_balls - inn.balls
+	var left: int = balls_left(inn)
 	var crr: float = inn.runs * float(B) / maxi(inn.balls, 1)
 	var d := {"runs": inn.runs, "wkts": inn.wkts, "balls": inn.balls, "overs": over_text(inn.balls), "left": left, "crr": crr,
 		"target": inn.target, "need": 0, "rrr": 0.0, "chasing": inn.target > 0, "powerplay": in_powerplay(inn),
 		"pp_over": inn.balls / B + 1, "bpo": B, "pp_total": inn.rules.powerplay_overs, "max_overs": inn.rules.overs, "inn_no": s.cur + 1, "so": inn.so}
+	if Rules.is_test(inn.rules):
+		d["test"] = true
+		d["day"] = test_day()
+		d["lead"] = test_lead()
 	if inn.target > 0:
 		d.need = maxi(inn.target - inn.runs, 0)
 		d.rrr = d.need * float(B) / maxi(left, 1)
 	return d
 
+func _frac(inn: Dictionary, over: int) -> float:
+	## How far through the innings the ball is (drives the new-ball and death-over effects). A Test has no end to measure against: the ball is new
+	## every 80 overs and the death-over surge never applies.
+	if Rules.is_test(inn.rules):
+		return float(over % 80) / 80.0 * 0.7
+	return float(over) / float(inn.rules.overs)
+
+func _wear() -> float:
+	var r: Dictionary = s.main_rules
+	if Rules.is_test(r):
+		return clampf(float(balls_total()) / float(Rules.test_total_balls(r)), 0.0, 1.0)
+	return clampf(balls_total() / (2.0 * r.overs * float(Rules.bpo(r))), 0.0, 1.0)
+
 func _pressure(inn: Dictionary, card: Dictionary) -> float:
 	var p: float = minf(float(inn.dot_streak), 6.0) / 6.0 * 0.45
 	if inn.target > 0:
 		var B: int = Rules.bpo(inn.rules)
-		var left: int = inn.rules.overs * B - inn.balls
+		var left: int = balls_left(inn)
 		if left > 0:
 			var par: float = Rules.par_rate(inn.rules)
 			var rrr: float = (inn.target - inn.runs) * float(B) / left
@@ -412,7 +447,7 @@ func ball_ctx(intent: int, dv: Dictionary, preset: String = "", bowler_i: int = 
 		"dtype": dv.type, "line": dv.get("line", "stumps"), "tactic": dv.get("tactic", "none"),
 		"bat_form": s.form[inn.bat][inn.striker], "bat_conf": card.conf, "bat_balls": card.balls,
 		"pressure": _pressure(inn, card), "bowl_fat": maxf(fat, 0.0), "bowl_morale": -minf(4.0, recent * 1.5),
-		"rep_pen": rep_pen, "read_pen": read_pen, "rep_n": rep, "venue": s.venue, "over": over, "frac": float(over) / float(inn.rules.overs), "wear": clampf(balls_total() / (2.0 * s.main_rules.overs * float(Rules.bpo(s.main_rules))), 0.0, 1.0), "tempo": inn.rules.get("tempo", {}),
+		"rep_pen": rep_pen, "read_pen": read_pen, "rep_n": rep, "venue": s.venue, "over": over, "frac": _frac(inn, over), "wear": _wear(), "tempo": inn.rules.get("tempo", {}),
 		"inn_no": inn.idx, "cov": Field.coverage(pos), "pos": pos, "fq": fq, "fq_over": 1.0 - fq, "free_hit": inn.free_hit,
 		"exec_mult": lv.exec if ai_bowls else 1.0,
 	}
@@ -718,9 +753,14 @@ func _apply(r: Dictionary, c: Dictionary, intent: int, dv: Dictionary) -> Dictio
 		ol.append({"sym": ev.sym, "kind": ev.kind, "runs": ev.runs, "legal": legal})
 	ev["score"] = [inn.runs, inn.wkts, inn.balls]
 	_check_end(inn, ev)
+	if ev.over_end and not inn.done and Rules.is_test(inn.rules) and s.user != inn.bat and ai_should_declare(inn):
+		declare()                                      # an AI captain declares at the end of an over
+		ev["innings_end"] = "declared"
 	ev["text"] = Commentary.line(self, ev)
 	entry.text = ev.text
 	inn.log.append(entry)
+	if Rules.is_test(inn.rules) and inn.log.size() > 1500:
+		inn.log.pop_front()                            # a Test innings can run to 1000+ balls: the analysis keeps the latest 1500
 	return ev
 
 func _wicket(inn: Dictionary, r: Dictionary, ev: Dictionary, c: Dictionary, bi: int, si: int, ni: int) -> void:
@@ -801,6 +841,9 @@ func _check_end(inn: Dictionary, ev: Dictionary) -> void:
 		reason = "all_out"
 	elif inn.target > 0 and inn.runs >= inn.target:
 		reason = "target"
+	elif Rules.is_test(inn.rules):
+		if balls_left(inn) <= 0:
+			reason = "time"
 	elif inn.balls >= inn.rules.overs * Rules.bpo(inn.rules):
 		reason = "overs"
 	if reason == "":
@@ -812,6 +855,9 @@ func _check_end(inn: Dictionary, ev: Dictionary) -> void:
 	_finish_innings(inn, ev)
 
 func _finish_innings(inn: Dictionary, ev: Dictionary) -> void:
+	if Rules.is_test(inn.rules):
+		_test_after_innings(inn, ev)
+		return
 	if inn.target == 0:
 		s.phase = "break"
 		return
@@ -841,9 +887,121 @@ func _finish_innings(inn: Dictionary, ev: Dictionary) -> void:
 	s.result = res
 	s.phase = "done"
 
+# ---------------------------------------------------------------------------------- Test cricket
+func test_runs_of(side: int, upto: int = 99) -> int:
+	## Runs a side has scored in the innings (index below upto) it has batted so far.
+	var t := 0
+	for n in s.inn:
+		if int(n.bat) == side and int(n.idx) < upto and not n.so and not n.synthetic:
+			t += int(n.runs)
+	return t
+
+func test_lead() -> int:
+	## Lead of the side now batting over the other (negative: trailing), counting every innings of the match so far.
+	var inn := cur()
+	return test_runs_of(int(inn.bat)) - test_runs_of(int(inn.bowl))
+
+func declare() -> bool:
+	## The batting captain closes his innings. Not in the last innings, not before a ball has been bowled. The next innings follows exactly as after a dismissal.
+	if s.cur < 0 or s.phase != "play":
+		return false
+	var inn := cur()
+	if not Rules.is_test(inn.rules) or inn.done or int(inn.idx) >= 3 or int(inn.balls) <= 0:
+		return false
+	inn.done = true
+	inn.end_reason = "declared"
+	inn.bowler = -1
+	inn.over_started = false
+	_finish_innings(inn, {})
+	return true
+
+func can_declare() -> bool:
+	if s.cur < 0 or s.phase != "play":
+		return false
+	var inn := cur()
+	return Rules.is_test(inn.rules) and not inn.done and int(inn.idx) < 3 and int(inn.balls) > 0
+
+func ai_should_declare(inn: Dictionary) -> bool:
+	## A side that has scored enough to bowl the other out in the time left closes its innings. Public facts only (score, lead, time).
+	var idx := int(inn.idx)
+	if idx >= 3 or Rules.is_test(inn.rules) == false:
+		return false
+	var left_ov: int = balls_left(inn) / Rules.bpo(inn.rules)
+	var lead := test_lead()
+	if idx == 0:
+		return int(inn.runs) >= 620 or (int(inn.runs) >= 500 and left_ov < 210)
+	if idx == 1:
+		return int(inn.runs) >= 600 and lead >= 120
+	return lead >= 450 or (lead >= 330 and left_ov <= 150) or (lead >= 250 and left_ov <= 105)
+
+func ai_enforces_follow_on(lead: int) -> bool:
+	return lead >= int(s.rules.get("follow_on", 200)) + 50 and balls_left() >= 150 * Rules.bpo(s.rules)
+
+func follow_on(enforce: bool) -> bool:
+	## The leading captain's choice after the second innings. Only valid while the match waits for it.
+	if s.phase != "break" or not s.has("pending_followon"):
+		return false
+	var pf: Dictionary = s.pending_followon
+	s.erase("pending_followon")
+	var leader: int = int(pf.leader)
+	s["test_next"] = {"bat": (1 - leader) if enforce else leader, "target": 0}
+	s["followed_on"] = enforce
+	return true
+
+func _test_result(res: Dictionary) -> void:
+	res["text"] = _result_text(res)
+	res["super"] = false
+	res["mom"] = _pom(res)
+	s.result = res
+	s.phase = "done"
+
+func _test_after_innings(inn: Dictionary, _ev: Dictionary) -> void:
+	var reason: String = String(inn.end_reason)
+	var idx: int = int(inn.idx)
+	var r: Dictionary = inn.rules
+	if reason == "target":
+		_test_result({"type": "win", "winner": int(inn.bat), "by": "wickets", "margin": int(r.max_wickets) - int(inn.wkts)})
+		return
+	if reason == "time":
+		_test_result({"type": "draw"})
+		return
+	if idx >= 3:
+		if int(inn.runs) == int(inn.target) - 1:
+			_test_result({"type": "tie"})
+		else:
+			_test_result({"type": "win", "winner": int(inn.bowl), "by": "runs", "margin": int(inn.target) - 1 - int(inn.runs)})
+		return
+	if balls_left(inn) <= 0:
+		_test_result({"type": "draw"})
+		return
+	if idx == 0:
+		s["test_next"] = {"bat": int(inn.bowl), "target": 0}
+	elif idx == 1:
+		var leader: int = int(inn.bowl)
+		var lead: int = test_runs_of(leader) - test_runs_of(int(inn.bat))
+		if lead >= int(r.get("follow_on", 200)):
+			if s.user == leader:
+				s["pending_followon"] = {"leader": leader, "lead": lead}        # the person decides (follow_on)
+			else:
+				s["test_next"] = {"bat": (1 - leader) if ai_enforces_follow_on(lead) else leader, "target": 0}
+				s["followed_on"] = int(s.test_next.bat) != leader
+		else:
+			s["test_next"] = {"bat": leader, "target": 0}
+	else:
+		var x: int = int(inn.bat)
+		var y: int = int(inn.bowl)
+		var lead2: int = test_runs_of(x) - test_runs_of(y)
+		if lead2 < 0:
+			_test_result({"type": "win", "winner": y, "by": "innings", "margin": -lead2})
+			return
+		s["test_next"] = {"bat": y, "target": lead2 + 1}
+	s.phase = "break"
+
 func continue_after_break() -> void:
 	if s.phase != "break":
 		return
+	if s.has("pending_followon"):
+		return                                  # the leading captain has not chosen yet
 	if s.get("pending_super", false):
 		s.erase("pending_super")
 		_start_super_over()
@@ -851,7 +1009,13 @@ func continue_after_break() -> void:
 		start_next_innings()
 
 func _result_text(res: Dictionary) -> String:
+	if res.type == "draw":
+		return "MATCH DRAWN"
+	if res.type == "tie":
+		return "MATCH TIED"
 	var nm: String = String(s.teams[res.winner].name).to_upper()
+	if res.by == "innings":
+		return "%s WIN BY AN INNINGS AND %d RUN%s" % [nm, res.margin, "" if res.margin == 1 else "S"]
 	if res.by == "runs":
 		return "%s WIN BY %d RUN%s" % [nm, res.margin, "" if res.margin == 1 else "S"]
 	return "%s WIN BY %d WICKET%s" % [nm, res.margin, "" if res.margin == 1 else "S"]

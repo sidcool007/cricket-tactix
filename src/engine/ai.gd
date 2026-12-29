@@ -16,7 +16,34 @@ static func resources(f: float, wl: int, max_w: int) -> float:
 	var fw: float = 1.0 - (1.0 - DRES[idx]) * pow(f, 0.6)
 	return pow(f, 0.9) * fw
 
+static func test_value(m: CricketMatch, inn: Dictionary, runs: int, wl: int, balls: int) -> float:
+	## Value of a Test position to the side batting. There is no overs limit, so a wicket is worth a number of runs and time is what presses.
+	## In the last innings the value is a mix of winning and drawing chances; before that it is runs less the cost of wickets, with a lead
+	## making the side hurry as the match runs out. Public facts only.
+	var B: int = Rules.bpo(inn.rules)
+	var left: int = m.balls_left(inn) - (balls - int(inn.balls))
+	var idx: int = int(inn.idx)
+	if int(inn.target) > 0:
+		if runs >= int(inn.target):
+			return 40.0
+		if wl >= int(inn.rules.max_wickets):
+			return 0.0
+		if left <= 0:
+			return 14.0
+		var need: float = float(int(inn.target) - runs)
+		var wk_left: float = float(int(inn.rules.max_wickets) - wl)
+		var cap: float = (0.60 - 0.04 * float(wl)) * float(left)            # what the side can score in the time left with these wickets in hand
+		var p_win: float = 1.0 / (1.0 + exp(-(cap - need) / maxf(18.0 + 0.04 * float(left), 1.0) * 1.1))
+		var p_surv: float = 1.0 / (1.0 + exp(-(wk_left * 55.0 - float(left)) / 70.0))
+		return 40.0 * p_win + 14.0 * maxf(p_surv - p_win, 0.0)
+	var accel := 0.0
+	if idx >= 2 and m.test_lead() > 0:
+		accel = clampf((150.0 - float(left) / float(B)) / 150.0, 0.0, 1.0) * 0.9
+	return float(runs) * (1.0 + accel) - 30.0 * float(wl)
+
 static func state_value(m: CricketMatch, inn: Dictionary, runs: int, wl: int, balls: int) -> float:
+	if Rules.is_test(inn.rules):
+		return test_value(m, inn, runs, wl, balls)
 	var B: int = Rules.bpo(inn.rules)
 	var maxb: int = inn.rules.overs * B
 	var left := maxb - balls
@@ -104,8 +131,26 @@ static func choose_intent(m: CricketMatch, best_only: bool = false) -> int:
 		return INTENTS[vals.find(vals.max())]
 	var L := lvl(m)
 	var rng := _rng(m, 1)
+	if Rules.is_test(inn.rules):
+		return test_intent(m, vals, rng)
 	# free hits: AI knows it can swing hard
 	return INTENTS[_softmax_pick(vals, L.tau * 4.0, rng, L.blunder)]
+
+static func test_intent(m: CricketMatch, vals: Array, rng: RandomNumberGenerator) -> int:
+	## A Test batter plays himself in: the value model picks the shot but a settled-in rhythm (defence first) is blended in so an innings is not a sprint.
+	var inn := m.cur()
+	var w: Array = [.52, .26, .12, .08, .02]
+	var card: Dictionary = inn.bc[inn.striker]
+	if int(card.balls) < 12:
+		w = [.66, .22, .07, .04, .01]
+	var mx: float = vals.max()
+	var tot := 0.0
+	var mix: Array = []
+	for k in INTENTS.size():
+		var e: float = exp((vals[k] - mx) / 2.2) * w[k]
+		mix.append(e)
+		tot += e
+	return INTENTS[Resolver.sample_weights(mix, rng)]
 
 static func _intent_dist(m: CricketMatch, human_batter: bool) -> Array:
 	## What the bowler expects the batter to do: rational prior blended with observed habits.
@@ -220,7 +265,13 @@ static func choose_bowler(m: CricketMatch) -> int:
 			sc += (60.0 - st.a.vs_spin) * 0.08
 		else:
 			sc += (60.0 - st.a.vs_pace) * 0.08
-		sc += (b.left / float(B)) * 0.9
+		if Rules.is_test(inn.rules):
+			var bowled_ov: float = float(inn.wc[b.i].balls) / float(B)
+			sc -= minf(bowled_ov, 40.0) * 0.5                       # spells are rotated: a tired bowler is rested
+			if int(inn.balls) < 36 and Pl.is_pace(p):
+				sc += 4.0                                           # the new ball goes to the quicks
+		else:
+			sc += (b.left / float(B)) * 0.9
 		var rank := ranked.find(b)
 		if over < overs - 7 and rank < 2 and b.left <= 2 * B and overs >= 20:
 			sc -= 6.0  # hold back the best bowlers for later
@@ -283,6 +334,8 @@ static func quick_intent(m: CricketMatch, rng: RandomNumberGenerator) -> int:
 	var over: int = inn.balls / Rules.bpo(inn.rules)
 	var dov: int = Rules.death_overs(inn.rules)
 	var w: Array
+	if Rules.is_test(inn.rules):
+		return INTENTS[Resolver.sample_weights(_test_weights(m, info), rng)]
 	var long_form: bool = int(inn.rules.overs) >= 40            # 50-over cricket: build first, hit at the end
 	if over < inn.rules.powerplay_overs:
 		w = [.32, .22, .22, .17, .07] if long_form else [.20, .15, .20, .30, .15]
@@ -305,6 +358,30 @@ static func quick_intent(m: CricketMatch, rng: RandomNumberGenerator) -> int:
 	if inn.free_hit:
 		w = [.0, .0, .1, .3, .6]
 	return INTENTS[Resolver.sample_weights(w, rng)]
+
+static func _test_weights(m: CricketMatch, info: Dictionary) -> Array:
+	var inn := m.cur()
+	var card: Dictionary = inn.bc[inn.striker]
+	var w: Array = [.50, .26, .13, .08, .03]
+	if int(card.balls) < 12:
+		w = [.64, .22, .08, .05, .01]
+	var left_ov: int = m.balls_left(inn) / Rules.bpo(inn.rules)
+	var idx: int = int(inn.idx)
+	if info.chasing:
+		var rrr: float = float(info.rrr)
+		if rrr > 4.2 and left_ov < 40:
+			w = [.20, .20, .22, .26, .12]
+		elif rrr > 3.4 and left_ov < 70:
+			w = [.34, .24, .18, .17, .07]
+		elif rrr < 2.0:
+			w = [.62, .24, .09, .04, .01]
+	elif idx >= 2 and m.test_lead() > 150 and left_ov < 130:
+		w = [.30, .22, .20, .20, .08]
+	if int(inn.wkts) >= 7 and not info.chasing:
+		w = [.62, .24, .09, .04, .01]
+	if inn.free_hit:
+		w = [.0, .05, .15, .30, .50]
+	return w
 
 static func quick_delivery(m: CricketMatch, rng: RandomNumberGenerator) -> Dictionary:
 	var inn := m.cur()
@@ -334,6 +411,11 @@ static func quick_field(m: CricketMatch) -> String:
 static func quick_bowler(m: CricketMatch, rng: RandomNumberGenerator) -> int:
 	var avail: Array = m.available_bowlers().filter(func(b): return b.ok)
 	var w: Array = []
+	var test: bool = Rules.is_test(m.cur().rules)
 	for b in avail:
-		w.append(maxf(1.0, Pl.bowl_ovr(b.p) - 30.0) * (1.0 + b.left / 12.0))
+		if test:
+			var rested: float = 1.0 / (1.0 + float(m.cur().wc[b.i].balls) / (8.0 * float(Rules.bpo(m.cur().rules))))
+			w.append(maxf(1.0, Pl.bowl_ovr(b.p) - 30.0) * rested)
+		else:
+			w.append(maxf(1.0, Pl.bowl_ovr(b.p) - 30.0) * (1.0 + b.left / 12.0))
 	return avail[Resolver.sample_weights(w, rng)].i

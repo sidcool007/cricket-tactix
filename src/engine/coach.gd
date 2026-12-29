@@ -16,7 +16,7 @@ static func _pace(m: CricketMatch) -> Dictionary:
 	## Runs needed per ball (0 when not chasing), balls left, wickets down, phase flags.
 	var inn := m.cur()
 	var B: int = Rules.bpo(inn.rules)
-	var left: int = int(inn.rules.overs) * B - int(inn.balls)
+	var left: int = m.balls_left(inn)
 	var need := 0.0
 	if int(inn.target) > 0:
 		need = maxf(float(int(inn.target) - int(inn.runs)), 0.0) / maxf(float(left), 1.0)

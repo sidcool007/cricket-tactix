@@ -77,26 +77,26 @@ static func odi() -> Dictionary:
 	return r
 
 static func test() -> Dictionary:
-	## Defined with the Test engine (see docs/FORMATS.md). A day is 90 overs; four innings; a draw when the five days run out.
+	## Defined with the Test engine (see docs/FORMATS.md). A day is about 72 overs of play; four innings; a draw when the five days run out.
 	var r := t20(0)
 	r["name"] = "TEST"
 	r["version"] = 1
 	r["overs"] = 0                        # no limit on an innings
 	r["test"] = true
 	r["days"] = 5
-	r["day_overs"] = 90
+	r["day_overs"] = 72                   # 90 overs are scheduled; slow over rates and bad light leave about 72 of play a day
 	r["innings_each"] = 2
 	r["follow_on"] = 200
-	r["max_bowler_overs"] = 0
+	r["max_bowler_overs"] = 99            # no quota in a Test
 	r["powerplay_overs"] = 0
 	r["pp_outside"] = 5
 	r["outside"] = 5
-	r["free_hit"] = true
+	r["free_hit"] = false
 	r["super_over"] = false
 	r["bouncers_per_over"] = 2
 	r["par_k"] = 1.0
 	r["fat_ref"] = 60.0
-	r["tempo"] = {"dot": 2.4, "run": 0.84, "b4": 0.66, "b6": 0.28, "w": 0.55}
+	r["tempo"] = {"dot": 3.3, "run": 0.79, "b4": 1.6, "b6": 0.95, "w": 0.78}
 	return r
 
 static func super_over(base: Dictionary) -> Dictionary:
@@ -121,6 +121,9 @@ static func is_test(r: Dictionary) -> bool:
 static func innings_balls(r: Dictionary) -> int:
 	## Balls in a limited-overs innings (0 for a Test: no limit).
 	return int(r.get("overs", 20)) * bpo(r)
+
+static func test_total_balls(r: Dictionary) -> int:
+	return int(r.get("days", 5)) * int(r.get("day_overs", 72)) * bpo(r)
 
 static func quota_balls(r: Dictionary) -> int:
 	return int(r.get("max_bowler_overs", 4)) * bpo(r)

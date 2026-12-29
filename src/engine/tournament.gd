@@ -81,19 +81,26 @@ static func table(t: Dictionary) -> Array:
 static func result_from_match(m: CricketMatch, a: int, b: int, side_a: int) -> Dictionary:
 	## a/b are tournament team indices; side_a is which match side is team a.
 	var r: Dictionary = m.s.result
-	var inn0: Dictionary = m.s.inn[0]
-	var inn1: Dictionary = m.s.inn[1]
 	var main_balls: int = Rules.innings_balls(m.s.main_rules)
-	var balls0: int = inn0.balls if inn0.end_reason != "all_out" else main_balls
-	var balls1: int = inn1.balls if inn1.end_reason != "all_out" else main_balls
-	var a_first: bool = inn0.bat == side_a
 	var res := {"a": a, "b": b, "winner": -1}
-	var ra: Dictionary = inn0 if a_first else inn1
-	var rb: Dictionary = inn1 if a_first else inn0
-	res["ra_runs"] = ra.runs
-	res["ra_balls"] = balls0 if a_first else balls1
-	res["rb_runs"] = rb.runs
-	res["rb_balls"] = balls1 if a_first else balls0
+	var ra_runs := 0
+	var ra_balls := 0
+	var rb_runs := 0
+	var rb_balls := 0
+	for n in m.s.inn:                          # every innings of the match (two in limited overs, up to four in a Test); super overs are not part of the rate
+		if n.so or n.synthetic:
+			continue
+		var balls: int = int(n.balls) if (n.end_reason != "all_out" or main_balls == 0) else main_balls
+		if int(n.bat) == side_a:
+			ra_runs += int(n.runs)
+			ra_balls += balls
+		else:
+			rb_runs += int(n.runs)
+			rb_balls += balls
+	res["ra_runs"] = ra_runs
+	res["ra_balls"] = ra_balls
+	res["rb_runs"] = rb_runs
+	res["rb_balls"] = rb_balls
 	if r.type == "win":
 		res.winner = a if r.winner == side_a else b
 	res["text"] = r.text
@@ -118,7 +125,7 @@ static func sim_fixture(t: Dictionary, a: int, b: int, tag: String, teams: Array
 		"rules": (Rules.make(String(t.format)) if t.has("format") else Rules.for_overs(int(t.get("overs", 20)))), "venue": Content.pick_venue(rng), "seed": sd})
 	m.toss(true)
 	var guard := 0
-	while not m.is_over() and guard < 3000:
+	while not m.is_over() and guard < 20000:
 		guard += 1
 		if m.s.phase == "break":
 			m.continue_after_break()
