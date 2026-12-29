@@ -258,6 +258,29 @@ static func next_item(c: Dictionary) -> int:
 		return int(group[0])
 	return -1
 
+static func peek_item(c: Dictionary) -> int:
+	## The item the person would play next, without playing any clashing fixture first (the hub shows this; PLAY uses next_item).
+	var best := -1
+	var bw := 9999
+	for i in c.cal.items.size():
+		var it: Dictionary = c.cal.items[i]
+		var w := week_of(it)
+		if w < 0:
+			continue
+		if w < bw or (w == bw and duty_of(int(it.level)) > duty_of(int(c.cal.items[best].level))):
+			bw = w
+			best = i
+	if best < 0:
+		best = int(c.cal.get("active", 0))
+	return clampi(best, 0, c.cal.items.size() - 1)
+
+static func season_started(c: Dictionary) -> bool:
+	for it in c.cal.items:
+		var t: Dictionary = it.t
+		if int(t.get("round", 0)) > 0 or String(t.get("stage", "league")) != "league":
+			return true
+	return false
+
 static func current_week(c: Dictionary) -> int:
 	if not exists(c):
 		return 0
@@ -371,8 +394,10 @@ static func upcoming(c: Dictionary, limit: int = 8) -> Array:
 	for r in rows:
 		r["clash"] = ""
 		r["on_duty"] = true
+		var best_duty: int = duty_of(int(r.level))
 		for q in rows:
-			if q != r and int(q.week) == int(r.week) and duty_of(int(q.level)) > duty_of(int(r.level)):
+			if q != r and int(q.week) == int(r.week) and duty_of(int(q.level)) > best_duty:
+				best_duty = duty_of(int(q.level))              # the highest duty that week is the one that has him
 				r["on_duty"] = false
 				r["clash"] = "With %s" % String(q.team)
 	return rows.slice(0, limit)
@@ -497,6 +522,6 @@ static func sync_me(c: Dictionary) -> void:
 		var team: Dictionary = c.levels[int(m.level)][int(m.team_i)]
 		var i := _me_in(team)
 		if i >= 0 and team.squad[i] != src:
-			for k in ["a", "age", "ovr", "form", "kind", "role", "name"]:
+			for k in ["a", "age", "pot", "ovr", "form", "kind", "role", "name"]:
 				if src.has(k):
 					team.squad[i][k] = src[k].duplicate(true) if typeof(src[k]) in [TYPE_DICTIONARY, TYPE_ARRAY] else src[k]

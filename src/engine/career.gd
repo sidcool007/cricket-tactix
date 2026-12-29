@@ -271,6 +271,8 @@ static func tick(c: Dictionary) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(c.seed) * 131 + int(c.season) * 977 + t.results.size() * 17 + int(t.get("round", 0))
 	var teams: Array = c.levels[int(c.level)]
+	var item: Dictionary = Cal.active_item(c)
+	var inj_w: float = 1.0 if (item.is_empty() or bool(item.get("main", true))) else 0.4      # a season now has several competitions: a side one carries less of the injury risk
 	for ti in teams.size():
 		var team: Dictionary = teams[ti]
 		var mine: bool = ti == int(c.user)
@@ -290,7 +292,7 @@ static func tick(c: Dictionary) -> Array:
 			var p: Dictionary = team.squad[i]
 			if String(p.id) == ME or Content.is_out(p):
 				continue
-			if rng.randf() < injury_chance(p):
+			if rng.randf() < injury_chance(p) * inj_w:
 				p["inj"] = _pick_injury(p, rng)
 				if mine:
 					var repl := ""

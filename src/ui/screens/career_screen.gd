@@ -118,7 +118,7 @@ func _hub() -> void:
 	var lv: Dictionary = Career.LEVELS[int(c.level)]
 	var v := UI.vbox([], 6)
 	var head := UI.hbox([Crest.make(team, 56), UI.vbox([UI.label(String(team.name).to_upper(), 30, Tok.TEXT, "display"),
-		UI.label("%s  ·  SEASON %d  ·  T%d" % [String(lv.name).to_upper(), int(c.season), int(lv.format)], 18, Tok.GOLD_LIGHT, "bold")], -2)], 12)
+		UI.label(_header_line(c, lv), 18, Tok.GOLD_LIGHT, "bold")], -2)], 12)
 	v.add_child(head)
 	v.add_child(_ladder(int(c.level)))
 	v.add_child(UI.label("Seasons played %d  ·  Trophies %d  ·  %s (%d)" % [maxi(int(c.season) - 1, 0), int(c.trophies), Standing.rep_label(float(c.rep)), roundi(float(c.rep))], 18, Tok.TEXT_2, "body"))
@@ -127,7 +127,11 @@ func _hub() -> void:
 	body.add_child(UI.panel(v, Color(Tok.SURFACE, 0.96), 16, 14, Tok.GOLD_DARK))
 	if String(c.kind) == "player":
 		Game.show_tip("career_captain", "Captaincy is earned: age, seasons with your team, matches played, temperament and reputation. Even then the board chooses.")
-		body.add_child(_captain_card(c))
+		for k in c.caps.size():
+			body.add_child(_captain_card(c, k))
+		var here_cap: bool = Standing.cap_index(c, String(Career.user_team(c).id)) >= 0
+		if not here_cap and Standing.cap_slot_holder(c, Standing.captain_slot(int(c.level))) < 0:
+			body.add_child(_captain_card(c))
 	else:
 		Game.show_tip("career_board", "Each season the board sets a target. Meet it and offers arrive; miss it by a lot and you are sacked. Fans want wins and runs, players want games.")
 		for pc in _post_cards(c):
@@ -150,12 +154,30 @@ func _hub() -> void:
 		Game.enter_career()
 		Game.go("teams", {"team": int(c.user)}))
 	row.add_child(sq)
+	if Cal.exists(c) and String(c.phase) == "season":
+		var cal_b := GButton.make("CALENDAR", "secondary", 22)
+		cal_b.custom_minimum_size = Vector2(0, UI.TOUCH)
+		cal_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cal_b.pressed.connect(func(): Game.go("calendar"))
+		row.add_child(cal_b)
 	var end := GButton.make("END CAREER", "ghost", 20)
 	end.custom_minimum_size = Vector2(0, UI.TOUCH)
 	end.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	end.pressed.connect(_confirm_end)
 	row.add_child(end)
 	footer.add_child(row)
+
+func _header_line(c: Dictionary, lv: Dictionary) -> String:
+	## League, season and (in a season) the week of the calendar; a person with several teams sees how many.
+	var base := "%s  ·  SEASON %d" % [String(lv.name).to_upper(), int(c.season)]
+	if Cal.exists(c) and String(c.phase) == "season":
+		base += "  ·  WEEK %d" % Cal.current_week(c)
+		var n: int = Cal.members(c).size()
+		if n > 1:
+			base += "  ·  %d TEAMS" % n
+	elif not Cal.exists(c):
+		base += "  ·  T%d" % int(lv.format)
+	return base
 
 func _me(team: Dictionary) -> Dictionary:
 	for p in team.squad:
@@ -186,30 +208,45 @@ func _ladder(level: int) -> Control:
 	return h
 
 func _season(c: Dictionary) -> void:
-	var t: Dictionary = c.t
-	var lv: Dictionary = Career.LEVELS[int(c.level)]
-	var started: bool = int(t.get("round", 0)) > 0 or t.get("stage", "league") != "league"
+	## The season in progress: the next fixture in calendar order (which competition, which team, which week), the table of that competition and PLAY.
+	var ci: int = Cal.peek_item(c) if Cal.exists(c) else -1
+	var it: Dictionary = c.cal.items[ci] if ci >= 0 else {}
+	var t: Dictionary = it.t if ci >= 0 else c.t
+	var level: int = int(it.level) if ci >= 0 else int(c.level)
+	var user: int = int(it.team_i) if ci >= 0 else int(c.user)
+	var started: bool = Cal.season_started(c) if Cal.exists(c) else (int(t.get("round", 0)) > 0 or t.get("stage", "league") != "league")
 	var msg := "A league of eight: 7 rounds, then the top four play semi-finals and a final. The top two go up a level."
 	if String(c.kind) == "player":
 		msg = "A league of eight: 7 rounds, then the top four play semi-finals and a final. Your own figures decide whether you are called up."
-	elif int(c.level) == 2:
+	elif level == 2:
 		msg = "The top domestic league. Win it for the trophy; the bottom two go down."
-	elif int(c.level) == 3:
+	elif level == 3:
 		msg = "The country league: eight nations, closed to promotion and relegation. The board wants the play-offs at least."
-	if c.windows.size() > 1:
-		msg += "  Two Cups this season: cup %d of 2, %s." % [int(c.win) + 1, "your club" if int(c.win) == 0 else "your country"]
+	if ci >= 0:
+		var cf: Dictionary = Cal.COMPS[String(it.comp)]
+		msg = "%s  ·  %s  ·  week %d." % [String(it.name), String(Rules.LABELS[String(it.fmt)]), Cal.week_of(it)]
+		if not bool(it.main):
+			msg += " A short competition: %d rounds, then the top two play the final. Trophies count for the fans and the board." % int(cf.rounds)
+		elif String(c.kind) == "player" and Cal.members(c).size() > 1:
+			msg += " Your main league for this team."
+		var rows: Array = Cal.upcoming(c, 3)
+		for r in rows:
+			if not bool(r.on_duty):
+				msg += "  You are needed elsewhere in week %d (%s): %s plays without you." % [int(r.week), String(r.clash).trim_prefix("With "), String(r.team)]
+				break
 	var l := UI.label(msg, 19, Tok.TEXT_2, "body")
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.custom_minimum_size = Vector2(300, 0)
 	body.add_child(l)
 	if String(t.get("stage", "league")) != "done":
-		var nxt := _next_match_card(c)
+		var nxt := _next_match_card(c, t, level, user)
 		if nxt != null:
 			body.add_child(nxt)
 	if String(c.kind) == "captain":
 		body.add_child(_coach_report(c))
-	body.add_child(_table_card(c))
-	var play := GButton.make("CONTINUE SEASON" if started else "PLAY SEASON", "primary", 34)
+	body.add_child(_table_card(c, t, level, user))
+	var done: bool = Cal.season_done(c) if Cal.exists(c) else String(t.get("stage", "league")) == "done"
+	var play := GButton.make("FINISH THE SEASON" if done else ("CONTINUE SEASON" if started else "PLAY SEASON"), "primary", 34)
 	play.custom_minimum_size = Vector2(0, 100)
 	play.glyph = "play"
 	play.pressed.connect(func():
@@ -217,21 +254,21 @@ func _season(c: Dictionary) -> void:
 			Game.go("tournament"))
 	footer.add_child(play)
 
-func _table_card(c: Dictionary) -> Control:
+func _table_card(c: Dictionary, t: Dictionary, level: int, user: int) -> Control:
 	var v := UI.vbox([UI.label("LEAGUE TABLE", 16, Tok.GOLD, "bold")], 2)
-	var teams: Array = c.levels[int(c.level)]
-	var rows: Array = Tournament.table(c.t)
+	var teams: Array = c.levels[level]
+	var rows: Array = Tournament.table(t)
 	var hdr := UI.hbox([UI.label("#", 18, Tok.TEXT_2, "bold"), UI.label("TEAM", 18, Tok.TEXT_2, "bold"), UI.spacer(), UI.label("P", 18, Tok.TEXT_2, "bold"), UI.label("W", 18, Tok.TEXT_2, "bold"), UI.label("PTS", 18, Tok.TEXT_2, "bold")], 14)
 	v.add_child(hdr)
 	for k in rows.size():
 		var r: Dictionary = rows[k]
-		var me: bool = int(r.team) == int(c.user)
+		var me: bool = int(r.team) == user
 		var col: Color = Tok.GOLD_LIGHT if me else Tok.TEXT
 		var nm := UI.label(String(teams[int(r.team)].name), 20, col, "bold" if me else "body")
 		nm.clip_text = true
 		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		v.add_child(UI.hbox([UI.label(str(k + 1), 20, col, "bold"), nm, UI.label(str(r.p), 20, col, "body"), UI.label(str(r.w), 20, col, "body"), UI.label(str(r.pts), 20, col, "bold")], 14))
-		if k == 3:
+		if k == (3 if Tournament.has_semis(t) else 1):
 			v.add_child(UI.divider())
 	return UI.panel(v, Color(Tok.SURFACE, 0.96), 14, 12, Tok.DIVIDER)
 
@@ -269,14 +306,13 @@ func team_role(c: Dictionary) -> String:
 			return String(p.role)
 	return "BAT"
 
-func _next_match_card(c: Dictionary) -> Control:
+func _next_match_card(c: Dictionary, t: Dictionary, level: int, user: int) -> Control:
 	## What a player wants to know before pressing play: who is next, how they are doing, what is at stake.
-	var t: Dictionary = c.t
 	var f: Array = Tournament.user_fixture(t)
 	if f.is_empty():
 		return null
-	var teams: Array = c.levels[int(c.level)]
-	var opp_i: int = int(f[1]) if int(f[0]) == int(t.user) else int(f[0])
+	var teams: Array = c.levels[level]
+	var opp_i: int = int(f[1]) if int(f[0]) == user else int(f[0])
 	var opp: Dictionary = teams[opp_i]
 	var tb: Array = Tournament.table(t)
 	var pos := 0
@@ -291,7 +327,7 @@ func _next_match_card(c: Dictionary) -> Control:
 		head = "NEXT  ·  SEMI-FINAL"
 	elif stage == "final":
 		head = "NEXT  ·  THE FINAL"
-	var rate := "%d against your %d" % [roundi(Career.strength(opp)), roundi(Career.strength(teams[int(t.user)]))]
+	var rate := "%d against your %d" % [roundi(Career.strength(opp)), roundi(Career.strength(teams[user]))]
 	var v := UI.vbox([UI.label(head, 16, Tok.GOLD, "bold"),
 		UI.label("vs %s" % String(opp.name), 26, Tok.TEXT, "display"),
 		UI.label("%s in the league (%d pts)  ·  team rating %s" % [_ordinal(pos), pts, rate], 18, Tok.TEXT_2, "body")], 2)
@@ -332,8 +368,39 @@ func _post_cards(c: Dictionary) -> Array:
 			if r is Label and r.text.length() > 34:
 				r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				r.custom_minimum_size = Vector2(300, 0)
+		if String(c.phase) == "season":
+			rows.append(_actions_block(c, String(p.team), true))
 		out.append(UI.panel(UI.vbox(rows, 2), Color(Tok.SURFACE, 0.96), 14, 12, Tok.GOLD_DARK if i == active else Tok.DIVIDER))
 	return out
+
+func _actions_block(c: Dictionary, team_id: String, coach: bool) -> Control:
+	## How to lift the fans, the squad and the board: each action costs morale points, which the job earns a little at a time. Moves the meters only.
+	var h := Standing.holder_of(c, team_id)
+	var v := UI.vbox([UI.label("LIFT THE MOOD  ·  %d MORALE POINTS" % int(Standing.mp_of(h)), 15, Tok.GOLD, "bold")], 4)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	for id in Standing.actions_for(coach):
+		var a: Dictionary = Standing.ACTIONS[id]
+		var why := Standing.can_act(c, team_id, id)
+		var b := GButton.make("%s  (%d)" % [String(a.name).to_upper(), int(a.cost)], "secondary", 17)
+		b.custom_minimum_size = Vector2(0, UI.TOUCH)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.disabled = why != ""
+		var aid: String = id
+		b.pressed.connect(func():
+			var res := Standing.do_action(c, team_id, aid)
+			Game.save_career()
+			Game.notify(String(res.text), "info" if bool(res.ok) else "error")
+			_render())
+		grid.add_child(b)
+	v.add_child(grid)
+	var note := UI.label("Moves the fans, the squad and the board. It never changes the odds of a ball.", 15, Tok.TEXT_2, "body")
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size = Vector2(300, 0)
+	v.add_child(note)
+	return v
 
 func _review_cards(c: Dictionary) -> Array:
 	## How the board judged the season just finished (one card per Cup played). Kept in the save, so it survives a restart.
@@ -390,16 +457,17 @@ func _offers_cards(c: Dictionary) -> Array:
 		out.append(UI.panel(UI.hbox([info, acc], 8), Color(Tok.SURFACE, 0.96), 12, 10, Tok.DIVIDER))
 	return out
 
-func _captain_card(c: Dictionary) -> Control:
-	## A player's route to the captaincy: what the board expects of him, what he still has to earn, and the offer when one is made.
-	var team: Dictionary = Career.user_team(c)
-	var ci := Standing.cap_index(c, String(team.id))
+func _captain_card(c: Dictionary, ci: int = -1) -> Control:
+	## A captaincy he holds (one card for each: state, club or league, country), or his route to the next one: what the board expects of him and what he
+	## still has to earn.
 	var rows: Array = []
 	if ci >= 0:
 		var cp: Dictionary = c.caps[ci]
 		rows = [UI.label("YOU ARE THE CAPTAIN", 16, Tok.GOLD, "bold"), UI.label("%s  ·  %s" % [String(cp.name), "/".join(cp.fmts)], 22, Tok.TEXT, "display"),
 			UI.label("You choose the bowler and the field when the team bowls. Board expects: %s." % String(cp.obj), 18, Tok.TEXT_2, "body"),
 			Meter.make("Board", float(cp.conf)), Meter.make("Fans", float(cp.fans)), Meter.make("Team", float(cp.spirit))]
+		if String(c.phase) == "season":
+			rows.append(_actions_block(c, String(cp.team), false))
 		var form := " ".join(cp.get("form", []))
 		if form != "":
 			rows.append(UI.label("Form: %s" % form, 17, Tok.TEXT_2, "body"))

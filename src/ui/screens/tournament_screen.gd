@@ -5,10 +5,14 @@ var f: Dictionary
 var t: Dictionary
 
 func setup(_a: Dictionary) -> void:
+	if Game.career_active:
+		Game.career_route()                 # the calendar decides which of the person's competitions is next
 	t = Game.profile.tournament
 	var ttl := "Tactix Cup"
 	if Game.career_active:
 		ttl = "%s · Season %d" % [Career.LEVELS[int(Game.career.level)].short.capitalize(), int(Game.career.season)]
+		if Cal.exists(Game.career) and t.has("comp"):
+			ttl = "%s · %s" % [String(Cal.COMPS[String(t.comp)].name), String(Rules.LABELS[String(t.get("format", "T20"))])]
 	f = Frame.build(self, ttl, true, 10)
 	if t.is_empty():
 		_new_cup()

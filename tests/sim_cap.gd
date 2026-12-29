@@ -20,7 +20,14 @@ func _me(c: Dictionary) -> Dictionary:
 			return q
 	return {}
 
+func _member_ids(c: Dictionary) -> Dictionary:
+	var ids := {}
+	for m in Cal.members(c):
+		ids[String(m.team)] = true
+	return ids
+
 func _check(c: Dictionary, tag: String) -> void:
+	var member_ids := _member_ids(c)
 	if not Career.valid(c):
 		_v("%s career fails Career.valid" % tag)
 	var slots := {}
@@ -30,18 +37,18 @@ func _check(c: Dictionary, tag: String) -> void:
 		slots[cp.slot] = true
 		if float(cp.conf) < 0.0 or float(cp.conf) > 100.0:
 			_v("%s captain confidence %s" % [tag, str(cp.conf)])
-		if String(cp.team) != String(Career.user_team(c).id) and String(c.phase) != "retired":
-			_v("%s captain of %s but plays for %s" % [tag, cp.team, Career.user_team(c).id])
+		if not member_ids.has(String(cp.team)) and String(c.phase) != "retired":
+			_v("%s captain of %s but he is not with that team (his teams: %s)" % [tag, cp.team, str(member_ids.keys())])
 		if cp.slot != Standing.captain_slot(int(Standing.team_ref(c, String(cp.team))[0])):
 			_v("%s captaincy slot %s does not match the team's league" % [tag, cp.slot])
 	if float(c.rep) < 0.0 or float(c.rep) > 100.0:
 		_v("%s reputation %s" % [tag, str(c.rep)])
 	var off: Dictionary = c.cap_offer
 	if not off.is_empty():
-		if String(off.team) != String(Career.user_team(c).id):
+		if not member_ids.has(String(off.team)):
 			_v("%s captaincy offered for a team he is not in" % tag)
 		var me := _me(c)
-		if int(me.age) < Standing.CAP_AGE or float(c.rep) < Standing.CAP_REP[int(c.level)]:
+		if int(me.age) < Standing.CAP_AGE or float(c.rep) < Standing.CAP_REP[int(off.level)]:
 			_v("%s offered the captaincy under the standard (age %d rep %.1f)" % [tag, int(me.age), float(c.rep)])
 		if Standing.cap_slot_holder(c, String(off.slot)) >= 0:
 			_v("%s offered a captaincy for a slot he already holds" % tag)

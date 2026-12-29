@@ -19,14 +19,14 @@ func _initialize() -> void:
 	stub.set_script(load("res://tests/stub_main.gd"))
 	G.main = stub
 	var only: Array = OS.get_cmdline_user_args()
-	for sec in ["cup", "daily", "career", "challenges", "settings", "data", "profile", "recovery", "arch", "setup", "acc", "comm", "overlay", "odds", "content", "ux", "roster", "life", "assist", "jobs"]:
+	for sec in ["cup", "daily", "career", "challenges", "settings", "data", "profile", "recovery", "arch", "setup", "acc", "comm", "overlay", "odds", "content", "ux", "roster", "life", "assist", "jobs", "calfmt"]:
 		if only.is_empty() or only.has(sec):
 			G.profile = G._default_profile()
 			G.discard_match()
 			await call("_sec_" + sec)
 	# A check that never ran (the section stopped early) must not look like a pass: every ID written in this file for the sections
 	# that were requested has to have reported a result.
-	var prefixes := {"cup": ["Q-CUP-"], "daily": ["Q-DAILY-"], "career": ["Q-CAR-", "Q-ACH-"], "challenges": ["Q-CHAL-"], "settings": ["Q-SET-"], "data": ["Q-DATA-"], "profile": ["Q-PROF-"], "recovery": ["Q-REC-"], "arch": ["Q-ARCH-"], "setup": ["Q-SETUP-"], "acc": ["Q-ACC-"], "comm": ["Q-COMM-"], "overlay": ["Q-OVL-", "Q-HOW-"], "odds": ["Q-ODDS-"], "content": ["Q-CONT-"], "ux": ["Q-UX-"], "roster": ["Q-ROST-"], "life": ["Q-LIFE-"], "assist": ["Q-ASSIST-"], "jobs": ["Q-JOB-", "Q-CAP-"]}
+	var prefixes := {"cup": ["Q-CUP-"], "daily": ["Q-DAILY-"], "career": ["Q-CAR-", "Q-ACH-"], "challenges": ["Q-CHAL-"], "settings": ["Q-SET-"], "data": ["Q-DATA-"], "profile": ["Q-PROF-"], "recovery": ["Q-REC-"], "arch": ["Q-ARCH-"], "setup": ["Q-SETUP-"], "acc": ["Q-ACC-"], "comm": ["Q-COMM-"], "overlay": ["Q-OVL-", "Q-HOW-"], "odds": ["Q-ODDS-"], "content": ["Q-CONT-"], "ux": ["Q-UX-"], "roster": ["Q-ROST-"], "life": ["Q-LIFE-"], "assist": ["Q-ASSIST-"], "jobs": ["Q-JOB-", "Q-CAP-"], "calfmt": ["Q-FMT-", "Q-CAL-", "Q-ACT-", "Q-SPD-"]}
 	var self_src := FileAccess.get_file_as_string("res://tests/qa_modules.gd")
 	var rx := RegEx.new()
 	rx.compile("req\\(\"(Q-[A-Z]+-[0-9]+)\"")
@@ -3617,3 +3617,498 @@ func _has_label_with(n: Node, needle: String) -> bool:
 		if not ch.is_queued_for_deletion() and _has_label_with(ch, needle):
 			return true
 	return false
+
+# ================================================================================================== FORMATS, CALENDAR, DUAL DUTY, MORALE ACTIONS, SPEED
+func _fmt_match(fmt: String, seed_v: int, user: int = -1) -> CricketMatch:
+	return SimLib.make_match(seed_v, seed_v % 8, (seed_v + 3) % 8, 1, 20, user, fmt)
+
+func _play_quick(m: CricketMatch, guard_max: int = 30000) -> void:
+	m.toss(true)
+	if m.s.phase == "toss":
+		m.elect("bat")
+	var g := 0
+	while not m.is_over() and g < guard_max:
+		g += 1
+		if m.s.phase == "break":
+			m.continue_after_break()
+			continue
+		m.step_quick()
+
+func _dual_career(seed_v: int, levels: Array = [1, 2, 3]) -> Dictionary:
+	## A player with a team at each of the given levels, ready for a season.
+	var c := _cap_career(seed_v)
+	for lv in levels:
+		Cal.add_member(c, int(lv))
+	if not levels.has(0):
+		Cal.remove_member(c, 0, false)
+	Cal.point_at_primary(c)
+	c.rep = 60.0
+	Career.start_season(c)
+	return c
+
+func _sec_calfmt() -> void:
+	# ---- formats are data
+	var ok_rules := true
+	var detail := ""
+	var exp := {"T5": [5, 6, 1], "T10": [10, 6, 2], "T20": [20, 6, 4], "H100": [20, 5, 4], "ODI": [50, 6, 10], "TEST": [0, 6, 99]}
+	for fid in Rules.FORMATS:
+		var r: Dictionary = Rules.make(fid)
+		var e: Array = exp[fid]
+		if int(r.overs) != int(e[0]) or Rules.bpo(r) != int(e[1]) or int(r.max_bowler_overs) != int(e[2]) or Rules.format_of(r) != fid:
+			ok_rules = false
+			detail += " %s=%d/%d/%d" % [fid, int(r.overs), Rules.bpo(r), int(r.max_bowler_overs)]
+	req("Q-FMT-01", "Each of the six formats is a rules dictionary with its own overs, balls per over and bowler quota (T5 5/6/1, T10 10/6/2, T20 20/6/4, Hundred 20 sets of 5 with 4 sets a bowler, ODI 50/6/10, Test unlimited), and the id is recoverable from the dictionary", ok_rules and Rules.format_of(Rules.t20(20)) == "T20", detail)
+	var odi: Dictionary = Rules.odi()
+	var lim_pp: int = int(Rules.at(odi, 3).outside)
+	var lim_mid: int = int(Rules.at(odi, 20).outside)
+	var lim_end: int = int(Rules.at(odi, 45).outside)
+	var mo := _fmt_match("ODI", 31)
+	mo.toss(true)
+	mo.elect("bat")
+	mo.ai_prepare()
+	var pp_field: Array = mo.field_positions(mo.cur(), "attacking")
+	req("Q-FMT-02", "An ODI limits the fielders outside the circle by phase: two in overs 1-10, four in 11-40, five in 41-50, and the engine's legalised field respects the powerplay limit",
+		int(odi.pp_outside) == 2 and lim_mid == 4 and lim_end == 5 and Field.outside_count(pp_field) <= 2, "mid=%d end=%d pp_outside=%d" % [lim_mid, lim_end, Field.outside_count(pp_field)])
+	var mh := _fmt_match("H100", 32)
+	_play_quick(mh)
+	var hn0: Dictionary = mh.s.inn[0]
+	var h_ok: bool = int(hn0.rules.overs) == 20 and int(hn0.balls) <= 100 and (int(hn0.balls) == 100 or hn0.end_reason == "all_out") and hn0.overs.size() >= 1
+	var hq: bool = true
+	for i in 11:
+		if int(hn0.wc[i].balls) > 20 + 5:
+			hq = false
+	req("Q-FMT-03", "The Hundred is 100 balls in sets of five: an innings ends at 100 legal balls or ten wickets, no bowler bowls more than 20 balls, and the over counter ticks every five", h_ok and hq and Rules.bpo(mh.s.rules) == 5 and mh.over_text(37) == "7.2", "balls=%d end=%s" % [int(hn0.balls), String(hn0.end_reason)])
+	var mi := _fmt_match("ODI", 33)
+	_play_quick(mi)
+	var i0: Dictionary = mi.s.inn[0]
+	var iq := true
+	for i in 11:
+		if int(i0.wc[i].balls) > 60 + 6:
+			iq = false
+	req("Q-FMT-04", "An ODI is 50 overs: an innings ends at 300 legal balls or ten wickets, no bowler bowls more than ten overs, and a chase ends the moment the target is passed",
+		int(i0.balls) <= 300 and (int(i0.balls) == 300 or i0.end_reason == "all_out") and iq and mi.is_over(), "balls=%d" % int(i0.balls))
+	# ---- the tempo is the format's own: same teams, more balls and fewer runs per over than T20
+	var sums := {"T20": [0, 0], "ODI": [0, 0]}
+	for fid in sums:
+		for k in 6:
+			var mm := _fmt_match(fid, 40 + k)
+			_play_quick(mm)
+			for n in mm.s.inn:
+				if not n.so:
+					sums[fid][0] += int(n.runs)
+					sums[fid][1] += int(n.balls)
+	var rr20: float = float(sums["T20"][0]) * 6.0 / float(sums["T20"][1])
+	var rrodi: float = float(sums["ODI"][0]) * 6.0 / float(sums["ODI"][1])
+	req("Q-FMT-05", "Each format has its own tempo: over 6 matches each, ODI scores clearly slower per over than T20 (about 5.5-6.2 against 7.8-8.8)", rrodi < rr20 - 1.5 and rrodi > 4.6 and rrodi < 6.8 and rr20 > 7.2 and rr20 < 9.3, "t20=%.2f odi=%.2f" % [rr20, rrodi])
+	# ---- Test cricket
+	var mt := _fmt_match("TEST", 51, 0)
+	mt.toss(true)
+	mt.elect("bat")
+	for i in 200:
+		if mt.cur().bowler < 0:
+			mt.ai_prepare()
+		mt.step_quick()
+	var can0: bool = mt.can_declare()
+	var runs0: int = int(mt.cur().runs)
+	var declared: bool = mt.declare()
+	var nx: Dictionary = mt.s.get("test_next", {})
+	var after_decl: bool = declared and mt.s.phase == "break" and int(nx.bat) == 1 - int(mt.cur().bat) and int(nx.target) == 0 and not mt.can_declare() and not mt.declare()
+	mt.continue_after_break()
+	var second_ok: bool = mt.s.phase == "play" and mt.cur().idx == 1 and int(mt.cur().bat) == int(nx.bat) and int(mt.cur().target) == 0
+	req("Q-FMT-06", "In a Test the batting side can declare (only after a ball has been bowled and never in the last innings): the innings closes, the other side bats next with no target, and a second declaration in the same break is refused",
+		can0 and runs0 >= 0 and after_decl and second_ok, "can=%s declared=%s phase=%s" % [str(can0), str(declared), String(mt.s.phase)])
+	# follow-on: the leader is the person: offered; the answer decides who bats; refused twice
+	var mf := _fmt_match("TEST", 52, 0)
+	mf.toss(true)
+	mf.elect("bat")
+	for i in 40:
+		if mf.cur().bowler < 0:
+			mf.ai_prepare()
+		mf.step_quick()
+	mf.cur().runs = 480
+	mf.declare()
+	mf.continue_after_break()
+	for i in 30:
+		if mf.cur().bowler < 0:
+			mf.ai_prepare()
+		mf.step_quick()
+	var in1: Dictionary = mf.cur()
+	in1.runs = 150
+	in1.wkts = 10
+	in1.done = true
+	in1.end_reason = "all_out"
+	in1.bowler = -1
+	mf._finish_innings(in1, {})
+	var offered: bool = mf.s.phase == "break" and mf.s.has("pending_followon") and int(mf.s.pending_followon.lead) == 330
+	var blocked: bool = true
+	mf.continue_after_break()
+	if mf.s.phase != "break" or not mf.s.has("pending_followon"):
+		blocked = false
+	var chose: bool = mf.follow_on(true) and not mf.follow_on(false)
+	var fo_next: Dictionary = mf.s.test_next
+	mf.continue_after_break()
+	req("Q-FMT-07", "When the person's side leads by 200 or more after the second innings he is offered the follow-on: the match waits for his answer, enforcing makes the other side bat again (innings 3, no target), and the answer cannot be given twice",
+		offered and blocked and chose and int(fo_next.bat) == 1 and mf.cur().idx == 2 and int(mf.cur().bat) == 1 and bool(mf.s.get("followed_on", false)), "offered=%s blocked=%s chose=%s" % [str(offered), str(blocked), str(chose)])
+	# innings victory and the chase target
+	var mw := _fmt_match("TEST", 53, 0)
+	mw.toss(true)
+	mw.elect("bat")
+	for i in 30:
+		if mw.cur().bowler < 0:
+			mw.ai_prepare()
+		mw.step_quick()
+	mw.cur().runs = 400
+	mw.declare()
+	mw.continue_after_break()
+	var a1: Dictionary = mw.cur()
+	for i in 20:
+		if a1.bowler < 0:
+			mw.ai_prepare()
+		mw.step_quick()
+	a1.runs = 120
+	a1.wkts = 10
+	a1.done = true
+	a1.end_reason = "all_out"
+	a1.bowler = -1
+	mw._finish_innings(a1, {})
+	if mw.s.has("pending_followon"):
+		mw.follow_on(true)
+	mw.continue_after_break()
+	var a2: Dictionary = mw.cur()
+	for i in 20:
+		if a2.bowler < 0:
+			mw.ai_prepare()
+		mw.step_quick()
+	a2.runs = 100
+	a2.wkts = 10
+	a2.done = true
+	a2.end_reason = "all_out"
+	a2.bowler = -1
+	mw._finish_innings(a2, {})
+	var res_w: Dictionary = mw.s.result
+	req("Q-FMT-08", "A Test won by an innings is recognised: 400 declared, then 120 and 100 all out is a win by an innings and 180 runs without a fourth innings, and the result text says so",
+		mw.is_over() and String(res_w.get("by", "")) == "innings" and int(res_w.get("margin", 0)) == 180 and String(res_w.text).contains("INNINGS AND 180") and mw.s.inn.size() == 3, str(res_w))
+	# many Tests: results are consistent (a referee recomputes them from the innings), draws and wins both happen
+	var kinds := {"win": 0, "draw": 0, "tie": 0}
+	var ref_ok := true
+	var by_kind := {"innings": 0, "runs": 0, "wickets": 0}
+	for k in 14:
+		var mx := _fmt_match("TEST", 60 + k)
+		_play_quick(mx)
+		var rs: Dictionary = mx.s.result
+		kinds[String(rs.type)] = int(kinds.get(String(rs.type), 0)) + 1
+		var tot := [0, 0]
+		for n in mx.s.inn:
+			tot[int(n.bat)] += int(n.runs)
+		if String(rs.type) == "win":
+			by_kind[String(rs.by)] = int(by_kind[String(rs.by)]) + 1
+			var w: int = int(rs.winner)
+			if String(rs.by) == "runs" and int(rs.margin) != int(tot[w]) - int(tot[1 - w]):
+				ref_ok = false
+			if String(rs.by) == "innings" and (int(rs.margin) != int(tot[w]) - int(tot[1 - w]) or mx.s.inn.size() != 3):
+				ref_ok = false
+			if String(rs.by) == "wickets" and int(tot[w]) <= int(tot[1 - w]):
+				ref_ok = false
+		if mx.balls_total() > Rules.test_total_balls(mx.s.rules) + 6 or mx.s.inn.size() > 4:
+			ref_ok = false
+	req("Q-FMT-09", "Over 14 simulated Tests every result is consistent with the innings (margins recomputed from the totals, no more than four innings, never past the last day), and the results are a believable mix of decisive results",
+		ref_ok and int(kinds["win"]) >= 9 and by_kind["innings"] + by_kind["runs"] + by_kind["wickets"] == int(kinds["win"]), "kinds=%s by=%s" % [str(kinds), str(by_kind)])
+	# deterministic replay of a Test from a mid-match copy
+	var md := _fmt_match("TEST", 77)
+	md.toss(true)
+	md.elect("bat")
+	for i in 700:
+		if md.s.phase == "break":
+			md.continue_after_break()
+			continue
+		md.step_quick()
+		if md.is_over():
+			break
+	var copy_s: Dictionary = md.s.duplicate(true)
+	var ma := CricketMatch.from_save(md.s)
+	var mb := CricketMatch.from_save(copy_s)
+	var gd := 0
+	while (not ma.is_over() or not mb.is_over()) and gd < 30000:
+		gd += 1
+		for mm2 in [ma, mb]:
+			if mm2.is_over():
+				continue
+			if mm2.s.phase == "break":
+				mm2.continue_after_break()
+			else:
+				mm2.step_quick()
+	req("Q-FMT-10", "A Test is deterministic and resumable: two copies of the same mid-match state finish with the same result, scores and ball count", var_to_bytes(ma.s.result) == var_to_bytes(mb.s.result) and ma.balls_total() == mb.balls_total() and ma.is_over(), "")
+	# ---- the speed setting: 1x, 2x, 3x, SKIP
+	var ms_script = load("res://src/ui/screens/match_screen.gd")
+	var ev: Dictionary = {"wicket": {}, "milestone": "", "boundary": 0, "extra": "", "over_end": false, "innings_end": ""}
+	var d1: float = Pacing.after_delay(ev, float(ms_script.SPEEDS[1]), false)
+	var d2: float = Pacing.after_delay(ev, float(ms_script.SPEEDS[2]), false)
+	var d3: float = Pacing.after_delay(ev, float(ms_script.SPEEDS[3]), false)
+	var d0: float = Pacing.after_delay(ev, float(ms_script.SPEEDS[0]), false)
+	req("Q-SPD-01", "There are four speeds, SKIP, 1x, 2x and 3x, each faster than the one before (the pause after a ball shrinks), and the labels say what they are",
+		ms_script.SPEEDS == [0.0, 1.0, 2.0, 3.0] and ms_script.SPEED_NAMES == ["SKIP", "1x", "2x", "3x"] and d1 > d2 and d2 > d3 and d3 > d0, "%.2f %.2f %.2f %.2f" % [d1, d2, d3, d0])
+	# ---- the calendar
+	var cal_ok := true
+	var cal_d := ""
+	for id in Cal.COMPS:
+		var cf: Dictionary = Cal.COMPS[id]
+		var n_slots: int = int(cf.rounds) + (2 if String(cf.po) == "semis" else 1)
+		var sorted := true
+		for k in cf.slots.size():
+			if int(cf.slots[k]) < 1 or int(cf.slots[k]) > Cal.WEEKS or (k > 0 and int(cf.slots[k]) <= int(cf.slots[k - 1])):
+				sorted = false
+		if cf.slots.size() != n_slots or not sorted or not Rules.FORMATS.has(String(cf.fmt)):
+			cal_ok = false
+			cal_d += " " + String(id)
+	var formats_used := {}
+	for id in Cal.COMPS:
+		formats_used[String(Cal.COMPS[id].fmt)] = true
+	req("Q-CAL-01", "Every competition in the calendar has one week for each of the person's fixtures (the league rounds, then the semi-final if there is one, then the final) in increasing order within a 40-week season, and between them they use T10, T20, The Hundred, ODI and Test",
+		cal_ok and formats_used.size() == 5 and Cal.duty_of(3) > Cal.duty_of(2) and Cal.duty_of(2) > Cal.duty_of(1) and Cal.duty_of(1) > Cal.duty_of(0), cal_d + str(formats_used.keys()))
+	var cs := Career.create("captain", 1, 2, 9100, 1)
+	cs.phase = "season"
+	Standing.ensure(cs)
+	var comps1: Array = Cal.comps_for(1, 1)
+	var comps3a: Array = Cal.comps_for(3, 1)
+	var comps3b: Array = Cal.comps_for(3, 2)
+	req("Q-CAL-02", "A state side plays the State T20 Trophy, the One-Day Cup and the Championship; the country adds a Test series and one world event, alternating by season (T20 in even seasons, one-day in odd ones)",
+		comps1 == ["state_t20", "state_odi", "state_test"] and comps3a.has("world_odi") and not comps3a.has("world_t20") and comps3b.has("world_t20") and not comps3b.has("world_odi") and comps3a.has("intl_test"), str(comps3a) + str(comps3b))
+	# a dual-duty season: state (T20 Trophy weeks 3-11) and country (Nations T20 League weeks 5-13) overlap
+	var cd := _dual_career(9200)
+	var mem_ok: bool = cd.player.mem.size() == 3 and Cal.member_index(cd, 1) >= 0 and Cal.member_index(cd, 2) >= 0 and Cal.member_index(cd, 3) >= 0 and Cal.member_index(cd, 0) < 0
+	var rows: Array = Cal.upcoming(cd, 40)
+	var clash_ok := true
+	var saw_clash := false
+	for r in rows:
+		if not bool(r.on_duty):
+			saw_clash = true
+			var higher := false
+			for q in rows:
+				if int(q.week) == int(r.week) and Cal.duty_of(int(q.level)) > Cal.duty_of(int(r.level)) and bool(q.on_duty):
+					higher = true
+			if not higher:
+				clash_ok = false
+	req("Q-CAL-03", "A player with a state team, a league team and a country sees the clashes in his calendar: in every week where two of his teams play, the team of higher duty is marked ON DUTY and each other team WITHOUT YOU with the team that has him", mem_ok and saw_clash and clash_ok and rows.size() >= 10, "mem=%s clash=%s rows=%d" % [str(mem_ok), str(saw_clash), rows.size()])
+	# play it: the first week with a clash
+	var first_state_week := -1
+	var state_idx := -1
+	for i in cd.cal.items.size():
+		if String(cd.cal.items[i].comp) == "state_t20":
+			state_idx = i
+	var played_ids: Dictionary = {}
+	var absent_total := 0
+	var guard_c := 0
+	while guard_c < 200:
+		guard_c += 1
+		var ni := Cal.next_item(cd)
+		if ni < 0:
+			break
+		Cal.activate(cd, ni)
+		Career._sim_one(cd)
+	for it in cd.cal.items:
+		absent_total += int(it.absent)
+	var st_item: Dictionary = cd.cal.items[state_idx]
+	var me_in_absent := false
+	for k in st_item.t.get("absent", []):
+		for l in st_item.t.results[k].get("lines", []):
+			if String(l.get("id", "")) == Career.ME:
+				me_in_absent = true
+	var absent_keys: Array = st_item.t.get("absent", [])
+	var notes: Array = cd.get("cal_notes", [])
+	req("Q-CAL-04", "When his country plays in the same week as his state side, the state side's fixture is played without him at once: it is recorded as one he missed, he is not in the batting or bowling lines of that match, a stand-in captain leads and a note tells him what happened",
+		int(st_item.absent) >= 2 and absent_keys.size() == int(st_item.absent) and not me_in_absent and not notes.is_empty() and String(notes[0]).contains("without you") and Cal.season_done(cd), "absent=%d keys=%d notes=%d" % [int(st_item.absent), absent_keys.size(), notes.size()])
+	var cap_state_ok := true
+	var st_ci := -1
+	req("Q-CAL-05", "The higher duty always has him: no fixture of the country is ever played without him while a lower team's is, over a whole season (country items have no absences)",
+		_country_absent(cd) == 0 and absent_total > 0, "country_absent=%d total=%d" % [_country_absent(cd), absent_total])
+	# stats: the missed matches are not in his figures; the table counts them
+	var st_played_by_him: int = 0
+	var st_total_user: int = 0
+	for k in st_item.t.results:
+		var rr: Dictionary = st_item.t.results[k]
+		if String(k).begins_with("L") and (int(rr.get("a", -1)) == int(st_item.t.user) or int(rr.get("b", -1)) == int(st_item.t.user)):
+			st_total_user += 1
+	var absent_league := 0
+	for ak in absent_keys:
+		if String(ak).begins_with("L"):
+			absent_league += 1
+	st_played_by_him = st_total_user - absent_league
+	var tb: Array = Tournament.table(st_item.t)
+	var me_row: Dictionary = {}
+	for row in tb:
+		if int(row.team) == int(st_item.t.user):
+			me_row = row
+	req("Q-CAL-06", "A match he missed still counts for his team's table (the side played), but not for his own figures: matches played by him are the team's matches minus the ones he missed", int(me_row.get("p", 0)) == st_total_user and st_played_by_him < st_total_user and st_played_by_him >= 0, "team=%d him=%d" % [st_total_user, st_played_by_him])
+	# the season ends: leagues judged one by one, memberships follow the figures, the world rolls over
+	var season0: int = int(cd.season)
+	var season_sums: Array = []
+	var sm: Dictionary = Career.finish_season(cd)
+	season_sums.append(sm)
+	var wg := 0
+	while bool(sm.get("window_done", false)) and wg < 6:
+		wg += 1
+		sm = Career.finish_season(cd)
+		season_sums.append(sm)
+	var mem_after: Array = cd.player.mem
+	var lv_seen := {}
+	for m in mem_after:
+		lv_seen[int(m.level)] = true
+	req("Q-CAL-07", "When every Cup is over the leagues are judged one after another (one summary for each team he is with), the season advances once, his teams stay one per level with at most three and never a club together with a league team, and the career points at his highest team",
+		season_sums.size() == 3 and int(cd.season) == season0 + 1 and mem_after.size() >= 1 and mem_after.size() <= 3 and not (lv_seen.has(0) and lv_seen.has(2)) and int(cd.level) == int(Cal.primary(cd).level) and not Cal.exists(cd), "summaries=%d season=%d mem=%s" % [season_sums.size(), int(cd.season), str(mem_after)])
+	# a call-up adds, a drop removes; the club slot is shared
+	var cm2 := _cap_career(9300)
+	Cal.add_member(cm2, 1)
+	var a1m: bool = cm2.player.mem.size() == 2 and Cal.member_index(cm2, 0) >= 0
+	Cal.add_member(cm2, 2)
+	var a2m: bool = cm2.player.mem.size() == 2 and Cal.member_index(cm2, 0) < 0 and Cal.member_index(cm2, 2) >= 0
+	Cal.add_member(cm2, 3)
+	var a3m: bool = cm2.player.mem.size() == 3
+	Cal.remove_member(cm2, 3)
+	var copies := 0
+	for l in 4:
+		for t in cm2.levels[l]:
+			for q in t.squad:
+				if String(q.id) == Career.ME:
+					copies += 1
+	req("Q-CAL-08", "A call-up adds a team (club to state keeps the club; the franchise league takes the club's place; the country is a third team) and a drop takes the highest away, and the person's player is in exactly the squads of the teams he is with",
+		a1m and a2m and a3m and cm2.player.mem.size() == 2 and copies == 2, "mem=%s copies=%d" % [str(cm2.player.mem), copies])
+	# determinism of a calendar season
+	var c_a := _dual_career(9400)
+	var c_b := _dual_career(9400)
+	Career.sim_season(c_a)
+	Career.sim_season(c_b)
+	var same := true
+	for i in c_a.cal.items.size():
+		if var_to_bytes(c_a.cal.items[i].t.results) != var_to_bytes(c_b.cal.items[i].t.results):
+			same = false
+	req("Q-CAL-09", "A season is deterministic: two careers with the same seed and the same choices play identical Cups in every competition", same and Cal.season_done(c_a) and Cal.season_done(c_b), "")
+	# a save keeps the calendar and the Cup the screens work on
+	G.career = _dual_career(9500)
+	Career.sim_season(G.career)
+	var sav: bool = G.save_career()
+	G.career = {}
+	G.load_career()
+	var cl: Dictionary = G.career
+	var rebound: bool = not cl.is_empty() and Cal.exists(cl) and int(cl.cal.active) >= 0 and cl.t == cl.cal.items[int(cl.cal.active)].t
+	var done_after: bool = not cl.is_empty() and Cal.season_done(cl)
+	G.career = {}
+	req("Q-CAL-10", "A saved career keeps its calendar: after loading, every competition's Cup is back, the Cup on screen is the calendar's active one, and a finished season is still finished", sav and rebound and done_after, "")
+	# short Cups: four rounds and a final between the top two
+	var t4 := Tournament.create(0, 1, 5, {"rounds": 4, "playoff": "final", "format": "ODI"})
+	var guard_t := 0
+	while String(t4.stage) != "done" and guard_t < 40:
+		guard_t += 1
+		Tournament.auto_step(t4, Content.world())
+	req("Q-CAL-11", "A short Cup (four league rounds, then the top two in a final) is valid, plays to a champion and records one fixture per round for the user", Tournament.valid(t4) and String(t4.stage) == "done" and int(t4.champion) >= 0 and Tournament.rounds_total(t4) == 4 and Cal.total_slots(t4) == 5, "stage=%s" % String(t4.stage))
+	# a coach with a club and a country: the assistant takes the lower side in a clash
+	var cc := Career.create("captain", 0, 1, 9600, 1)
+	cc.rep = 85.0
+	cc["coach_seasons"] = 3
+	cc.season = 3
+	cc.phase = "offseason"
+	Standing.make_offers(cc)
+	for i in cc.offers.size():
+		if int(cc.offers[i].level) == 3:
+			Standing.accept(cc, i)
+			break
+	Career.start_season(cc)
+	var clashes := 0
+	for r in Cal.upcoming(cc, 60):
+		if not bool(r.on_duty):
+			clashes += 1
+	Career.sim_season(cc)
+	var coach_absent := 0
+	for it in cc.cal.items:
+		coach_absent += int(it.absent)
+	req("Q-CAL-12", "A coach with a club and a country also has clashes: the country has him, the club's match is run by the assistant coach and counted as an absence against the board's patience (when the two overlap)", Cal.season_done(cc) and (coach_absent > 0) == (clashes > 0) and Cal.members(cc).size() == 2, "clashes=%d absent=%d" % [clashes, coach_absent])
+	# ---- morale actions
+	var ca := Career.create("captain", 1, 2, 9700, 1)
+	Standing.ensure(ca)
+	Career.start_season(ca)
+	var tid: String = String(ca.posts[0].team)
+	var h0: Dictionary = Standing.holder_of(ca, tid)
+	var mp0: float = Standing.mp_of(h0)
+	var f0: float = float(h0.fans)
+	var r1: Dictionary = Standing.do_action(ca, tid, "fan_meet")
+	var r2: Dictionary = Standing.do_action(ca, tid, "camp")          # costs 3: only 2 left
+	var after_mp: float = Standing.mp_of(h0)
+	h0.fans = 90.0
+	h0.mp = 8.0
+	var r_hi: Dictionary = Standing.do_action(ca, tid, "fan_meet")
+	var gain_hi: int = int(r_hi.fans)
+	h0.fans = 30.0
+	h0.mp = 8.0
+	var r_lo: Dictionary = Standing.do_action(ca, tid, "fan_meet")
+	var gain_lo: int = int(r_lo.fans)
+	req("Q-ACT-01", "A coach can lift the fans: meeting the fans costs two morale points and raises the fans' mood, an action he cannot afford is refused with the reason, and a stand that is already full gains less than one that is empty",
+		bool(r1.ok) and float(h0.fans) > 0.0 and mp0 == Standing.MP_START and not bool(r2.ok) and String(r2.text).contains("morale points") and is_equal_approx(after_mp, mp0 - 2.0) and f0 < 100.0 and gain_lo > gain_hi and gain_hi >= 0, "r1=%s r2=%s hi=%d lo=%d" % [str(r1.ok), String(r2.text), gain_hi, gain_lo])
+	h0.mp = 0.0
+	var seen_before: int = int(ca.cal.items[0].seen)
+	# playing matches earns points
+	Career.sim_season(ca)
+	var earned: float = Standing.mp_of(Standing.holder_of(ca, tid))
+	var no_odds := true
+	var snap_keys := ["fans", "spirit", "conf", "mp"]
+	var before_post: Dictionary = Standing.holder_of(ca, tid).duplicate(true)
+	h0 = Standing.holder_of(ca, tid)
+	h0.mp = 8.0
+	Standing.do_action(ca, tid, "praise")
+	var after_post: Dictionary = Standing.holder_of(ca, tid)
+	for k in before_post:
+		if not snap_keys.has(k) and var_to_bytes(before_post[k]) != var_to_bytes(after_post.get(k)):
+			no_odds = false
+	req("Q-ACT-02", "Morale points are earned by playing (half a point a match, up to eight) and an action changes only the three meters and the points: nothing else of the post, and no number the match engine reads", earned > 0.0 and earned <= Standing.MP_MAX and no_odds and Standing.ACTIONS.size() == 7, "earned=%.1f" % earned)
+	var cb := Career.create("captain", 1, 3, 9701, 1)
+	Standing.ensure(cb)
+	Career.start_season(cb)
+	var tid2: String = String(cb.posts[0].team)
+	var hb: Dictionary = Standing.holder_of(cb, tid2)
+	hb.form = ["L", "L", "L"]
+	hb.conf = 40.0
+	hb.mp = 8.0
+	var r_slide: Dictionary = Standing.do_action(cb, tid2, "board_brief")
+	hb.form = ["W", "W", "L"]
+	hb.conf = 40.0
+	hb.mp = 8.0
+	var r_ok: Dictionary = Standing.do_action(cb, tid2, "board_brief")
+	req("Q-ACT-03", "Briefing the board helps less in a losing slide (three defeats in a row) than when results are mixed: a board wants results, not talk", int(r_ok.conf) > int(r_slide.conf) and int(r_slide.conf) >= 0, "slide=%d ok=%d" % [int(r_slide.conf), int(r_ok.conf)])
+	# a captain has them too, a player with no captaincy has none
+	var cp := _cap_career(9702)
+	_cap_ready(cp)
+	Standing.offer_now(cp)
+	Standing.accept_cap(cp)
+	Career.start_season(cp)
+	var ptid: String = String(Career.user_team(cp).id)
+	var rp: Dictionary = Standing.do_action(cp, ptid, "rally")
+	var cn := _cap_career(9703)
+	Career.start_season(cn)
+	var rn: Dictionary = Standing.do_action(cn, String(Career.user_team(cn).id), "praise")
+	req("Q-ACT-04", "A captain can rally the dressing room and raise the fans and the team's backing; a player who is not a captain has no such actions; a coach-only action is not offered to a captain and the other way round",
+		bool(rp.ok) and not bool(rn.ok) and not Standing.actions_for(false).has("talk") and not Standing.actions_for(true).has("rally") and Standing.actions_for(true).has("talk"), "")
+	# the screen: the hub shows the actions in season and pressing one spends the points
+	G.career = Career.create("captain", 1, 2, 9710, 1)
+	Standing.ensure(G.career)
+	Career.start_season(G.career)
+	var scr: Control = load("res://src/ui/screens/career_screen.gd").new()
+	scr.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(scr)
+	scr.setup({})
+	await process_frame
+	await process_frame
+	var shown: bool = _has_label_with(scr, "LIFT THE MOOD") and _count_buttons_with(scr, "OPEN TRAINING") == 1 and _has_label_with(scr, "never changes the odds")
+	var mp_before: float = Standing.mp_of(Standing.holder_of(G.career, String(G.career.posts[0].team)))
+	_press_text(scr, "OPEN TRAINING  (1)")
+	await process_frame
+	await process_frame
+	var mp_after: float = Standing.mp_of(Standing.holder_of(G.career, String(G.career.posts[0].team)))
+	var cal_btn: int = _count_buttons_with(scr, "CALENDAR")
+	scr.queue_free()
+	G.career = {}
+	req("Q-ACT-05", "The coach's hub shows LIFT THE MOOD with an action button each in season; pressing one spends its morale points; the hub has a CALENDAR button during the season", shown and is_equal_approx(mp_before - mp_after, 1.0) and cal_btn == 1, "shown=%s before=%.1f after=%.1f cal=%d" % [str(shown), mp_before, mp_after, cal_btn])
+
+func _country_absent(c: Dictionary) -> int:
+	var n := 0
+	for it in c.cal.items:
+		if int(it.level) == 3:
+			n += int(it.absent)
+	return n

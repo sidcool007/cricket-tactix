@@ -10,7 +10,7 @@ const SCREENS := {
 	"teams": "res://src/ui/screens/teams_screen.gd", "stats": "res://src/ui/screens/stats_screen.gd",
 	"settings": "res://src/ui/screens/settings_screen.gd", "tournament": "res://src/ui/screens/tournament_screen.gd",
 	"challenges": "res://src/ui/screens/challenges_screen.gd", "credits": "res://src/ui/screens/credits_screen.gd",
-	"roster": "res://src/ui/screens/roster_screen.gd", "career": "res://src/ui/screens/career_screen.gd",
+	"roster": "res://src/ui/screens/roster_screen.gd", "career": "res://src/ui/screens/career_screen.gd", "calendar": "res://src/ui/screens/calendar_screen.gd",
 }
 const ACHIEVEMENTS := {
 	"first_win": ["First Victory", "Win your first match."],
@@ -64,7 +64,12 @@ func save_career() -> bool:
 	if career_active:
 		career["t"] = profile.tournament
 	Cal.sync(career)
-	return SaveStore.write("career", {"c": career})
+	var cur_t: Dictionary = career.get("t", {})
+	if Cal.exists(career):
+		career["t"] = {}                          # the calendar holds the Cups: the current one is not written twice (Cal.rebind restores it on load)
+	var ok := SaveStore.write("career", {"c": career})
+	career["t"] = cur_t
+	return ok
 
 func start_career(kind: String, team_i: int, diff: int, spec: Dictionary = {}) -> void:
 	## kind "captain": run a club up the ladder. kind "player": create a cricketer (spec: name, role, hand, kind) and play only his decisions.
@@ -78,6 +83,22 @@ func start_career(kind: String, team_i: int, diff: int, spec: Dictionary = {}) -
 		career["player"] = {"id": Career.ME, "focus": "", "season": Career.empty_stats(), "career": Career.empty_stats(), "spec": spec}
 	Cal.ensure_season(career)
 	save_career()
+
+func career_route() -> void:
+	## Called by the Cup screen: the person's next fixture is the next one in calendar order, which may be another competition than the Cup on screen.
+	## Where two of his teams play in the same week the one with the higher duty is chosen and the other is played without him now.
+	if not career_active or not Cal.exists(career):
+		return
+	career["t"] = profile.tournament
+	Cal.sync(career)
+	var i := Cal.next_item(career)
+	if i < 0 or i == int(career.cal.get("active", -1)):
+		save_career()
+		return
+	leave_career()
+	Cal.activate(career, i)
+	save_career()
+	enter_career()
 
 func career_prepare_next() -> bool:
 	## The person presses PLAY: the calendar picks his next fixture (a team of higher duty wins a clash, the other team's match is played without him now),

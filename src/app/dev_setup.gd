@@ -70,6 +70,21 @@ static func run(kind: String, args: Dictionary) -> void:
 			cc.posts.clear()
 			cc.rep = 24.0
 			Standing.make_offers(cc)
+		if args.get("dual", false) and String(cc.kind) == "player":        # a player with a state team, a league team and a country, captain of two of them
+			for lv in [1, 2, 3]:
+				Cal.add_member(cc, lv)
+			Cal.remove_member(cc, 0, false)
+			cc.rep = 80.0
+			for lv2 in [1, 3]:
+				var mi := Cal.member_index(cc, lv2)
+				cc.level = lv2
+				cc.user = int(cc.player.mem[mi].team_i)
+				Standing.offer_now(cc)
+				Standing.accept_cap(cc)
+			Cal.point_at_primary(cc)
+			Career.start_season(cc)
+			Game.career = cc
+			Game.save_career()
 		if args.get("capoffer", false) or args.get("captain", false):
 			Standing.offer_now(cc)
 			if args.get("captain", false):

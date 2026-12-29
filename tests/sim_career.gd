@@ -19,9 +19,42 @@ func _v(msg: String) -> void:
 	violations.append(msg)
 	print("SIMC VIOLATION ", msg)
 
+func _check_members(c: Dictionary, tag: String) -> void:
+	## A player's teams: one per level, at most three, never a club and a league team together, the person's player in exactly those squads, and the hub
+	## pointing at the highest of them.
+	var mem: Array = c.player.get("mem", [])
+	var levels := {}
+	for m in mem:
+		if levels.has(int(m.level)):
+			_v("%s two teams at level %d" % [tag, int(m.level)])
+		levels[int(m.level)] = true
+		var team: Dictionary = c.levels[int(m.level)][int(m.team_i)]
+		var found := false
+		for q in team.squad:
+			if String(q.id) == Career.ME:
+				found = true
+		if not found:
+			_v("%s a member team (level %d) has no player of his" % [tag, int(m.level)])
+	if mem.is_empty() or mem.size() > 3:
+		_v("%s %d teams" % [tag, mem.size()])
+	if levels.has(0) and levels.has(2):
+		_v("%s a club and a league team at once" % tag)
+	var copies := 0
+	for l in 4:
+		for t in c.levels[l]:
+			for q in t.squad:
+				if String(q.id) == Career.ME:
+					copies += 1
+	if copies != mem.size():
+		_v("%s the person's player is in %d squads but he is with %d teams" % [tag, copies, mem.size()])
+	var top := Cal.primary(c)
+	if int(c.level) != int(top.level):
+		_v("%s the career points at level %d but his highest team is level %d" % [tag, int(c.level), int(top.level)])
+
 func _check_world(c: Dictionary, tag: String) -> void:
 	var ids := {}
 	var tids := {}
+	var me_copies := 0
 	for l in 4:
 		if c.levels[l].size() != 8:
 			_v("%s level %d has %d teams" % [tag, l, c.levels[l].size()])
@@ -56,9 +89,11 @@ func _check_world(c: Dictionary, tag: String) -> void:
 			var surn := {}
 			var wk := 0
 			for p in t.squad:
-				if ids.has(p.id):
+				if ids.has(p.id) and String(p.id) != Career.ME:
 					_v("%s duplicate player id %s" % [tag, p.id])
 				ids[p.id] = true
+				if String(p.id) == Career.ME:
+					me_copies += 1
 				surn[Career.surname(String(p.name))] = true
 				if p.role == "WK":
 					wk += 1
@@ -133,6 +168,10 @@ func _init() -> void:
 			var lvl_before := int(c.level)
 			team_seasons += 1
 			var sm := Career.finish_season(c)
+			var wguard := 0
+			while bool(sm.get("window_done", false)) and wguard < 6:          # a person with several teams has one league judged after another
+				wguard += 1
+				sm = Career.finish_season(c)
 			var tag := "seed %d season %d" % [s, season + 1]
 			_check_world(c, tag)
 			if int(c.level) == 3 and top_season < 0:
@@ -158,8 +197,7 @@ func _init() -> void:
 					break
 				peak = maxi(peak, Pl.overall(me))
 				c.player["focus"] = {"BAT": "TECHNIQUE", "WK": "TECHNIQUE", "BOWL": "BOWLING", "AR": "POWER"}.get(role, "FITNESS")
-				if sm.has("player") and sm.player.called_up and lvl_before + 1 != int(c.level):
-					_v("%s called up but level %d -> %d" % [tag, lvl_before, int(c.level)])
+				_check_members(c, tag)
 			if c.phase == "offseason":
 				if Standing.jobless(c):                       # a sacked coach takes the first offer (there is always one)
 					if c.offers.is_empty() or Standing.accept(c, 0).is_empty():

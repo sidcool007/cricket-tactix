@@ -175,6 +175,7 @@ static func _begin_post(c: Dictionary, id: String) -> void:
 	post["seen"] = 0
 	post["form"] = []
 	post["absent"] = 0
+	post["mp"] = MP_START
 
 static func activate(c: Dictionary, win_i: int) -> void:
 	## Points the career at the main Cup of window win_i (the calendar holds every Cup of the season; see Cal).
@@ -255,6 +256,9 @@ static func _results(c: Dictionary, post: Dictionary, coach: bool) -> Array:
 		post["fans"] = _clamp(float(post.fans) + (50.0 - float(post.fans)) * 0.04)
 		post["conf"] = _clamp(float(post.conf) + (float(post.fans) - 50.0) * 0.012)                  # a board listens to the stands, a little
 	holder["seen"] = keys.size()
+	var earned: int = keys.size() - seen
+	if earned > 0:
+		post["mp"] = minf(mp_of(post) + 0.5 * float(earned) * weight, MP_MAX)          # every match played is also work done for the club
 	if coach:
 		for who in squad_update(c, post):
 			notes.append(who)
@@ -307,6 +311,101 @@ static func wants_to_leave(c: Dictionary) -> Array:
 	for i in sq.size():
 		if String(sq[i].id) != Career.ME and int(sq[i].get("grudge", 0)) >= 4:
 			out.append(i)
+	return out
+
+# ------------------------------------------------------------------------------------------------ morale actions
+## What a coach or a captain can do to lift the fans, the squad and the board. Each costs morale points (the work and goodwill it takes): a post or a
+## captaincy starts a season with MP_START and earns half a point for every match it plays, up to MP_MAX. They move the three meters only: no action
+## changes the odds of a single ball (docs/JOBS.md).
+const MP_START := 4.0
+const MP_MAX := 8.0
+const ACTIONS := {
+	"fan_meet": {"name": "Meet the fans", "cost": 2, "desc": "A day with the supporters.", "fans": 7.0, "spirit": 1.0, "conf": 0.0, "who": "both"},
+	"open_nets": {"name": "Open training", "cost": 1, "desc": "Let the fans watch a net session.", "fans": 3.0, "spirit": 0.0, "conf": 0.0, "who": "both"},
+	"praise": {"name": "Praise the squad", "cost": 1, "desc": "Say publicly what the team did well.", "fans": 0.0, "spirit": 5.0, "conf": 0.0, "who": "both"},
+	"camp": {"name": "Bonding camp", "cost": 3, "desc": "Two days away together.", "fans": 0.0, "spirit": 10.0, "conf": 1.0, "who": "both"},
+	"board_brief": {"name": "Brief the board", "cost": 2, "desc": "Show the board the plan and the numbers.", "fans": 0.0, "spirit": 0.0, "conf": 6.0, "who": "both"},
+	"talk": {"name": "Talk to the unhappy", "cost": 1, "desc": "A word with players who want more games.", "fans": 0.0, "spirit": 2.0, "conf": 0.0, "who": "coach"},
+	"rally": {"name": "Rally the dressing room", "cost": 1, "desc": "Lead a team talk.", "fans": 0.0, "spirit": 4.0, "conf": 0.0, "who": "captain"},
+}
+const ACTION_ORDER := ["fan_meet", "open_nets", "praise", "camp", "board_brief", "talk", "rally"]
+
+static func mp_of(h: Dictionary) -> float:
+	return clampf(float(h.get("mp", MP_START)), 0.0, MP_MAX)
+
+static func actions_for(coach: bool) -> Array:
+	var out: Array = []
+	for id in ACTION_ORDER:
+		var a: Dictionary = ACTIONS[id]
+		if String(a.who) == "both" or (String(a.who) == "coach") == coach:
+			out.append(id)
+	return out
+
+static func holder_of(c: Dictionary, team_id: String) -> Dictionary:
+	## The post (a coach) or the captaincy (a player) the actions on this team's screen are about; {} if he has neither.
+	if String(c.kind) == "player":
+		var ci := cap_index(c, team_id)
+		return c.caps[ci] if ci >= 0 else {}
+	var pi := post_of_team(c, team_id)
+	return c.posts[pi] if pi >= 0 else {}
+
+static func can_act(c: Dictionary, team_id: String, id: String) -> String:
+	## "" when the action is open to him now, otherwise why not (shown on the button).
+	var h := holder_of(c, team_id)
+	if h.is_empty() or not ACTIONS.has(id):
+		return "No post here."
+	var a: Dictionary = ACTIONS[id]
+	if mp_of(h) < float(a.cost):
+		return "Needs %d morale points (you have %d)." % [int(a.cost), int(mp_of(h))]
+	if id == "talk" and wants_to_leave_or_idle(c, team_id) == 0:
+		return "Nobody is unhappy."
+	return ""
+
+static func wants_to_leave_or_idle(c: Dictionary, team_id: String) -> int:
+	var ref := team_ref(c, team_id)
+	if ref.is_empty():
+		return 0
+	var n := 0
+	for p in c.levels[int(ref[0])][int(ref[1])].squad:
+		if String(p.id) != Career.ME and (int(p.get("idle", 0)) >= 3 or int(p.get("grudge", 0)) > 0):
+			n += 1
+	return n
+
+static func do_action(c: Dictionary, team_id: String, id: String) -> Dictionary:
+	## Spends the points and moves the meters (the more a meter is already high, the less it gains). Returns {ok, text, fans, spirit, conf}.
+	var why := can_act(c, team_id, id)
+	if why != "":
+		return {"ok": false, "text": why}
+	var h := holder_of(c, team_id)
+	var a: Dictionary = ACTIONS[id]
+	h["mp"] = mp_of(h) - float(a.cost)
+	var coach: bool = String(c.kind) != "player"
+	var out := {"ok": true, "fans": 0, "spirit": 0, "conf": 0, "text": ""}
+	for k in ["fans", "spirit", "conf"]:
+		var d: float = float(a[k])
+		if d > 0.0:
+			var room: float = clampf((100.0 - float(h.get(k, 50.0))) / 55.0, 0.15, 1.0)      # a full stand gains little more from one more handshake
+			var brief_mod := 1.0
+			if id == "board_brief":
+				var f: Array = h.get("form", [])
+				brief_mod = 0.35 if (f.size() >= 3 and f.slice(-3).count("L") == 3) else 1.0        # the board wants results, not slides
+			d = d * room * brief_mod
+			h[k] = _clamp(float(h.get(k, 50.0)) + d)
+			out[k] = roundi(d)
+	if id == "talk":
+		var ref := team_ref(c, team_id)
+		var fixed := 0
+		for p in c.levels[int(ref[0])][int(ref[1])].squad:
+			if String(p.id) != Career.ME and (int(p.get("idle", 0)) >= 3 or int(p.get("grudge", 0)) > 0) and fixed < 3:
+				p["grudge"] = maxi(int(p.get("grudge", 0)) - 1, 0)
+				p["idle"] = mini(int(p.get("idle", 0)), 2)
+				fixed += 1
+		out["text"] = "%d player%s feel heard." % [fixed, "" if fixed == 1 else "s"]
+	var bits: Array = []
+	for k2 in [["fans", "fans"], ["spirit", "squad" if coach else "team"], ["conf", "board"]]:
+		if int(out[k2[0]]) > 0:
+			bits.append("%s +%d" % [k2[1], int(out[k2[0]])])
+	out["text"] = ("%s: %s. %s" % [String(a.name), ", ".join(bits) if not bits.is_empty() else "no change", String(out.text)]).strip_edges()
 	return out
 
 # ------------------------------------------------------------------------------------------------ season end
@@ -622,8 +721,10 @@ static func make_cap_offer(c: Dictionary) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(c.seed) * 53 + int(c.season) * 6469
 	if rng.randf() >= CAP_CHANCE:
+		Cal.point_at_primary(c)
 		return
 	offer_now(c)
+	Cal.point_at_primary(c)                          # the offer names its team; the hub keeps showing his highest one
 
 static func offer_now(c: Dictionary) -> void:
 	## Writes the captaincy offer for the person's team without asking whether he has earned it (make_cap_offer decides that; tests and the dev hook use this).
@@ -660,6 +761,7 @@ static func cap_begin_season(c: Dictionary) -> void:
 		cp["form"] = []
 		cp["warned"] = false
 		cp["absent"] = 0
+		cp["mp"] = MP_START
 		for m2 in c.player.mem:
 			if String(c.levels[int(m2.level)][int(m2.team_i)].id) == String(cp.team):
 				cp["obj"] = objective_for(c, int(m2.level), int(m2.team_i), ambition_of(String(cp.team))).text
