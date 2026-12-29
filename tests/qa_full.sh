@@ -7,19 +7,23 @@
 cd "$(dirname "$0")/.." || exit 2
 L=${1:?evidence label}
 F=build/qa-final; PART=${PART:-0}
-[ "$PART" != 2 ] && rm -rf $F
+[ "$PART" != 2 ] && [ "$PART" != 3 ] && rm -rf $F
 mkdir -p $F
 ST=()
 [ "$PART" = 2 ] && [ -f $F/stages.txt ] && mapfile -t ST < $F/stages.txt
+# PART=3 re-runs only the two mutation stages after a mutation was corrected: it keeps the rows of every stage that already ran (from GATE.txt)
+[ "$PART" = 3 ] && mapfile -t ST < <(grep -E "^(all-full|journeys|journey-kill) " $F/GATE.txt)
 stage() { local name=$1; shift; local t0=$(date +%s); "$@" > "$F/$name.txt" 2>&1; local rc=$?; ST+=("$(printf '%-34s %s  (%ss)' "$name" "$([ $rc -eq 0 ] && echo PASS || echo FAIL)" $(( $(date +%s) - t0 )))"); }
-if [ "$PART" != 2 ]; then
+if [ "$PART" = 0 ] || [ "$PART" = 1 ]; then
 stage all-full          tests/all.sh full
 cp -r build/test-report build/qa-final/test-report
 printf '%s\n' "${ST[@]}" > $F/stages.txt
 [ "$PART" = 1 ] && exit 0
 fi
+if [ "$PART" != 3 ]; then
 stage journeys          tests/journeys.sh
 stage journey-kill      tests/journey_kill.sh
+fi
 stage qa-mutation       tests/qa_mutation.sh build/qa-final/qa_mutation.log
 stage engine-mutation   tests/mutation_check.sh
 { echo "QA gate $L  $(date -u +%FT%TZ)  commit $(git rev-parse --short HEAD)"; printf '%s\n' "${ST[@]}"; } | tee $F/GATE.txt
