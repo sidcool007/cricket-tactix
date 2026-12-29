@@ -86,6 +86,7 @@ func _init() -> void:
 	for s in seeds:
 		var seed_v := 9100 + (first + s) * 211
 		var c := Career.create("captain", 0, (first + s) % 8, seed_v, 1)
+		Cal.ensure_season(c)
 		_check(c, "s%d start" % s)
 		var got_state := -1
 		var got_nat := -1

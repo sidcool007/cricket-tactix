@@ -129,14 +129,20 @@ static func better_figures(a: String, b: String) -> bool:
 	var br := int(b.split("/")[1])
 	return aw > bw or (aw == bw and ar < br)
 
-static func match_points(st: Dictionary) -> float:
-	## One number for how a match went for the person's player: runs (quicker is worth more), wickets, and a penalty for expensive overs.
+# Per format: what a match is worth against a T20 one (a long match gives more runs and wickets), the strike rate and the economy of an ordinary day,
+# and the balls of a simulated spell. A call-up bar is the same for every format because the points are brought to the same scale.
+const FMT_PTS := {"T5": [1.0, 120.0, 7.5, 12], "T10": [1.0, 120.0, 7.5, 12], "T20": [1.0, 120.0, 7.5, 12], "H100": [1.0, 125.0, 8.4, 10], "ODI": [0.62, 88.0, 5.6, 30], "TEST": [0.40, 55.0, 3.1, 42]}
+
+static func match_points(st: Dictionary, fmt: String = "T20") -> float:
+	## One number for how a match went for the person's player: runs (quicker is worth more), wickets, and a penalty for expensive overs. Brought to
+	## the T20 scale for the format played (FMT_PTS).
+	var f: Array = FMT_PTS.get(fmt, FMT_PTS["T20"])
 	var sr_factor := 1.0
 	if int(st.balls) >= 6:
-		sr_factor = clampf(float(st.runs) * 100.0 / float(st.balls) / 120.0, 0.7, 1.4)
+		sr_factor = clampf(float(st.runs) * 100.0 / float(st.balls) / float(f[1]), 0.7, 1.4)
 	var overs: float = float(st.wballs) / 6.0
-	var costly: float = maxf(0.0, float(st.wruns) - 7.5 * overs) * 0.4
-	return float(st.runs) * sr_factor + 22.0 * float(st.wkts) - costly
+	var costly: float = maxf(0.0, float(st.wruns) - float(f[2]) * overs) * 0.4
+	return (float(st.runs) * sr_factor + 22.0 * float(st.wkts) - costly) * float(f[0])
 
 static func stats_from_match(m: CricketMatch) -> Dictionary:
 	## The person's player's match, read from the finished match's cards.
@@ -166,10 +172,10 @@ static func stats_from_match(m: CricketMatch) -> Dictionary:
 					out["wkts"] += int(wc.wkts)
 					if int(wc.balls) > 0:
 						out["best_fig"] = "%d/%d" % [int(wc.wkts), int(wc.runs)]
-	out["pts"] = match_points(out)
+	out["pts"] = match_points(out, Rules.format_of(m.s.main_rules))
 	return out
 
-static func stats_from_lines(lines: Array) -> Dictionary:
+static func stats_from_lines(lines: Array, fmt: String = "T20") -> Dictionary:
 	## The same from a simulated fixture's summary lines (batting lines carry the player id, bowling lines "w:" + id).
 	var out := empty_stats()
 	var played := false
@@ -184,11 +190,11 @@ static func stats_from_lines(lines: Array) -> Dictionary:
 			played = true
 			out["wkts"] += int(l.get("wkts", 0))
 			out["wruns"] += int(l.get("wruns", 0))
-			out["wballs"] += 12 if int(l.get("wkts", 0)) >= 0 else 0        # a simulated spell is summarised without balls: two overs is the conventional estimate
+			out["wballs"] += int(FMT_PTS.get(fmt, FMT_PTS["T20"])[3]) if int(l.get("wkts", 0)) >= 0 else 0        # a simulated spell is summarised without balls: a typical spell of the format is the estimate
 			out["best_fig"] = "%d/%d" % [int(l.get("wkts", 0)), int(l.get("wruns", 0))]
 	if played:
 		out["matches"] = 1
-		out["pts"] = match_points(out)
+		out["pts"] = match_points(out, fmt)
 	return out
 
 static func record_stats(c: Dictionary, st: Dictionary) -> void:
@@ -799,7 +805,7 @@ static func _sim_one(c: Dictionary) -> void:
 	if tag != "L" and res.winner < 0:
 		res.winner = f[0]
 	Tournament.record(t, tag, f[0], f[1], res)
-	record_stats(c, stats_from_lines(res.get("lines", [])))
+	record_stats(c, stats_from_lines(res.get("lines", []), String(t.get("format", "T20"))))
 	Tournament.advance(t, teams)
 	var g2 := 0
 	while t.stage in ["semi", "final"] and not Tournament.user_alive(t) and g2 < 4:

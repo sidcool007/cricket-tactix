@@ -153,6 +153,7 @@ func _init() -> void:
 			var me := Career.create_player(Career.user_team(c), spec, seed_v)
 			Career.place_player(c, 0, team_i, me)
 			c["player"] = {"id": Career.ME, "focus": "", "season": Career.empty_stats(), "career": Career.empty_stats(), "spec": spec}
+		Cal.ensure_season(c)                      # what Game.start_career does: the first season has its calendar too
 		_check_world(c, "s%d start" % s)
 		var top_season := -1
 		var peak := 0

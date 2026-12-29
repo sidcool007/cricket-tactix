@@ -62,8 +62,23 @@ As captain you also choose **the bowler of every over and the field** when your 
 ## 3. Save format
 A career saved before 0.6.0 loads: `Standing.ensure` gives it `role`, `rep`, `posts` (one, its own team), `offers`, `windows`, `log` (and `caps`, `cap_hist`, `cap_offer` for a player), and is idempotent. `Career.valid` rejects damaged shapes: posts that are not a list, meters outside 0-100, two posts in a slot, two captaincies in a slot.
 
+## 3b. Morale actions (0.7.0)
+A post or a captaincy has morale points: four at the start of a season, half a point for every match played (a side competition counts for 0.55 of that), at most eight. The actions cost points and move only the fans, the squad (the team, for a captain) and the board:
+
+| action | cost | effect | who |
+|---|---|---|---|
+| Meet the fans | 2 | fans +7, squad +1 | both |
+| Open training | 1 | fans +3 | both |
+| Praise the players | 1 | squad +5 | both |
+| Bonding camp | 3 | squad +10, board +1 | both |
+| Brief the board | 2 | board +6 (about a third of that after three defeats in a row) | both |
+| Talk to the unhappy | 1 | squad +2, up to three unhappy players lose a grudge | coach |
+| Rally the dressing room | 1 | squad +4 | captain |
+
+A gain is scaled by how much room the meter has (a full stand gains little). No action touches match odds (Q-ACT-02 checks that an action changes nothing but the meters and the points).
+
 ## 4. Known limitations (stated, not hidden)
-- **Formats.** Only T10 and T20 exist in this build and each league plays one of them. A captaincy carries a format list (`fmts`) so ODI and Test can be added, but today a captain leads exactly the format his league plays, and there is no case of "captain in one format, not another".
-- **A player plays for one team at a time** (the ladder moves him up or down). He can therefore hold only the captaincy of the team he plays for; holding a club and a state and a country captaincy at once needs a player to belong to several squads, which is not modelled. The slot rule (one per slot) is enforced and tested.
+- **Formats.** T20, T10, T5, The Hundred, ODI and Test exist (docs/FORMATS.md). A captaincy still carries the formats the team's league plays; "captain of one format and not another" is only possible between competitions of different formats of the same team, which the calendar now has (a state side plays T20, one-day and Test cups) but a captaincy belongs to the team, not to a format.
+- **Dual duty.** A player is with up to three teams (docs/CALENDAR.md). The captaincy meters ignore matches he missed on duty elsewhere; there is no vice-captaincy to hold and no manual choice of which team to play for in a clash (the higher duty always wins).
 - Morale, fans and boards do not change match odds. Players do not have contracts, wages or transfer fees. A coach does not appoint the captain, and the board does not sack mid-season (only at the end).
-- Offer and objective numbers come from simulation (`tests/sim_jobs.gd`, `tests/sim_cap.gd`), not from real-world data; they have not been playtested by people.
+- Offer and objective numbers come from simulation (`tests/sim_jobs.gd`, `tests/sim_cap.gd`, `tests/sim_cal.gd`), not from real-world data; they have not been playtested by people.

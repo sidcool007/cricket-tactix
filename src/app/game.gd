@@ -91,7 +91,11 @@ func career_route() -> void:
 		return
 	career["t"] = profile.tournament
 	Cal.sync(career)
+	var seq0: int = int(career.get("cal_seq", 0))
 	var i := Cal.next_item(career)
+	var fresh: Array = career.get("cal_notes", [])
+	if int(career.get("cal_seq", 0)) > seq0 and not fresh.is_empty():
+		notify(String(fresh.back()), "info")                    # the fixtures played without him while he was on duty elsewhere
 	if i < 0 or i == int(career.cal.get("active", -1)):
 		save_career()
 		return
@@ -116,7 +120,7 @@ func career_prepare_next() -> bool:
 func career_note_sim(res: Dictionary) -> void:
 	## A season fixture the AI played for the user: the person's player's figures come from the fixture's summary lines.
 	if career_active and String(career.kind) == "player":
-		Career.record_stats(career, Career.stats_from_lines(res.get("lines", [])))
+		Career.record_stats(career, Career.stats_from_lines(res.get("lines", []), String(profile.tournament.get("format", "T20"))))
 		save_career()
 
 func finish_career_season() -> Dictionary:

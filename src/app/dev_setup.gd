@@ -115,7 +115,10 @@ static func run(kind: String, args: Dictionary) -> void:
 		var want: String = args.get("role", "")      # "bat" or "bowl": search seeds until the user has that role first
 		var m: CricketMatch = null
 		for k in 60:
-			m = Game.new_match_for(args.get("a", 0), args.get("b", 1), {"seed": int(args.get("seed", 12)) + k, "diff": args.get("diff", 1)})
+			var mo := {"seed": int(args.get("seed", 12)) + k, "diff": args.get("diff", 1)}
+			if args.has("format"):
+				mo["format"] = String(args.format)
+			m = Game.new_match_for(args.get("a", 0), args.get("b", 1), mo)
 			m.toss(true)
 			if m.s.phase == "toss":
 				m.elect(args.get("elect", "bat"))

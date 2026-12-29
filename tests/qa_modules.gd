@@ -3747,8 +3747,31 @@ func _sec_calfmt() -> void:
 	var chose: bool = mf.follow_on(true) and not mf.follow_on(false)
 	var fo_next: Dictionary = mf.s.test_next
 	mf.continue_after_break()
-	req("Q-FMT-07", "When the person's side leads by 200 or more after the second innings he is offered the follow-on: the match waits for his answer, enforcing makes the other side bat again (innings 3, no target), and the answer cannot be given twice",
-		offered and blocked and chose and int(fo_next.bat) == 1 and mf.cur().idx == 2 and int(mf.cur().bat) == 1 and bool(mf.s.get("followed_on", false)), "offered=%s blocked=%s chose=%s" % [str(offered), str(blocked), str(chose)])
+	# a lead of only 150 is not enough: no follow-on is offered and the leader bats again
+	var ml := _fmt_match("TEST", 54, 0)
+	ml.toss(true)
+	ml.elect("bat")
+	for i in 30:
+		if ml.cur().bowler < 0:
+			ml.ai_prepare()
+		ml.step_quick()
+	ml.cur().runs = 400
+	ml.declare()
+	ml.continue_after_break()
+	for i in 20:
+		if ml.cur().bowler < 0:
+			ml.ai_prepare()
+		ml.step_quick()
+	var l1: Dictionary = ml.cur()
+	l1.runs = 250
+	l1.wkts = 10
+	l1.done = true
+	l1.end_reason = "all_out"
+	l1.bowler = -1
+	ml._finish_innings(l1, {})
+	var no_offer: bool = ml.s.phase == "break" and not ml.s.has("pending_followon") and ml.s.has("test_next") and int(ml.s.test_next.bat) == int(l1.bowl) and int(ml.s.test_next.target) == 0
+	req("Q-FMT-07", "When the person's side leads by 200 or more after the second innings he is offered the follow-on (a lead of 150 is not enough): the match waits for his answer, enforcing makes the other side bat again (innings 3, no target), and the answer cannot be given twice",
+		offered and blocked and chose and no_offer and int(fo_next.bat) == 1 and mf.cur().idx == 2 and int(mf.cur().bat) == 1 and bool(mf.s.get("followed_on", false)), "offered=%s blocked=%s chose=%s no_offer=%s" % [str(offered), str(blocked), str(chose), str(no_offer)])
 	# innings victory and the chase target
 	var mw := _fmt_match("TEST", 53, 0)
 	mw.toss(true)
@@ -3860,6 +3883,19 @@ func _sec_calfmt() -> void:
 		if cf.slots.size() != n_slots or not sorted or not Rules.FORMATS.has(String(cf.fmt)):
 			cal_ok = false
 			cal_d += " " + String(id)
+	var no_overlap := true
+	for lv in 4:
+		var wk_seen := {}
+		for id2 in Cal.comps_for(lv, 1) + Cal.comps_for(lv, 2) + Cal.comps_for(lv, 3):
+			pass
+		for season_k in [1, 2, 3, 4]:
+			wk_seen.clear()
+			for id3 in Cal.comps_for(lv, season_k):
+				for w in Cal.COMPS[id3].slots:
+					if wk_seen.has(int(w)):
+						no_overlap = false          # one team never plays two of its own competitions in the same week
+					wk_seen[int(w)] = true
+	cal_ok = cal_ok and no_overlap
 	var formats_used := {}
 	for id in Cal.COMPS:
 		formats_used[String(Cal.COMPS[id].fmt)] = true
@@ -3871,8 +3907,9 @@ func _sec_calfmt() -> void:
 	var comps1: Array = Cal.comps_for(1, 1)
 	var comps3a: Array = Cal.comps_for(3, 1)
 	var comps3b: Array = Cal.comps_for(3, 2)
-	req("Q-CAL-02", "A state side plays the State T20 Trophy, the One-Day Cup and the Championship; the country adds a Test series and one world event, alternating by season (T20 in even seasons, one-day in odd ones)",
-		comps1 == ["state_t20", "state_odi", "state_test"] and comps3a.has("world_odi") and not comps3a.has("world_t20") and comps3b.has("world_t20") and not comps3b.has("world_odi") and comps3a.has("intl_test"), str(comps3a) + str(comps3b))
+	var comps3c: Array = Cal.comps_for(3, 3)
+	req("Q-CAL-02", "A state side plays the State T20 Trophy, the One-Day Cup and the Championship; the country adds a Test series and one world event a season: the World T20 in even seasons, the World One-Day Championship in seasons 1, 5, 9 and the World Test Championship in seasons 3, 7, 11",
+		comps1 == ["state_t20", "state_odi", "state_test"] and comps3a.has("world_odi") and not comps3a.has("world_t20") and not comps3a.has("world_test") and comps3b.has("world_t20") and not comps3b.has("world_odi") and comps3c.has("world_test") and not comps3c.has("world_odi") and comps3a.has("intl_test"), str(comps3a) + str(comps3b) + str(comps3c))
 	# a dual-duty season: state (T20 Trophy weeks 3-11) and country (Nations T20 League weeks 5-13) overlap
 	var cd := _dual_career(9200)
 	var mem_ok: bool = cd.player.mem.size() == 3 and Cal.member_index(cd, 1) >= 0 and Cal.member_index(cd, 2) >= 0 and Cal.member_index(cd, 3) >= 0 and Cal.member_index(cd, 0) < 0

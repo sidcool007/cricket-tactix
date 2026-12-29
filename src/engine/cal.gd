@@ -16,12 +16,13 @@ const COMPS := {
 	"fran_t20": {"name": "Franchise T20 League", "level": 2, "fmt": "T20", "main": true, "rounds": 7, "po": "semis", "slots": [4, 5, 6, 7, 8, 9, 10, 11, 12]},
 	"fran_100": {"name": "Franchise Hundred", "level": 2, "fmt": "H100", "main": false, "rounds": 4, "po": "final", "slots": [16, 17, 18, 19, 21]},
 	"intl_t20": {"name": "Nations T20 League", "level": 3, "fmt": "T20", "main": true, "rounds": 7, "po": "semis", "slots": [5, 6, 7, 8, 9, 10, 11, 12, 13]},
-	"intl_odi": {"name": "Nations One-Day Series", "level": 3, "fmt": "ODI", "main": false, "rounds": 4, "po": "final", "slots": [13, 14, 16, 17, 19]},
+	"intl_odi": {"name": "Nations One-Day Series", "level": 3, "fmt": "ODI", "main": false, "rounds": 4, "po": "final", "slots": [14, 15, 16, 17, 19]},
 	"intl_test": {"name": "Nations Test Series", "level": 3, "fmt": "TEST", "main": false, "rounds": 3, "po": "final", "slots": [21, 24, 27, 30]},
 	"world_t20": {"name": "World T20 Championship", "level": 3, "fmt": "T20", "main": false, "rounds": 4, "po": "final", "slots": [33, 34, 35, 36, 37], "every": 2, "phase": 0},
-	"world_odi": {"name": "World One-Day Championship", "level": 3, "fmt": "ODI", "main": false, "rounds": 4, "po": "final", "slots": [33, 34, 35, 36, 37], "every": 2, "phase": 1},
+	"world_odi": {"name": "World One-Day Championship", "level": 3, "fmt": "ODI", "main": false, "rounds": 4, "po": "final", "slots": [33, 34, 35, 36, 37], "every": 4, "phase": 1},
+	"world_test": {"name": "World Test Championship", "level": 3, "fmt": "TEST", "main": false, "rounds": 3, "po": "final", "slots": [33, 35, 37, 39], "every": 4, "phase": 3},
 }
-const ORDER := ["club_t10", "state_t20", "state_odi", "state_test", "fran_t20", "fran_100", "intl_t20", "intl_odi", "intl_test", "world_t20", "world_odi"]
+const ORDER := ["club_t10", "state_t20", "state_odi", "state_test", "fran_t20", "fran_100", "intl_t20", "intl_odi", "intl_test", "world_t20", "world_odi", "world_test"]
 
 static func slot_of_level(level: int) -> String:
 	return ["club", "state", "league", "country"][clampi(level, 0, 3)]
@@ -332,6 +333,7 @@ static func _auto_round(c: Dictionary, i: int, week: int) -> void:
 	while notes.size() > 14:
 		notes.pop_front()
 	c["cal_notes"] = notes
+	c["cal_seq"] = int(c.get("cal_seq", 0)) + 1
 	Career.tick(c)                           # injuries heal and the board, fans and squad react to the round just played
 	if prev >= 0 and prev != i:
 		activate(c, prev)

@@ -95,6 +95,38 @@ if [ "$MODE" = full ]; then
   verdict "career sim: batter, 4 x 25 seasons" "$R/logs/sim_pl_bat.log" "SIMC SUMMARY .* violations=0" "SCRIPT ERROR|SIMC VIOLATION"
   verdict "career sim: bowler, 4 x 25 seasons" "$R/logs/sim_pl_bowl.log" "SIMC SUMMARY .* violations=0" "SCRIPT ERROR|SIMC VIOLATION"
   verdict "career sim: all-rounder, 3 x 25 seasons" "$R/logs/sim_pl_ar.log" "SIMC SUMMARY .* violations=0" "SCRIPT ERROR|SIMC VIOLATION"
+  # formats and the calendar: calibration per format, the format fuzzer (with a Test referee), and calendar / dual-duty seasons
+  sim fcal_odi tests/format_calib.gd -- ODI 80 quick &
+  sim fcal_odi_full tests/format_calib.gd -- ODI 24 full &
+  sim fcal_h100 tests/format_calib.gd -- H100 80 quick &
+  sim fcal_test tests/format_calib.gd -- TEST 100 quick &
+  sim fuzz_formats tests/fuzz_formats.gd -- 40 &
+  sim sim_cal_pl tests/sim_cal.gd -- kind=player seeds=4 seasons=14 &
+  sim sim_cal_co tests/sim_cal.gd -- kind=coach seeds=3 seasons=12 first=5 &
+  wait
+  python3 - "$R/logs" > "$R/logs/fcal.check" <<'PY'
+import re,sys
+d=sys.argv[1]
+bands={"fcal_odi":("ODI",{"rpo":(5.0,6.5),"dot%":(48,60),"boundary%":(7,13),"wkts/100b":(2.0,3.4),"inn_avg":(225,310),"allout%":(15,45)}),
+ "fcal_odi_full":("ODI",{"rpo":(5.0,6.6),"inn_avg":(225,315),"allout%":(15,55)}),
+ "fcal_h100":("H100",{"rpo":(6.4,7.9),"dot%":(34,46),"boundary%":(13,21),"wkts/100b":(3.4,5.8),"inn_avg":(130,165)}),
+ "fcal_test":("TEST",{"rpo":(2.8,3.9),"dot%":(62,74),"boundary%":(3.5,7.5),"wkts/100b":(1.2,2.1),"allout%":(50,85),"draws":(3,25)})}
+bad=[];ok=[]
+for f,(fmt,bs) in bands.items():
+    t=open(d+"/"+f+".log").read()
+    m=re.search(r"FCAL fmt=%s .*"%fmt,t)
+    if not m: bad.append(f+" no result"); continue
+    vals=dict(re.findall(r"(\S+)=([\d.]+)",m.group(0)))
+    for k,(lo,hi) in bs.items():
+        v=float(vals.get(k,"nan"))
+        if not lo<=v<=hi: bad.append("%s %s=%s outside %s-%s"%(f,k,v,lo,hi))
+    ok.append("%s rpo %s avg %s"%(fmt,vals.get("rpo"),vals.get("inn_avg")))
+print("FCAL OK "+"; ".join(ok) if not bad else "FCAL FAIL "+"; ".join(bad))
+PY
+  verdict "format calibration bands (ODI quick+full, Hundred, Test)" "$R/logs/fcal.check" "FCAL OK" "FCAL FAIL"
+  verdict "format fuzzer: every format, Test referee (240 matches)" "$R/logs/fuzz_formats.log" "FUZZF RESULT: no violations" "FUZZF VIOLATION|SCRIPT ERROR"
+  verdict "calendar sim: player with several teams, 4 x 14 seasons" "$R/logs/sim_cal_pl.log" "SIMCAL SUMMARY .* violations=0" "SCRIPT ERROR|SIMCAL VIOLATION"
+  verdict "calendar sim: coach with a club and a country, 3 x 12 seasons" "$R/logs/sim_cal_co.log" "SIMCAL SUMMARY .* violations=0" "SCRIPT ERROR|SIMCAL VIOLATION"
   sim sim_focus tests/sim_soak.gd -- mode=focus n=60 &
   sim sim_resume tests/sim_soak.gd -- mode=resume n=24 &
   sim sim_profile tests/sim_soak.gd -- mode=profile n=150 &
@@ -117,6 +149,9 @@ ui drive --drive=1 --matches=1 --scale=8;       verdict "UI bot: full match" "$R
 verdict "new player: taps to first decision (<= 14)" "$R/logs/drive.log" "DRIVE FIRST_DECISION taps=([1-9]|1[0-4]) " "DRIVE FIRST_DECISION taps=(1[5-9]|[2-9][0-9])"
 ui assist --drive=1 --matches=1 --scale=8 --assist=1; verdict "UI bot: full match with the assistant coach" "$R/logs/assist.log" "DRIVE OK presses=([0-9]|[1-5][0-9]) " "SCRIPT ERROR|DRIVE FAIL|DRIVE TIMEOUT"
 ui pacing --pacing=30;                          verdict "pacing (match duration at 1x/2x)" "$R/logs/pacing.log" "PACING OK" "PACING FAIL|SCRIPT ERROR"
+ui drive_odi --drive=1 --matches=1 --scale=10 --format=ODI;   verdict "UI bot: full ODI" "$R/logs/drive_odi.log" "DRIVE OK" "SCRIPT ERROR|DRIVE FAIL|DRIVE TIMEOUT"
+ui drive_h100 --drive=1 --matches=1 --scale=10 --format=H100; verdict "UI bot: full Hundred" "$R/logs/drive_h100.log" "DRIVE OK" "SCRIPT ERROR|DRIVE FAIL|DRIVE TIMEOUT"
+ui drive_test --drive=1 --matches=1 --scale=10 --format=TEST; verdict "UI bot: full Test (declarations, break panels, four innings)" "$R/logs/drive_test.log" "DRIVE OK" "SCRIPT ERROR|DRIVE FAIL|DRIVE TIMEOUT"
 ui cup --drive=cup --scale=8;                   verdict "UI bot: Tactix Cup" "$R/logs/cup.log" "DRIVE OK" "SCRIPT ERROR|DRIVE FAIL"
 ui chaos --drive=chaos --scale=10;              verdict "UI chaos soak (3000 actions)" "$R/logs/chaos.log" "soft_locks=0 violations=0" "SCRIPT ERROR|soft_locks=[1-9]|violations=[1-9]"
 verdict "touch targets >= 82 px" "$R/logs/chaos.log" "small touch targets \(<82 px tall at 720 wide\): 0" "small touch targets \(<82 px tall at 720 wide\): [1-9]"
@@ -148,6 +183,11 @@ for sz in 540x960 720x1280; do
   XDG_DATA_HOME=$(mktemp -d) AUDIT="st_${sz}_career_dual" tests/shot.sh career "$R/shots/st_${sz}_career_dual.png" $sz 1.2 '{"seasons":3,"rep":85,"country":true}' career >> "$R/logs/shots.log" 2>&1
   XDG_DATA_HOME=$(mktemp -d) AUDIT="st_${sz}_career_sacked" tests/shot.sh career "$R/shots/st_${sz}_career_sacked.png" $sz 1.2 '{"seasons":2,"sacked":true}' career >> "$R/logs/shots.log" 2>&1
   XDG_DATA_HOME=$(mktemp -d) AUDIT="st_${sz}_career_capoffer" tests/shot.sh career "$R/shots/st_${sz}_career_capoffer.png" $sz 1.2 '{"kind":"player","seasons":1,"capoffer":true}' career >> "$R/logs/shots.log" 2>&1
+  XDG_DATA_HOME=$(mktemp -d) AUDIT="st_${sz}_career_dual" tests/shot.sh career "$R/shots/st_${sz}_career_dual.png" $sz 1.2 '{"kind":"player","dual":true}' career >> "$R/logs/shots.log" 2>&1
+  XDG_DATA_HOME=$(mktemp -d) AUDIT="st_${sz}_calendar" tests/shot.sh calendar "$R/shots/st_${sz}_calendar.png" $sz 1.2 '{"kind":"player","dual":true}' career >> "$R/logs/shots.log" 2>&1
+  XDG_DATA_HOME=$(mktemp -d) AUDIT="st_${sz}_career_actions" tests/shot.sh career "$R/shots/st_${sz}_career_actions.png" $sz 1.2 '{"midseason":true}' career >> "$R/logs/shots.log" 2>&1
+  AUDIT="st_${sz}_test_hud" tests/shot.sh match "$R/shots/st_${sz}_test_hud.png" $sz 1.5 '{"role":"bat","balls":160,"format":"TEST"}' match >> "$R/logs/shots.log" 2>&1
+  AUDIT="st_${sz}_odi_hud" tests/shot.sh match "$R/shots/st_${sz}_odi_hud.png" $sz 1.5 '{"role":"bat","balls":90,"format":"ODI"}' match >> "$R/logs/shots.log" 2>&1
   XDG_DATA_HOME=$(mktemp -d) AUDIT="st_${sz}_career_captain" tests/shot.sh career "$R/shots/st_${sz}_career_captain.png" $sz 1.2 '{"kind":"player","seasons":1,"captain":true}' career >> "$R/logs/shots.log" 2>&1
   AUDIT="st_${sz}_roster" tests/shot.sh roster "$R/shots/st_${sz}_roster.png" $sz 1.2 '{"team":3}' >> "$R/logs/shots.log" 2>&1
   AUDIT="st_${sz}_twoline" tests/shot.sh match "$R/shots/st_${sz}_twoline.png" $sz 1.5 '{"role":"bat","balls":7,"twoline":true}' match >> "$R/logs/shots.log" 2>&1

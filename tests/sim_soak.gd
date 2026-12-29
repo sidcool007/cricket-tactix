@@ -131,6 +131,8 @@ func _resume(n: int) -> void:
 		var seed_v := 52000 + k * 29
 		var a := Career.create("captain", k % 3, k % 8, seed_v, 1)
 		var b := Career.create("captain", k % 3, k % 8, seed_v, 1)
+		Cal.ensure_season(a)
+		Cal.ensure_season(b)
 		Career.sim_season(a)
 		# the interrupted run: save and reload the whole career after a random number of fixtures, several times
 		var rng := RandomNumberGenerator.new()
@@ -138,30 +140,24 @@ func _resume(n: int) -> void:
 		var c: Dictionary = b
 		var steps := 0
 		var cut := rng.randi_range(1, 4)
-		while c.t.stage != "done" and steps < 80:
+		while not Cal.season_done(c) and steps < 600:
 			steps += 1
-			var f := Tournament.user_fixture(c.t)
-			var teams: Array = c.levels[c.level]
-			if f.is_empty():
-				Tournament.advance(c.t, teams)
-				continue
-			var tag := Career.fixture_tag(c.t, f)
-			var res := Tournament.sim_fixture(c.t, f[0], f[1], "%s%d" % [tag, c.t.round], teams)
-			if tag != "L" and res.winner < 0:
-				res.winner = f[0]
-			Tournament.record(c.t, tag, f[0], f[1], res)
-			Tournament.advance(c.t, teams)
-			var g2 := 0
-			while c.t.stage in ["semi", "final"] and not Tournament.user_alive(c.t) and g2 < 4:
-				g2 += 1
-				Tournament.advance(c.t, teams)
-			Career.tick(c)                       # the app does this after every round (injuries, healing, the board); the quick season does too
+			var i := Cal.next_item(c)
+			if i < 0:
+				break
+			Cal.activate(c, i)
+			Career._sim_one(c)                   # the app does the same after every round (injuries, healing, the board); the quick season too
 			cut -= 1
 			if cut == 0:
 				c = SaveStore.unpack(SaveStore.pack({"c": c})).c          # the app is killed here and restarted from disk
+				Cal.rebind(c)
 				cut = rng.randi_range(1, 4)
-		if var_to_bytes(a.t) != var_to_bytes(c.t):
-			_v("resume %d: the interrupted season ended differently (champion %s vs %s)" % [k, str(a.t.champion), str(c.t.champion)])
+		var same_cups := true
+		for ii in a.cal.items.size():
+			if var_to_bytes(a.cal.items[ii].t) != var_to_bytes(c.cal.items[ii].t):
+				same_cups = false
+		if not same_cups:
+			_v("resume %d: the interrupted season ended differently" % k)
 		var sa := Career.finish_season(a)
 		var sb := Career.finish_season(c)
 		if var_to_bytes(sa) != var_to_bytes(sb) or var_to_bytes(a.levels) != var_to_bytes(c.levels):

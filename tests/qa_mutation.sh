@@ -4,7 +4,7 @@
 # usage: tests/qa_mutation.sh [log-file]       (about 10 minutes)
 cd "$(dirname "$0")/.." || exit 2
 LOG=${1:-build/qa_mutation.log}; mkdir -p "$(dirname "$LOG")"; : > "$LOG"
-FILES="src/app/game.gd src/app/streak.gd src/engine/content.gd src/engine/tournament.gd src/engine/ai.gd src/engine/save_store.gd src/ui/screens/setup_screen.gd src/engine/cricket_match.gd src/engine/commentary.gd src/ui/screens/match_screen.gd src/engine/resolver.gd src/engine/pl.gd src/ui/screens/result_screen.gd src/engine/roster.gd src/engine/career.gd src/engine/standing.gd src/engine/coach.gd src/engine/field.gd src/engine/field_geo.gd"
+FILES="src/app/game.gd src/app/streak.gd src/engine/content.gd src/engine/tournament.gd src/engine/ai.gd src/engine/save_store.gd src/ui/screens/setup_screen.gd src/engine/cricket_match.gd src/engine/commentary.gd src/ui/screens/match_screen.gd src/engine/resolver.gd src/engine/pl.gd src/ui/screens/result_screen.gd src/engine/roster.gd src/engine/career.gd src/engine/standing.gd src/engine/coach.gd src/engine/field.gd src/engine/field_geo.gd src/engine/cal.gd src/engine/rules.gd src/app/pacing.gd"
 git diff --quiet -- $FILES || { echo "refusing: uncommitted changes in $FILES"; exit 2; }
 trap 'git checkout -- $FILES' EXIT
 FAILS=0
@@ -157,7 +157,36 @@ mut M79-fame-gains-the-same    src/engine/standing.gd '		d *= clampf(1.2 - float
 mut M80-offers-ignore-rep      src/engine/standing.gd '		if rep < float(REP_REQ[l]):
 			continue' '		if false:
 			continue' jobs Q-JOB-07
-mut M81-handover-keeps-armband src/engine/standing.gd '		if String(cp.team) == here:
+mut M81-handover-keeps-armband src/engine/standing.gd '		if here.has(String(cp.team)):
 			keep.append(cp)' '		if true:
 			keep.append(cp)' jobs Q-CAP-06
+# formats, calendar, dual duty, morale actions, speed
+mut M82-duty-state-over-country src/engine/cal.gd 'const DUTY := {"country": 4, "league": 3, "state": 2, "club": 1}' 'const DUTY := {"country": 2, "league": 3, "state": 4, "club": 1}' calfmt Q-CAL-03
+mut M83-clash-not-resolved   src/engine/cal.gd '		for k in range(1, group.size()):
+			_auto_round(c, int(group[k]), best_w)' '		for k in range(1, 1):
+			_auto_round(c, int(group[k]), best_w)' calfmt Q-CAL-04
+mut M84-absence-not-recorded src/engine/cal.gd '	if last_k != "" and not res.is_empty():
+		absent.append(last_k)' '	if false:
+		absent.append(last_k)' calfmt Q-CAL-04
+mut M85-person-plays-both    src/engine/cal.gd 'Tournament.auto_step(t, teams, [Career.ME] if player else [])' 'Tournament.auto_step(t, teams, [])' calfmt Q-CAL-04
+mut M86-club-slot-not-shared src/engine/cal.gd '	if level == 2:
+		var club := member_index(c, 0)' '	if false:
+		var club := member_index(c, 0)' calfmt Q-CAL-08
+mut M87-follow-on-too-easy   src/engine/cricket_match.gd 'if lead >= int(r.get("follow_on", 200)):' 'if lead >= 100:' calfmt Q-FMT-07
+mut M88-test-never-times-out src/engine/cricket_match.gd '		if balls_left(inn) <= 0:
+			reason = "time"' '		if false:
+			reason = "time"' calfmt Q-FMT-09
+mut M89-hundred-six-ball-set src/engine/rules.gd '	r["bpo"] = 5' '	r["bpo"] = 6' calfmt Q-FMT-03
+mut M90-odi-field-limit      src/engine/rules.gd '	r["mid_outside"] = 4' '	r["mid_outside"] = 5' calfmt Q-FMT-02
+mut M91-action-is-free       src/engine/standing.gd '	h["mp"] = mp_of(h) - float(a.cost)' '	h["mp"] = mp_of(h)' calfmt Q-ACT-01
+mut M92-full-stand-gains-all src/engine/standing.gd '			var room: float = clampf((100.0 - float(h.get(k, 50.0))) / 55.0, 0.15, 1.0)' '			var room: float = 1.0' calfmt Q-ACT-01
+mut M93-3x-as-slow-as-2x     src/app/pacing.gd '	elif speed > 2.5:
+		delay *= 0.4' '	elif speed > 2.5:
+		delay *= 0.6' calfmt Q-SPD-01
+mut M94-format-tempo-ignored src/engine/resolver.gd '	if not tp.is_empty():
+		out["dot"] *= float(tp.dot)' '	if false:
+		out["dot"] *= float(tp.dot)' calfmt Q-FMT-05
+mut M95-innings-margin       src/engine/cricket_match.gd '"by": "innings", "margin": -lead2}' '"by": "innings", "margin": -lead2 + 1}' calfmt Q-FMT-08
+mut M96-no-fall-back-team    src/engine/cal.gd '	if keep_one and c.player.mem.is_empty():' '	if false:' life Q-LIFE-15b
+mut M97-board-brief-in-slide src/engine/standing.gd '				brief_mod = 0.35 if (f.size() >= 3 and f.slice(-3).count("L") == 3) else 1.0' '				brief_mod = 1.0' calfmt Q-ACT-03
 echo; [ $FAILS -eq 0 ] && echo "ALL QA MUTATIONS CAUGHT" || echo "$FAILS NOT CAUGHT"; exit $((FAILS>0))

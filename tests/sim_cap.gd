@@ -75,6 +75,7 @@ func _init() -> void:
 		var me := Career.create_player(Career.user_team(c), spec, seed_v)
 		Career.place_player(c, 0, team_i, me)
 		c["player"] = {"id": Career.ME, "focus": "", "season": Career.empty_stats(), "career": Career.empty_stats(), "spec": spec}
+		Cal.ensure_season(c)
 		var got := -1
 		for season in seasons:
 			var tag := "seed %d season %d" % [s, season + 1]

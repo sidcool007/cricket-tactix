@@ -706,6 +706,8 @@ func _hud() -> void:
 		bowl_lbl.text = "%s %s-%d-%d-%d" % [Pl.short_name(bp), UI.overs_text(wc.balls), wc.maidens, wc.runs, wc.wkts]
 		var quota: int = int(inn.rules.max_bowler_overs)
 		bowl_sub.text = "%s · %d of %d ov" % [String(Pl.KIND_LABEL.get(String(bp.kind), "")), (wc.balls + Rules.bpo(inn.rules) - 1) / Rules.bpo(inn.rules), quota]
+		if Rules.is_test(inn.rules):
+			bowl_sub.text = "%s · %d ov this innings" % [String(Pl.KIND_LABEL.get(String(bp.kind), "")), (wc.balls + Rules.bpo(inn.rules) - 1) / Rules.bpo(inn.rules)]       # a Test bowler has no quota
 	else:
 		bowl_lbl.text = "Next over…"
 		bowl_sub.text = "You choose the bowler" if m.user_is_bowling() else "Opposition captain choosing"
@@ -1358,6 +1360,8 @@ func _open_plan(new_over: bool) -> void:
 			var line3 := ""
 			if b.ok:
 				line2 = "%s-%d-%d-%d  ·  %d ov left" % [UI.overs_text(wc.balls), wc.maidens, wc.runs, wc.wkts, maxi(int(b.left) / Rules.bpo(inn.rules), 0)]
+				if Rules.is_test(inn.rules):
+					line2 = "%s-%d-%d-%d" % [UI.overs_text(wc.balls), wc.maidens, wc.runs, wc.wkts]          # no quota in a Test
 				if b.i == coach_b:
 					line2 += "  ·  COACH"
 				var mu: Dictionary = m.bowler_matchup(int(b.i))        # what he is worth against the batter now on strike
