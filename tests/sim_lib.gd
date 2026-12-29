@@ -1,7 +1,7 @@
 class_name SimLib
 extends RefCounted
 
-static func make_match(seed_v: int, a_i: int, b_i: int, diff: int, overs: int = 20, user: int = -1) -> CricketMatch:
+static func make_match(seed_v: int, a_i: int, b_i: int, diff: int, overs: int = 20, user: int = -1, fmt: String = "") -> CricketMatch:
 	var w := Content.world()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_v
@@ -15,7 +15,7 @@ static func make_match(seed_v: int, a_i: int, b_i: int, diff: int, overs: int = 
 				k = j
 		keepers.append(k)
 	var m := CricketMatch.create({"teams": [w[a_i], w[b_i]], "xi": xi, "captain": [0, 0], "keeper": keepers, "user": user, "diff": diff,
-		"rules": Rules.t20(overs), "venue": Content.pick_venue(rng), "seed": seed_v})
+		"rules": (Rules.make(fmt) if fmt != "" else Rules.t20(overs)), "venue": Content.pick_venue(rng), "seed": seed_v})
 	return m
 
 static func play_out(m: CricketMatch, fast: bool = true, forced_intent: int = 0, forced_side: int = -1) -> void:

@@ -219,6 +219,16 @@ static func dist(c: Dictionary, sector: int, eq: float = 0.0, raw_edge: float = 
 		"dot": b.dot * md, "1": b["1"] * m1, "2": b["2"] * m2, "3": b["3"] * m3,
 		"4": b["4"] * m4, "6": b["6"] * m6, "W": wk, "RO": ro,
 	}
+	var tp: Dictionary = c.get("tempo", {})            # the format's own tempo (ODI and Test bat longer and score slower per ball)
+	if not tp.is_empty():
+		out["dot"] *= float(tp.dot)
+		out["1"] *= float(tp.run)
+		out["2"] *= float(tp.run)
+		out["3"] *= float(tp.run)
+		out["4"] *= float(tp.b4)
+		out["6"] *= float(tp.b6)
+		out["W"] *= float(tp.w)
+		out["RO"] *= float(tp.w)
 	return out
 
 static func exec_spread(c: Dictionary) -> float:

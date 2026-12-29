@@ -15,11 +15,12 @@ const LINES := ["auto", "off", "stumps", "leg"]
 static func _pace(m: CricketMatch) -> Dictionary:
 	## Runs needed per ball (0 when not chasing), balls left, wickets down, phase flags.
 	var inn := m.cur()
-	var left: int = int(inn.rules.overs) * 6 - int(inn.balls)
+	var B: int = Rules.bpo(inn.rules)
+	var left: int = int(inn.rules.overs) * B - int(inn.balls)
 	var need := 0.0
 	if int(inn.target) > 0:
 		need = maxf(float(int(inn.target) - int(inn.runs)), 0.0) / maxf(float(left), 1.0)
-	return {"left": left, "need": need, "wk": int(inn.wkts), "pp": m.in_powerplay(inn), "death": left <= 24, "chasing": int(inn.target) > 0,
+	return {"left": left, "need": need, "wk": int(inn.wkts), "pp": m.in_powerplay(inn), "death": left <= Rules.death_overs(inn.rules) * B and Rules.death_overs(inn.rules) > 0, "bpo": B, "chasing": int(inn.target) > 0,
 		"free_hit": bool(inn.free_hit)}
 
 # ----------------------------------------------------------------------------------------------- batting
@@ -134,7 +135,7 @@ static func pick_bowler(m: CricketMatch) -> int:
 	## (the strongest bowlers keep overs for the death).
 	var inn := m.cur()
 	var p := _pace(m)
-	var over: int = int(inn.balls) / 6
+	var over: int = int(inn.balls) / Rules.bpo(inn.rules)
 	var total: int = int(inn.rules.overs)
 	var best := -1
 	var bs := -999.0
@@ -145,7 +146,7 @@ static func pick_bowler(m: CricketMatch) -> int:
 		if mu.is_empty():
 			continue
 		var s: float = 9.0 * float(mu.W) - float(mu.rpb)
-		var left_ov: int = int(b.left) / 6
+		var left_ov: int = int(b.left) / Rules.bpo(inn.rules)
 		if not p.death and left_ov <= 2 and Pl.bowl_ovr(b.p) >= 72 and over < total - 6:
 			s -= 0.12                                                  # keep the best bowlers' last overs for the end
 		if p.death:
@@ -159,7 +160,7 @@ static func field_for(m: CricketMatch, bowler_i: int = -1) -> String:
 	## The coach's field for the bowler now bowling (or about to bowl), from the situation. Always a legal preset; powerplay limits are applied by the engine.
 	var inn := m.cur()
 	var bw := m.bowler_p(maxi(int(inn.bowler) if bowler_i < 0 else bowler_i, 0))
-	var over: int = int(inn.balls) / 6
+	var over: int = int(inn.balls) / Rules.bpo(inn.rules)
 	var p := _pace(m)
 	var base := Field.suggest_for(bw, over, inn.rules)
 	if p.chasing:

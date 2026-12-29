@@ -83,9 +83,9 @@ static func result_from_match(m: CricketMatch, a: int, b: int, side_a: int) -> D
 	var r: Dictionary = m.s.result
 	var inn0: Dictionary = m.s.inn[0]
 	var inn1: Dictionary = m.s.inn[1]
-	var main_overs: int = m.s.main_rules.overs
-	var balls0: int = inn0.balls if inn0.end_reason != "all_out" else main_overs * 6
-	var balls1: int = inn1.balls if inn1.end_reason != "all_out" else main_overs * 6
+	var main_balls: int = Rules.innings_balls(m.s.main_rules)
+	var balls0: int = inn0.balls if inn0.end_reason != "all_out" else main_balls
+	var balls1: int = inn1.balls if inn1.end_reason != "all_out" else main_balls
 	var a_first: bool = inn0.bat == side_a
 	var res := {"a": a, "b": b, "winner": -1}
 	var ra: Dictionary = inn0 if a_first else inn1
@@ -115,7 +115,7 @@ static func sim_fixture(t: Dictionary, a: int, b: int, tag: String, teams: Array
 	var rng := RandomNumberGenerator.new()
 	rng.seed = sd
 	var m := CricketMatch.create({"teams": [ta, tb], "xi": xi, "captain": [0, 0], "keeper": kp, "user": -1, "diff": t.diff,
-		"rules": Rules.t20(int(t.get("overs", 20))), "venue": Content.pick_venue(rng), "seed": sd})
+		"rules": (Rules.make(String(t.format)) if t.has("format") else Rules.for_overs(int(t.get("overs", 20)))), "venue": Content.pick_venue(rng), "seed": sd})
 	m.toss(true)
 	var guard := 0
 	while not m.is_over() and guard < 3000:

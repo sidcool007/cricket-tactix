@@ -612,6 +612,8 @@ func start_tournament_match(opts: Dictionary) -> void:
 	var o := opts.duplicate()
 	o["diff"] = t.diff
 	o["overs"] = int(t.get("overs", 20))               # a career league has its own format (Club: T10)
+	if t.has("format"):
+		o["format"] = String(t.format)
 	if career_active and String(career.kind) == "player":
 		# the person plays one cricketer: he is always in the XI and the AI captain runs everything else
 		var ut: Dictionary = world[t.user]
@@ -726,7 +728,7 @@ func new_match_for(user_team: int, opp_team: int, o: Dictionary) -> CricketMatch
 	var sd: int = o.get("seed", rng.randi() & 0x7fffffff)
 	var venue: Dictionary = o.get("venue", Content.pick_venue(rng))
 	return CricketMatch.create({"teams": [ta, tb], "xi": [xi_a, xi_b], "captain": [cap_a, 0], "keeper": [kp_a, kp_b], "user": 0,
-		"diff": o.get("diff", profile.settings.diff), "rules": Rules.t20(o.get("overs", 20)), "venue": venue, "seed": sd,
+		"diff": o.get("diff", profile.settings.diff), "rules": (Rules.make(String(o.format)) if o.has("format") else Rules.for_overs(int(o.get("overs", 20)))), "venue": venue, "seed": sd,
 		"meta": o.get("meta", {})})
 
 func _find_keeper(team: Dictionary, xi: Array) -> int:

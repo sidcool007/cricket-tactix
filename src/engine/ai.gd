@@ -17,10 +17,11 @@ static func resources(f: float, wl: int, max_w: int) -> float:
 	return pow(f, 0.9) * fw
 
 static func state_value(m: CricketMatch, inn: Dictionary, runs: int, wl: int, balls: int) -> float:
-	var maxb: int = inn.rules.overs * 6
+	var B: int = Rules.bpo(inn.rules)
+	var maxb: int = inn.rules.overs * B
 	var left := maxb - balls
 	var f := float(left) / float(maxb)
-	var par: float = float(m.s.venue.par) * inn.rules.overs / 20.0 * 0.97
+	var par: float = float(m.s.venue.par) * Rules.par_k(inn.rules) * 0.97
 	if inn.so:
 		par = 12.0
 	var res := resources(f, wl, inn.rules.max_wickets)
@@ -31,7 +32,7 @@ static func state_value(m: CricketMatch, inn: Dictionary, runs: int, wl: int, ba
 		return 40.0
 	if wl >= inn.rules.max_wickets or left <= 0:
 		return 0.0
-	var sigma: float = 2.4 * sqrt(float(left)) + 3.0
+	var sigma: float = (2.4 * sqrt(float(left)) + 3.0) * (1.0 + 0.5 * float(maxb) / 600.0)
 	var z: float = (proj - inn.target + 0.5) / sigma
 	return 40.0 / (1.0 + exp(-1.7 * z))
 
@@ -139,7 +140,7 @@ static func _candidates(m: CricketMatch, fast: bool) -> Array:
 	var out: Array = []
 	var bowler: Dictionary = m.bowler_p(inn.bowler)
 	var pp: bool = m.in_powerplay(inn)
-	var want_wkts: bool = pp or (inn.target == 0 and inn.balls / 6 < 14)
+	var want_wkts: bool = pp or (inn.target == 0 and inn.balls / Rules.bpo(inn.rules) < int(inn.rules.overs * 0.7))
 	for dd in m.deliveries(inn.bowler):
 		if not dd.ok:
 			continue
@@ -194,9 +195,11 @@ static func choose_field(m: CricketMatch, best_only: bool = false) -> String:
 static func choose_bowler(m: CricketMatch) -> int:
 	var inn := m.cur()
 	var overs: int = inn.rules.overs
-	var over: int = inn.balls / 6
+	var B: int = Rules.bpo(inn.rules)
+	var over: int = inn.balls / B
 	var pp: bool = over < inn.rules.powerplay_overs
-	var death: bool = over >= overs - 4
+	var dov: int = Rules.death_overs(inn.rules)
+	var death: bool = dov > 0 and over >= overs - dov
 	var avail: Array = m.available_bowlers().filter(func(b): return b.ok)
 	var rng := _rng(m, 4)
 	var st: Dictionary = m.batter(inn.striker)
@@ -217,9 +220,9 @@ static func choose_bowler(m: CricketMatch) -> int:
 			sc += (60.0 - st.a.vs_spin) * 0.08
 		else:
 			sc += (60.0 - st.a.vs_pace) * 0.08
-		sc += (b.left / 6.0) * 0.9
+		sc += (b.left / float(B)) * 0.9
 		var rank := ranked.find(b)
-		if over < overs - 7 and rank < 2 and b.left <= 12 and overs >= 20:
+		if over < overs - 7 and rank < 2 and b.left <= 2 * B and overs >= 20:
 			sc -= 6.0  # hold back the best bowlers for later
 		if inn.wc[b.i].balls == 0 and overs >= 20:
 			sc -= 0.0
@@ -277,14 +280,18 @@ static func hint_delivery(m: CricketMatch) -> Dictionary:
 static func quick_intent(m: CricketMatch, rng: RandomNumberGenerator) -> int:
 	var inn := m.cur()
 	var info := m.info()
-	var over: int = inn.balls / 6
+	var over: int = inn.balls / Rules.bpo(inn.rules)
+	var dov: int = Rules.death_overs(inn.rules)
 	var w: Array
+	var long_form: bool = int(inn.rules.overs) >= 40            # 50-over cricket: build first, hit at the end
 	if over < inn.rules.powerplay_overs:
-		w = [.20, .15, .20, .30, .15]
-	elif over >= inn.rules.overs - 4:
-		w = [.10, .10, .20, .30, .30]
+		w = [.32, .22, .22, .17, .07] if long_form else [.20, .15, .20, .30, .15]
+	elif dov > 0 and over >= inn.rules.overs - dov:
+		w = [.12, .10, .20, .30, .28] if long_form else [.10, .10, .20, .30, .30]
+		if long_form and over < inn.rules.overs - 5:
+			w = [.22, .16, .22, .26, .14]
 	else:
-		w = [.28, .20, .22, .20, .10]
+		w = [.40, .26, .20, .10, .04] if long_form else [.28, .20, .22, .20, .10]
 	if info.chasing:
 		var r: float = info.rrr
 		if r > 10.0:
@@ -301,10 +308,10 @@ static func quick_intent(m: CricketMatch, rng: RandomNumberGenerator) -> int:
 
 static func quick_delivery(m: CricketMatch, rng: RandomNumberGenerator) -> Dictionary:
 	var inn := m.cur()
-	var over: int = inn.balls / 6
+	var over: int = inn.balls / Rules.bpo(inn.rules)
 	var ok: Array = m.deliveries(inn.bowler).filter(func(d): return d.ok)
 	var w: Array = []
-	var death: bool = over >= inn.rules.overs - 4
+	var death: bool = Rules.death_overs(inn.rules) > 0 and over >= inn.rules.overs - Rules.death_overs(inn.rules)
 	for d in ok:
 		var x := 1.0
 		match d.type:
@@ -321,7 +328,7 @@ static func quick_delivery(m: CricketMatch, rng: RandomNumberGenerator) -> Dicti
 
 static func quick_field(m: CricketMatch) -> String:
 	var inn := m.cur()
-	var over: int = inn.balls / 6
+	var over: int = inn.balls / Rules.bpo(inn.rules)
 	return Field.suggest_for(m.bowler_p(inn.bowler), over, inn.rules)
 
 static func quick_bowler(m: CricketMatch, rng: RandomNumberGenerator) -> int:

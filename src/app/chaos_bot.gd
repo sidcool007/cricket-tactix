@@ -95,7 +95,7 @@ func _check_state() -> void:
 	if m == null or m.s.cur < 0:
 		return
 	var inn: Dictionary = m.cur()
-	if inn.balls > inn.rules.overs * 6 or inn.wkts > inn.rules.max_wickets or inn.runs < 0:
+	if inn.balls > inn.rules.overs * Rules.bpo(inn.rules) or inn.wkts > inn.rules.max_wickets or inn.runs < 0:
 		violations.append("bad innings totals %d/%d in %d balls" % [inn.runs, inn.wkts, inn.balls])
 	if not inn.done and inn.striker == inn.non:
 		violations.append("striker == non-striker")

@@ -110,7 +110,8 @@ func _focus_bowler_pick() -> int:
 	var p: Dictionary = s.teams[inn.bowl].xi[fi]
 	if not Pl.can_bowl(p) or Pl.bowl_ovr(p) < 35:
 		return -1
-	if inn.balls / 6 % 2 != 1 or int(inn.wc[fi].balls) / 6 >= int(inn.rules.max_bowler_overs):
+	var B: int = Rules.bpo(inn.rules)
+	if inn.balls / B % 2 != 1 or int(inn.wc[fi].balls) >= Rules.quota_balls(inn.rules):
 		return -1
 	for b in available_bowlers():
 		if int(b.i) == fi and b.ok:
@@ -146,7 +147,7 @@ func bowler_p(i: int, inn: Dictionary = {}) -> Dictionary:
 
 func in_powerplay(inn: Dictionary = {}) -> bool:
 	var n: Dictionary = cur() if inn.is_empty() else inn
-	return n.balls / 6 < n.rules.powerplay_overs
+	return n.balls / Rules.bpo(n.rules) < n.rules.powerplay_overs
 
 func balls_total() -> int:
 	var t := 0
@@ -155,7 +156,8 @@ func balls_total() -> int:
 	return t
 
 func over_text(balls: int) -> String:
-	return "%d.%d" % [balls / 6, balls % 6]
+	var B: int = Rules.bpo(cur().rules) if s.cur >= 0 else 6
+	return "%d.%d" % [balls / B, balls % B]
 
 func is_over() -> bool:
 	return s.phase == "done"
@@ -214,7 +216,8 @@ func _start_super_over() -> void:
 func available_bowlers() -> Array:
 	var inn := cur()
 	var out: Array = []
-	var maxb: int = inn.rules.max_bowler_overs * 6
+	var B: int = Rules.bpo(inn.rules)
+	var maxb: int = Rules.quota_balls(inn.rules)
 	for relax in 4:
 		out.clear()
 		for i in 11:
@@ -222,13 +225,13 @@ func available_bowlers() -> Array:
 			if not Pl.can_bowl(p):
 				continue
 			var c: Dictionary = inn.wc[i]
-			var left: int = maxb + (6 if relax == 2 else 0) - c.balls
+			var left: int = maxb + (B if relax == 2 else 0) - c.balls
 			var reason := ""
 			if relax == 3:
-				left = maxi(left, 6)          # last resort (a squad with too few bowlers): the quota is waived rather than the match stalling
+				left = maxi(left, B)          # last resort (a squad with too few bowlers): the quota is waived rather than the match stalling
 			if left <= 0:
-				reason = "Quota complete (%d of %d ov)" % [maxb / 6, maxb / 6]
-			elif i == inn.last_bowler and relax == 0:
+				reason = "Quota complete (%d of %d ov)" % [maxb / B, maxb / B]
+			elif i == inn.last_bowler and relax == 0 and not bool(inn.rules.get("consecutive", false)):
 				reason = "Bowled the last over"
 			out.append({"i": i, "p": p, "left": left, "ok": reason == "", "reason": reason, "card": c})
 		var any := false
@@ -279,7 +282,7 @@ func set_custom_field(pos: Array) -> String:
 			clean.append([Field.name_for(float(p[1]), float(p[2])), float(p[1]), float(p[2])])
 		else:
 			return "A fielder has no position."
-	var err := Field.check_custom(clean, in_powerplay(cur()), cur().rules)
+	var err := Field.check_custom(clean, in_powerplay(cur()), Rules.at(cur().rules, cur().balls / Rules.bpo(cur().rules)))
 	if err != "":
 		return err
 	var inn := cur()
@@ -294,9 +297,9 @@ func field_positions(inn: Dictionary = {}, preset: String = "") -> Array:
 	if id == "custom":
 		var cust: Array = n.get("field_custom", [])
 		if cust.size() == 9:
-			return Field.legalise(cust.duplicate(true), in_powerplay(n), n.rules)
+			return Field.legalise(cust.duplicate(true), in_powerplay(n), Rules.at(n.rules, n.balls / Rules.bpo(n.rules)))
 		id = "balanced"
-	return Field.positions(id, in_powerplay(n), n.rules)
+	return Field.positions(id, in_powerplay(n), Rules.at(n.rules, n.balls / Rules.bpo(n.rules)))
 
 func fielders(inn: Dictionary = {}, preset: String = "") -> Array:
 	## [{name, pos_name, angle, r, xi}] for the 9 outfield positions (+ keeper and bowler handled by UI)
@@ -334,25 +337,28 @@ func valid_delivery(dv: Dictionary) -> bool:
 # ---------------------------------------------------------------------------------- context
 func info() -> Dictionary:
 	var inn := cur()
-	var max_balls: int = inn.rules.overs * 6
+	var B: int = Rules.bpo(inn.rules)
+	var max_balls: int = inn.rules.overs * B
 	var left: int = max_balls - inn.balls
-	var crr: float = inn.runs * 6.0 / maxi(inn.balls, 1)
+	var crr: float = inn.runs * float(B) / maxi(inn.balls, 1)
 	var d := {"runs": inn.runs, "wkts": inn.wkts, "balls": inn.balls, "overs": over_text(inn.balls), "left": left, "crr": crr,
 		"target": inn.target, "need": 0, "rrr": 0.0, "chasing": inn.target > 0, "powerplay": in_powerplay(inn),
-		"pp_over": inn.balls / 6 + 1, "pp_total": inn.rules.powerplay_overs, "max_overs": inn.rules.overs, "inn_no": s.cur + 1, "so": inn.so}
+		"pp_over": inn.balls / B + 1, "bpo": B, "pp_total": inn.rules.powerplay_overs, "max_overs": inn.rules.overs, "inn_no": s.cur + 1, "so": inn.so}
 	if inn.target > 0:
 		d.need = maxi(inn.target - inn.runs, 0)
-		d.rrr = d.need * 6.0 / maxi(left, 1)
+		d.rrr = d.need * float(B) / maxi(left, 1)
 	return d
 
 func _pressure(inn: Dictionary, card: Dictionary) -> float:
 	var p: float = minf(float(inn.dot_streak), 6.0) / 6.0 * 0.45
 	if inn.target > 0:
-		var left: int = inn.rules.overs * 6 - inn.balls
+		var B: int = Rules.bpo(inn.rules)
+		var left: int = inn.rules.overs * B - inn.balls
 		if left > 0:
-			var rrr: float = (inn.target - inn.runs) * 6.0 / left
-			var crr: float = inn.runs * 6.0 / maxi(inn.balls, 1)
-			p += clampf((rrr - maxf(crr, 6.0)) / 10.0, 0.0, 0.35) + (0.1 if rrr > 12.0 else 0.0)
+			var par: float = Rules.par_rate(inn.rules)
+			var rrr: float = (inn.target - inn.runs) * float(B) / left
+			var crr: float = inn.runs * float(B) / maxi(inn.balls, 1)
+			p += clampf((rrr - maxf(crr, par * 0.8)) / (par * 1.33), 0.0, 0.35) + (0.1 if rrr > par * 1.6 else 0.0)
 	if inn.wkts >= 6:
 		p += 0.08
 	if card.balls < 4:
@@ -367,7 +373,7 @@ func ball_ctx(intent: int, dv: Dictionary, preset: String = "", bowler_i: int = 
 	var bi: int = inn.bowler if bowler_i < 0 else bowler_i      # a candidate bowler can be asked about without being selected
 	var bw: Dictionary = wt.xi[bi]
 	var wcard: Dictionary = inn.wc[bi]
-	var over: int = inn.balls / 6
+	var over: int = inn.balls / Rules.bpo(inn.rules)
 	var pos := field_positions(inn, preset)
 	var fsum := 0.0
 	for p in wt.xi:
@@ -398,7 +404,7 @@ func ball_ctx(intent: int, dv: Dictionary, preset: String = "", bowler_i: int = 
 			recent += 1
 	var fat: float = 0.0
 	if wcard.balls > 6:
-		fat = 6.0 * (wcard.balls / 24.0) * (1.15 - float(bw.a.stamina) / 100.0)
+		fat = 6.0 * (wcard.balls / float(inn.rules.get("fat_ref", 24.0))) * (1.15 - float(bw.a.stamina) / 100.0)
 	var ai_bowls: bool = s.user != inn.bowl
 	var lv := Difficulty.get_level(s.diff)
 	var c := {
@@ -406,7 +412,7 @@ func ball_ctx(intent: int, dv: Dictionary, preset: String = "", bowler_i: int = 
 		"dtype": dv.type, "line": dv.get("line", "stumps"), "tactic": dv.get("tactic", "none"),
 		"bat_form": s.form[inn.bat][inn.striker], "bat_conf": card.conf, "bat_balls": card.balls,
 		"pressure": _pressure(inn, card), "bowl_fat": maxf(fat, 0.0), "bowl_morale": -minf(4.0, recent * 1.5),
-		"rep_pen": rep_pen, "read_pen": read_pen, "rep_n": rep, "venue": s.venue, "over": over, "frac": float(over) / float(inn.rules.overs), "wear": clampf(balls_total() / (2.0 * s.main_rules.overs * 6.0), 0.0, 1.0),
+		"rep_pen": rep_pen, "read_pen": read_pen, "rep_n": rep, "venue": s.venue, "over": over, "frac": float(over) / float(inn.rules.overs), "wear": clampf(balls_total() / (2.0 * s.main_rules.overs * float(Rules.bpo(s.main_rules))), 0.0, 1.0), "tempo": inn.rules.get("tempo", {}),
 		"inn_no": inn.idx, "cov": Field.coverage(pos), "pos": pos, "fq": fq, "fq_over": 1.0 - fq, "free_hit": inn.free_hit,
 		"exec_mult": lv.exec if ai_bowls else 1.0,
 	}
@@ -552,8 +558,9 @@ func _apply(r: Dictionary, c: Dictionary, intent: int, dv: Dictionary) -> Dictio
 	var wcard: Dictionary = inn.wc[bi]
 	var was_fh: bool = inn.free_hit
 	var legal: bool = r.legal
-	var over_idx: int = inn.balls / 6
-	var ev := {"inn": s.cur, "over": over_idx, "label": "%d.%d" % [over_idx, inn.balls % 6 + 1],
+	var B: int = Rules.bpo(inn.rules)
+	var over_idx: int = inn.balls / B
+	var ev := {"inn": s.cur, "over": over_idx, "label": "%d.%d" % [over_idx, inn.balls % B + 1],
 		"bowler": wt.xi[bi].name, "bowler_i": bi, "batter": bt.xi[si].name, "batter_i": si, "non_i": ni, "intent": intent,
 		"dtype": dv.type, "line": dv.line, "tactic": dv.tactic, "quality": r.quality, "extra": r.extra, "runs": 0, "bat_runs": 0,
 		"boundary": 0, "wicket": {}, "sector": r.sector, "angle": r.angle, "dist": r.dist, "free_hit": was_fh, "milestone": "",
@@ -686,7 +693,7 @@ func _apply(r: Dictionary, c: Dictionary, intent: int, dv: Dictionary) -> Dictio
 	if dv.type == "bouncer" and legal or (dv.type == "bouncer" and r.extra == "noball"):
 		inn.over_bouncers += 1
 	# over complete?
-	if legal and inn.balls % 6 == 0:
+	if legal and inn.balls % Rules.bpo(inn.rules) == 0:
 		ev.over_end = true
 		if inn.over_runs == 0:
 			wcard.maidens += 1
@@ -794,7 +801,7 @@ func _check_end(inn: Dictionary, ev: Dictionary) -> void:
 		reason = "all_out"
 	elif inn.target > 0 and inn.runs >= inn.target:
 		reason = "target"
-	elif inn.balls >= inn.rules.overs * 6:
+	elif inn.balls >= inn.rules.overs * Rules.bpo(inn.rules):
 		reason = "overs"
 	if reason == "":
 		return
@@ -812,7 +819,7 @@ func _finish_innings(inn: Dictionary, ev: Dictionary) -> void:
 	var chaser: int = inn.bat
 	var defender: int = inn.bowl
 	if inn.runs >= inn.target:
-		var left: int = inn.rules.overs * 6 - inn.balls
+		var left: int = inn.rules.overs * Rules.bpo(inn.rules) - inn.balls
 		res = {"type": "win", "winner": chaser, "by": "wickets", "margin": inn.rules.max_wickets - inn.wkts, "balls_left": left}
 	elif inn.runs == inn.target - 1:
 		res = {"type": "tie"}

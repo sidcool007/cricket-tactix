@@ -99,7 +99,7 @@ static func assign(pos: Array, xi: Array, keeper: int, bowler: int) -> Array:
 static func suggest_for(bowler: Dictionary, over: int, rules: Dictionary) -> String:
 	if over < rules.powerplay_overs:
 		return "spin_attack" if Pl.is_spin(bowler) else "powerplay"
-	if over >= rules.overs - 4:
+	if Rules.death_overs(rules) > 0 and over >= rules.overs - Rules.death_overs(rules):
 		return "death"
 	return "spin_attack" if Pl.is_spin(bowler) else "balanced"
 

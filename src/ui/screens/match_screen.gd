@@ -67,6 +67,7 @@ func setup(_a: Dictionary) -> void:
 	if m == null:
 		Game.go("menu", {}, false)
 		return
+	UI.bpo = Rules.bpo(m.s.rules)
 	_build()
 	_resume.call_deferred()
 
@@ -522,11 +523,11 @@ func _music_level(inn: Dictionary, info: Dictionary) -> void:
 	var x := 0.18
 	if info.powerplay:
 		x = 0.3
-	var left: int = inn.rules.overs * 6 - inn.balls
-	if left <= 24:
+	var left: int = inn.rules.overs * Rules.bpo(inn.rules) - inn.balls
+	if left <= maxi(Rules.death_overs(inn.rules), 1) * Rules.bpo(inn.rules):
 		x += 0.25
 	if inn.target > 0:
-		var pr: float = clampf((float(info.rrr) - 7.5) / 6.0 + float(inn.wkts) * 0.04, 0.0, 1.0)
+		var pr: float = clampf((float(info.rrr) - Rules.par_rate(inn.rules)) / (Rules.par_rate(inn.rules) * 0.8) + float(inn.wkts) * 0.04, 0.0, 1.0)
 		x = maxf(x, 0.2 + pr * 0.8)
 		if left <= 12:
 			x += 0.2
@@ -629,10 +630,10 @@ func _hud() -> void:
 	if inn.target > 0:
 		var ratio := clampf(float(inn.runs) / float(maxi(inn.target, 1)), 0.0, 1.0)
 		# Pressure: required rate against the rate the innings has been scoring, plus wickets lost.
-		var pr: float = clampf((float(info.rrr) - 7.5) / 6.0 + float(inn.wkts) * 0.04, 0.0, 1.0)
+		var pr: float = clampf((float(info.rrr) - Rules.par_rate(inn.rules)) / (Rules.par_rate(inn.rules) * 0.8) + float(inn.wkts) * 0.04, 0.0, 1.0)
 		tension.set_state(ratio, pr)
 	else:
-		tension.set_state(float(inn.balls) / float(maxi(inn.rules.overs * 6, 1)), -1.0)
+		tension.set_state(float(inn.balls) / float(maxi(inn.rules.overs * Rules.bpo(inn.rules), 1)), -1.0)
 	_music_level(inn, info)
 	pp_badge.visible = info.powerplay and not inn.so
 	pp_badge.text = "POWERPLAY"
@@ -654,7 +655,7 @@ func _hud() -> void:
 		var wc: Dictionary = inn.wc[inn.bowler]
 		bowl_lbl.text = "%s %s-%d-%d-%d" % [Pl.short_name(bp), UI.overs_text(wc.balls), wc.maidens, wc.runs, wc.wkts]
 		var quota: int = int(inn.rules.max_bowler_overs)
-		bowl_sub.text = "%s · %d of %d ov" % [String(Pl.KIND_LABEL.get(String(bp.kind), "")), (wc.balls + 5) / 6, quota]
+		bowl_sub.text = "%s · %d of %d ov" % [String(Pl.KIND_LABEL.get(String(bp.kind), "")), (wc.balls + Rules.bpo(inn.rules) - 1) / Rules.bpo(inn.rules), quota]
 	else:
 		bowl_lbl.text = "Next over…"
 		bowl_sub.text = "You choose the bowler" if m.user_is_bowling() else "Opposition captain choosing"
@@ -1209,9 +1210,9 @@ func _show_break() -> void:
 		v.add_child(UI.label("Scores are level! One over each and two wickets in hand.", 22, Tok.TEXT, "bold", HORIZONTAL_ALIGNMENT_CENTER))
 	else:
 		var other: Dictionary = m.team(n.bowl)
-		var left: int = n.rules.overs * 6
+		var left: int = n.rules.overs * Rules.bpo(n.rules)
 		var tgt: int = n.runs + 1
-		v.add_child(UI.label("%s need %d to win from %d balls (%.2f an over)." % [other.name, tgt, left, tgt * 6.0 / left], 24, Tok.GOLD_LIGHT, "bold", HORIZONTAL_ALIGNMENT_CENTER))
+		v.add_child(UI.label("%s need %d to win from %d balls (%.2f an over)." % [other.name, tgt, left, tgt * float(Rules.bpo(n.rules)) / left], 24, Tok.GOLD_LIGHT, "bold", HORIZONTAL_ALIGNMENT_CENTER))
 		var you_chase: bool = n.bowl == m.s.user
 		v.add_child(UI.label("You are chasing this target." if you_chase else "You are defending this total. Take early wickets.", 19, Tok.TEXT_2, "body", HORIZONTAL_ALIGNMENT_CENTER))
 	var hb := UI.hbox([], 12)
@@ -1247,7 +1248,7 @@ func _open_plan(new_over: bool) -> void:
 	if pick_bowler:
 		Game.show_tip("bowl", "Each bowler shows his rating and how he looks against the batter on strike: out % and runs a ball.")
 	var v := UI.vbox([], 8)
-	var title := ("OVER %d  ·  SELECT BOWLER" % (inn.balls / 6 + 1)) if pick_bowler else "SET THE FIELD"
+	var title := ("OVER %d  ·  SELECT BOWLER" % (inn.balls / Rules.bpo(inn.rules) + 1)) if pick_bowler else "SET THE FIELD"
 	v.add_child(UI.label(title, 30, Tok.GOLD, "display"))
 	var coach_b := (Coach.pick_bowler(m) if _coach_available() else AI.choose_bowler(m)) if pick_bowler and (_hints_on() or _coach_available()) else -1
 	var blist := GridContainer.new()
@@ -1265,7 +1266,7 @@ func _open_plan(new_over: bool) -> void:
 			var line2: String
 			var line3 := ""
 			if b.ok:
-				line2 = "%s-%d-%d-%d  ·  %d ov left" % [UI.overs_text(wc.balls), wc.maidens, wc.runs, wc.wkts, maxi(int(b.left) / 6, 0)]
+				line2 = "%s-%d-%d-%d  ·  %d ov left" % [UI.overs_text(wc.balls), wc.maidens, wc.runs, wc.wkts, maxi(int(b.left) / Rules.bpo(inn.rules), 0)]
 				if b.i == coach_b:
 					line2 += "  ·  COACH"
 				var mu: Dictionary = m.bowler_matchup(int(b.i))        # what he is worth against the batter now on strike
@@ -1313,7 +1314,7 @@ func _open_plan(new_over: bool) -> void:
 			sel_b.call(pre)
 		else:
 			v.add_child(UI.label("No bowler is available.", 20, Tok.DANGER))
-		st.field = (Coach.field_for(m, maxi(int(st.bowler), 0)) if _coach_available() else Field.suggest_for(m.bowler_p(maxi(int(st.bowler), 0)), inn.balls / 6, inn.rules)) if inn.field_stale else String(inn.field)
+		st.field = (Coach.field_for(m, maxi(int(st.bowler), 0)) if _coach_available() else Field.suggest_for(m.bowler_p(maxi(int(st.bowler), 0)), inn.balls / Rules.bpo(inn.rules), inn.rules)) if inn.field_stale else String(inn.field)
 	v.add_child(UI.label("FIELD", 16, Tok.TEXT_2, "bold"))
 	var grid := GridContainer.new()
 	grid.columns = 4
@@ -1323,7 +1324,7 @@ func _open_plan(new_over: bool) -> void:
 	var desc := UI.label("", 16, Tok.TEXT_2, "body")
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.custom_minimum_size = Vector2(0, 44)
-	var in_pp: bool = inn.balls / 6 < inn.rules.powerplay_overs
+	var in_pp: bool = inn.balls / Rules.bpo(inn.rules) < inn.rules.powerplay_overs
 	var lim: int = int(inn.rules.pp_outside if in_pp else inn.rules.outside)
 	var show_desc := func() -> void:
 		if st.field == "custom":
@@ -1344,7 +1345,7 @@ func _open_plan(new_over: bool) -> void:
 	var has_custom: bool = inn.get("field_custom", []).size() == 9
 	var base_preset: Array = [String(inn.field) if String(inn.field) != "custom" else "balanced"]
 	var rec_bi: int = maxi(int(st.bowler) if pick_bowler else int(inn.bowler), 0)
-	var rec_f := (Coach.field_for(m, rec_bi) if _coach_available() else Field.suggest_for(m.bowler_p(rec_bi), inn.balls / 6, inn.rules)) if inn.bowler >= 0 or pick_bowler else ""
+	var rec_f := (Coach.field_for(m, rec_bi) if _coach_available() else Field.suggest_for(m.bowler_p(rec_bi), inn.balls / Rules.bpo(inn.rules), inn.rules)) if inn.bowler >= 0 or pick_bowler else ""
 	for id in Field.IDS:
 		var nm2 := String(Field.PRESETS[id].name).to_upper()
 		var b := GButton.make(nm2 + ("\nCOACH" if id == rec_f and (_hints_on() or _coach_available()) else ""), "tab", 16)

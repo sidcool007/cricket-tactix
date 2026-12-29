@@ -64,7 +64,7 @@ func _player_intent(cm: CricketMatch) -> String:
 	var inn := cm.cur()
 	var need := 0.0
 	if cm.s.cur == 1:
-		var left: int = int(inn.rules.overs) * 6 - int(inn.balls)
+		var left: int = int(inn.rules.overs) * Rules.bpo(inn.rules) - int(inn.balls)
 		need = float(int(cm.s.inn[0].runs) + 1 - int(inn.runs)) / maxf(float(left), 1.0)
 	var wk_cost := 7.0 + 4.0 * float(10 - int(inn.wkts)) / 10.0
 	if need > 1.6:

@@ -87,14 +87,16 @@ static func divider(vertical: bool = false) -> ColorRect:
 		r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return r
 
+static var bpo: int = 6          # presentation only: balls in an over of the match on screen (5 in the Hundred); set by the match screen
+
 static func overs_text(balls: int) -> String:
-	return "%d.%d" % [balls / 6, balls % 6]
+	return "%d.%d" % [balls / bpo, balls % bpo]
 
 static func sr(runs: int, balls: int) -> String:
 	return "%.1f" % (runs * 100.0 / balls) if balls > 0 else "-"
 
 static func econ(runs: int, balls: int) -> String:
-	return "%.2f" % (runs * 6.0 / balls) if balls > 0 else "-"
+	return "%.2f" % (runs * float(bpo) / balls) if balls > 0 else "-"
 
 ## Fade a node in (position is container-managed, so never tween it).
 static func appear(n: Control, _from: Vector2 = Vector2.ZERO, t: float = 0.28) -> void:
