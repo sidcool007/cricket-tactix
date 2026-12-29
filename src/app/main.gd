@@ -74,6 +74,10 @@ func _ready() -> void:
 			if dev.has("assist"):
 				Game.profile.settings["assist"] = String(dev.assist) == "1"
 			bot.play_style = String(dev.get("style", "random"))
+			if dev.has("format") and Rules.FORMATS.has(String(dev.format)):        # drive a match of another format (T5, T10, T20, H100, ODI, TEST)
+				Game.profile.settings["format"] = String(dev.format)
+				Game.profile.settings["overs"] = int(Rules.make(String(dev.format)).overs)
+				bot.fmt = String(dev.format)
 			bot.mode = String(dev.drive) if String(dev.drive) in ["cup", "challenges", "daily"] else "quick"
 			add_child(bot)
 

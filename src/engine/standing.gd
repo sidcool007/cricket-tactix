@@ -322,7 +322,7 @@ const MP_MAX := 8.0
 const ACTIONS := {
 	"fan_meet": {"name": "Meet the fans", "cost": 2, "desc": "A day with the supporters.", "fans": 7.0, "spirit": 1.0, "conf": 0.0, "who": "both"},
 	"open_nets": {"name": "Open training", "cost": 1, "desc": "Let the fans watch a net session.", "fans": 3.0, "spirit": 0.0, "conf": 0.0, "who": "both"},
-	"praise": {"name": "Praise the squad", "cost": 1, "desc": "Say publicly what the team did well.", "fans": 0.0, "spirit": 5.0, "conf": 0.0, "who": "both"},
+	"praise": {"name": "Praise the players", "cost": 1, "desc": "Say publicly what the team did well.", "fans": 0.0, "spirit": 5.0, "conf": 0.0, "who": "both"},
 	"camp": {"name": "Bonding camp", "cost": 3, "desc": "Two days away together.", "fans": 0.0, "spirit": 10.0, "conf": 1.0, "who": "both"},
 	"board_brief": {"name": "Brief the board", "cost": 2, "desc": "Show the board the plan and the numbers.", "fans": 0.0, "spirit": 0.0, "conf": 6.0, "who": "both"},
 	"talk": {"name": "Talk to the unhappy", "cost": 1, "desc": "A word with players who want more games.", "fans": 0.0, "spirit": 2.0, "conf": 0.0, "who": "coach"},

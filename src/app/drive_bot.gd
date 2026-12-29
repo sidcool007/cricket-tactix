@@ -16,6 +16,7 @@ var rng := RandomNumberGenerator.new()
 var target_matches := 1
 var done_matches := 0
 var seen := {}
+var fmt := "T20"            # --format=: the format of the match the bot plays
 
 func _ready() -> void:
 	rng.seed = 7
@@ -168,7 +169,9 @@ func _process(_dt: float) -> void:
 			_visible_buttons(top, btns)
 			if btns.is_empty():
 				return
-			var pri := ["HEADS", "BAT FIRST", "PLAY BALL", "START OVER", "START INNINGS 2", "START SUPER OVER", "BOWL"]
+			var pri := ["HEADS", "BAT FIRST", "PLAY BALL", "START OVER", "START INNINGS 2", "START INNINGS 3", "START INNINGS 4", "BAT AGAIN", "START SUPER OVER", "BOWL"]
+			if fmt == "TEST" and not sc.busy and rng.randf() < 0.35:
+				pri.append("SIM OVER")          # a Test is thousands of balls: the bot uses the same shortcut a person would
 			for p in pri:
 				for b in btns:
 					if _label(b) == p:

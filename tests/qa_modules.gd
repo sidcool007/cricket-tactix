@@ -2304,7 +2304,7 @@ func _sec_life() -> void:
 	var disk := SaveStore.read("profile")
 	var profile_clean: bool = disk.tournament.is_empty() and int(disk.xp) == 777
 	var career_disk := SaveStore.read("career")
-	var career_saved: bool = not career_disk.is_empty() and career_disk.c.t.has("rounds")
+	var career_saved: bool = not career_disk.is_empty() and (career_disk.c.t.has("rounds") or (career_disk.c.has("cal") and career_disk.c.cal.has("items") and career_disk.c.cal.items[0].t.has("rounds")))      # the calendar holds the Cups
 	G.leave_career()
 	var restored: bool = not G.career_active and String(G.world[0].name) == base_name and G.profile.tournament.is_empty()
 	req("Q-LIFE-10", "Inside a career the Cup screens see the league's teams and the career's Cup; saving the profile there never writes the career's Cup into the profile (xp is saved, tournament stays empty) and leaving restores the base world",

@@ -530,10 +530,10 @@ func _static_rules() -> void:
 			enum_leak.append(String(Pl.KIND_LABEL[k]))
 	req("R-UI-NO-ENUMS", "Player-facing delivery, preset and bowler-style labels never show internal names like arm_ball or topspinner, and every delivery has a tip (C s4.3)", enum_leak.is_empty(), str(enum_leak))
 	var ms = load("res://src/ui/screens/match_screen.gd")
-	var sp_ok: bool = ms.SPEEDS.size() == 3 and ms.SPEED_NAMES.size() == 3 and ms.SPEEDS[0] == 0.0 and ms.SPEED_NAMES[0] == "SKIP"
-	for i in [1, 2]:
+	var sp_ok: bool = ms.SPEEDS.size() == 4 and ms.SPEED_NAMES.size() == 4 and ms.SPEEDS[0] == 0.0 and ms.SPEED_NAMES[0] == "SKIP"
+	for i in [1, 2, 3]:
 		sp_ok = sp_ok and ms.SPEED_NAMES[i] == "%dx" % int(ms.SPEEDS[i]) and ms.SPEEDS[i] == float(int(ms.SPEEDS[i]))
-	req("R-UI-SPEED-LABELS", "Animation speed labels equal the real speeds (1x is 1.0, 2x is 2.0) (C s4.5)", sp_ok, str(ms.SPEEDS) + str(ms.SPEED_NAMES))
+	req("R-UI-SPEED-LABELS", "Animation speed labels equal the real speeds (1x is 1.0, 2x is 2.0, 3x is 3.0) (C s4.5)", sp_ok, str(ms.SPEEDS) + str(ms.SPEED_NAMES))
 	req("R-UI-SQUAD-CONDITION", "Player condition is shown as qualitative form and fatigue labels with sensible thresholds (C s5 Teams: form and fatigue, stable vs temporary)",
 		SquadStateView.form_label(4.0) == "In form" and SquadStateView.form_label(-4.0) == "Out of form" and SquadStateView.form_label(0.0) == "Steady"
 		and SquadStateView.fatigue_label(6, 40.0) == "Fresh" and SquadStateView.fatigue_label(24, 40.0) == "Tired" and SquadStateView.fatigue_label(24, 95.0) == "Fresh")
