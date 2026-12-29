@@ -53,6 +53,7 @@ func load_career() -> void:
 	if not d.is_empty() and d.has("c") and Career.valid(d.c):
 		career = d.c
 		Standing.ensure(career)             # a career saved before jobs, boards and captaincy existed gets those fields
+		Cal.ensure_season(career)           # ... and one saved before the calendar existed gets its season's calendar
 	elif SaveStore.has_files("career"):
 		SaveStore.quarantine("career")
 		notify("Your career file could not be read (it was damaged), so it was set aside.", "error")
@@ -62,6 +63,7 @@ func save_career() -> bool:
 		return false
 	if career_active:
 		career["t"] = profile.tournament
+	Cal.sync(career)
 	return SaveStore.write("career", {"c": career})
 
 func start_career(kind: String, team_i: int, diff: int, spec: Dictionary = {}) -> void:
@@ -74,7 +76,21 @@ func start_career(kind: String, team_i: int, diff: int, spec: Dictionary = {}) -
 		var me := Career.create_player(Career.user_team(career), spec, sd)
 		Career.place_player(career, 0, team_i, me)
 		career["player"] = {"id": Career.ME, "focus": "", "season": Career.empty_stats(), "career": Career.empty_stats(), "spec": spec}
+	Cal.ensure_season(career)
 	save_career()
+
+func career_prepare_next() -> bool:
+	## The person presses PLAY: the calendar picks his next fixture (a team of higher duty wins a clash, the other team's match is played without him now),
+	## and the career points at that Cup.
+	if career.is_empty():
+		return false
+	leave_career()
+	if Cal.exists(career):
+		var i := Cal.next_item(career)
+		if i >= 0:
+			Cal.activate(career, i)
+		save_career()
+	return enter_career()
 
 func career_note_sim(res: Dictionary) -> void:
 	## A season fixture the AI played for the user: the person's player's figures come from the fixture's summary lines.
@@ -89,7 +105,7 @@ func finish_career_season() -> Dictionary:
 	if career_active:
 		career["t"] = profile.tournament
 		leave_career()
-	if career.t.get("stage", "") != "done":
+	if not Cal.season_done(career):
 		return {}
 	var sm := Career.finish_season(career)
 	save_career()

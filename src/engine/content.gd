@@ -157,6 +157,8 @@ static func gen_player(rng: RandomNumberGenerator, td: Dictionary, role: String,
 
 static func is_out(p: Dictionary) -> bool:
 	## True while a player is injured (career leagues only; the base teams never have injuries).
+	if bool(p.get("away", false)):
+		return true                      # on duty for another team for this fixture (set only while a fixture is being played without him)
 	var inj = p.get("inj", null)
 	return typeof(inj) == TYPE_DICTIONARY and int(inj.get("m", 0)) > 0
 

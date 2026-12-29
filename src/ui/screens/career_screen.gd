@@ -286,7 +286,7 @@ func _next_match_card(c: Dictionary) -> Control:
 			pos = k + 1
 			pts = int(tb[k].pts)
 	var stage := String(t.get("stage", "league"))
-	var head := "NEXT  ·  ROUND %d OF 7" % (int(t.get("round", 0)) + 1)
+	var head := "NEXT  ·  ROUND %d OF %d" % [int(t.get("round", 0)) + 1, Tournament.rounds_total(t)]
 	if stage == "semi":
 		head = "NEXT  ·  SEMI-FINAL"
 	elif stage == "final":

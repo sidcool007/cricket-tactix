@@ -3,7 +3,9 @@ extends RefCounted
 ## "Tactix Cup": 8 fictional teams, single round robin (7 rounds), top 4 -> semi-finals -> final.
 ## Other fixtures are simulated by the same engine (heuristic AI) so every table is earned.
 
-static func create(user_team: int, diff: int, seed_v: int) -> Dictionary:
+static func create(user_team: int, diff: int, seed_v: int, o: Dictionary = {}) -> Dictionary:
+	## o (optional): "rounds" league rounds (1-7, default 7), "playoff" ("semis": top four, semi-finals and a final; "final": the top two play a final),
+	## "format" a Rules format id, "comp" the calendar competition this Cup is.
 	var ids: Array = range(8)
 	# circle-method round robin
 	var rounds: Array = []
@@ -14,8 +16,22 @@ static func create(user_team: int, diff: int, seed_v: int) -> Dictionary:
 			fx.append([arr[i], arr[7 - i]])
 		rounds.append(fx)
 		arr.insert(1, arr.pop_back())
-	return {"v": 1, "user": user_team, "diff": diff, "seed": seed_v, "rounds": rounds, "round": 0, "results": {}, "stage": "league",
+	var nr: int = clampi(int(o.get("rounds", 7)), 1, 7)
+	var t := {"v": 1, "user": user_team, "diff": diff, "seed": seed_v, "rounds": rounds.slice(0, nr), "round": 0, "results": {}, "stage": "league",
 		"playoffs": [], "champion": -1, "user_log": [], "stats": {}}
+	if o.has("playoff"):
+		t["po"] = String(o.playoff)
+	if o.has("format"):
+		t["format"] = String(o.format)
+	if o.has("comp"):
+		t["comp"] = String(o.comp)
+	return t
+
+static func rounds_total(t: Dictionary) -> int:
+	return t.rounds.size()
+
+static func has_semis(t: Dictionary) -> bool:
+	return String(t.get("po", "semis")) == "semis"
 
 static func valid(t) -> bool:
 	## An empty dictionary means "no cup yet". Anything else must have the shape the screens and the table rely on.
@@ -26,9 +42,9 @@ static func valid(t) -> bool:
 	for k in ["user", "diff", "seed", "rounds", "round", "results", "stage", "playoffs", "champion"]:
 		if not t.has(k):
 			return false
-	if typeof(t.rounds) != TYPE_ARRAY or t.rounds.size() != 7 or typeof(t.results) != TYPE_DICTIONARY or typeof(t.playoffs) != TYPE_ARRAY:
+	if typeof(t.rounds) != TYPE_ARRAY or t.rounds.size() < 1 or t.rounds.size() > 7 or typeof(t.results) != TYPE_DICTIONARY or typeof(t.playoffs) != TYPE_ARRAY:
 		return false
-	if typeof(t.round) != TYPE_INT or t.round < 0 or t.round > 7 or typeof(t.user) != TYPE_INT or t.user < 0 or t.user > 7:
+	if typeof(t.round) != TYPE_INT or t.round < 0 or t.round > t.rounds.size() or typeof(t.user) != TYPE_INT or t.user < 0 or t.user > 7:
 		return false
 	if typeof(t.stage) != TYPE_STRING or not ["league", "semi", "final", "done"].has(t.stage):
 		return false
@@ -106,11 +122,20 @@ static func result_from_match(m: CricketMatch, a: int, b: int, side_a: int) -> D
 	res["text"] = r.text
 	return res
 
-static func sim_fixture(t: Dictionary, a: int, b: int, tag: String, teams: Array) -> Dictionary:
+static func sim_fixture(t: Dictionary, a: int, b: int, tag: String, teams: Array, absent_ids: Array = []) -> Dictionary:
 	var ta: Dictionary = teams[a]
 	var tb: Dictionary = teams[b]
 	var sd: int = int(t.seed) * 131 + a * 17 + b * 5 + String(tag).hash() % 997
+	var away: Array = []
+	for pid in absent_ids:                            # players on duty elsewhere are not in the XI while the Cup's fixture is played without them
+		for tm0 in [ta, tb]:
+			for q in tm0.squad:
+				if String(q.id) == String(pid) and not q.has("away"):
+					q["away"] = true
+					away.append(q)
 	var xi: Array = [Content.default_xi(ta), Content.default_xi(tb)]
+	for q in away:
+		q.erase("away")
 	var kp: Array = []
 	for side in 2:
 		var tm: Dictionary = [ta, tb][side]
@@ -159,6 +184,29 @@ static func sim_round_others(t: Dictionary, teams: Array) -> void:
 static func record(t: Dictionary, tag: String, a: int, b: int, res: Dictionary) -> void:
 	t.results[key(a, b, tag)] = res
 
+static func auto_step(t: Dictionary, teams: Array, absent_ids: Array = []) -> Dictionary:
+	## Plays the user's next fixture with the heuristic AI on both sides (the person is not there: a stand-in side, no focus) and advances the Cup.
+	## Returns the recorded result ({} if the user has no fixture now, in which case the Cup is just advanced).
+	var f := user_fixture(t)
+	if f.is_empty():
+		advance(t, teams)
+		return {}
+	var tag := "L"
+	if t.stage != "league":
+		for p in t.playoffs:
+			if p[0] == f[0] and p[1] == f[1]:
+				tag = String(p[2])
+	var res := sim_fixture(t, f[0], f[1], "%s%d" % [tag, t.round], teams, absent_ids)
+	if tag != "L" and int(res.winner) < 0:
+		res.winner = f[0]
+	record(t, tag, f[0], f[1], res)
+	advance(t, teams)
+	var g2 := 0
+	while t.stage in ["semi", "final"] and not user_alive(t) and g2 < 4:
+		g2 += 1
+		advance(t, teams)
+	return res
+
 static func user_fixture(t: Dictionary) -> Array:
 	if t.stage == "league":
 		for f in t.rounds[t.round]:
@@ -176,11 +224,15 @@ static func advance(t: Dictionary, teams: Array) -> void:
 	if t.stage == "league":
 		sim_round_others(t, teams)
 		t.round += 1
-		if t.round >= 7:
+		if t.round >= t.rounds.size():
 			var tb := table(t)
-			var top: Array = [tb[0].team, tb[1].team, tb[2].team, tb[3].team]
-			t.playoffs = [[top[0], top[3], "S1"], [top[1], top[2], "S2"]]
-			t.stage = "semi"
+			if has_semis(t):
+				var top: Array = [tb[0].team, tb[1].team, tb[2].team, tb[3].team]
+				t.playoffs = [[top[0], top[3], "S1"], [top[1], top[2], "S2"]]
+				t.stage = "semi"
+			else:
+				t.playoffs = [[tb[0].team, tb[1].team, "F"]]
+				t.stage = "final"
 		return
 	if t.stage == "semi":
 		# sim the semi the user is not in

@@ -1230,6 +1230,7 @@ func _sec_setup() -> void:
 		sc2.mine = 3
 		sc2.opp = 4
 		sc2.overs = fmt[0]
+		sc2.fmt = "T%d" % fmt[0]
 		sc2.diff = 2
 		sc2.venue_i = 2
 		sc2._reset_xi()
@@ -1272,13 +1273,22 @@ func _sec_setup() -> void:
 	sc3._move(1, 1)
 	req("Q-SETUP-06", "Moving players around the batting order keeps the same captain and the same keeper (they follow the player, not the position)",
 		cap_id == cap_after and String(G.world[sc3.mine].squad[sc3.keeper_sq].id) == kp_id and sc3.chosen.size() == 11)
-	# ODI and Test are shown as unavailable and cannot be started
-	var fmts: Array = load("res://src/ui/screens/setup_screen.gd").FORMATS
-	var avail: Array = []
-	for f in fmts:
-		if f.on:
-			avail.append(f.name)
-	req("Q-SETUP-07", "Only T20, T10 and T5 are startable; ODI and TEST are listed as unavailable (honest availability)", avail == ["T20", "T10", "T5"] and fmts.size() == 5)
+	# every format can be chosen on the setup screen and starts a match with that format's rules
+	var started := {}
+	for fid in Rules.FORMATS:
+		G.profile = G._default_profile()
+		G.profile.settings["format"] = fid
+		G.profile.settings["overs"] = int(Rules.make(fid).overs)
+		G.discard_match()
+		var scf := _make_setup({"mode": "quick", "step": 2})
+		scf._start()
+		if G.cm != null:
+			started[fid] = Rules.format_of(G.cm.s.rules)
+	var all_ok := true
+	for fid in Rules.FORMATS:
+		if started.get(fid, "") != fid:
+			all_ok = false
+	req("Q-SETUP-07", "All six formats (T5, T10, T20, The Hundred, ODI, Test) are startable from the setup screen and the match gets that format's rules", all_ok and started.size() == 6, str(started))
 	# Cup squad step: only the squad is shown, and the match that starts is the scheduled Cup fixture
 	G.profile = G._default_profile()
 	G.profile.tournament = Tournament.create(2, 1, 12)
@@ -2409,7 +2419,7 @@ func _sec_life() -> void:
 	for q in up.levels[0][1].squad:
 		if q.id == Career.ME:
 			old_has_me = true
-	var called_up: bool = sm_up.player.called_up and int(up.level) == 1 and not me_up.is_empty() and not old_has_me and int(up.levels[0][1].squad.size()) == 15 and up.prospects.is_empty() and int(up.player.season.matches) == 0
+	var called_up: bool = sm_up.player.called_up and int(up.level) == 1 and not me_up.is_empty() and old_has_me and int(up.levels[0][1].squad.size()) == 15 and up.prospects.is_empty() and int(up.player.season.matches) == 0 and up.player.mem.size() == 2
 	var down := _player_career("BAT", 2, 8500)
 	down.level = 1
 	Career.place_player(down, 1, 2, Career.create_player(down.levels[1][2], {"name": "Dee Test", "role": "BAT", "hand": "R", "kind": ""}, 8501))
@@ -2420,7 +2430,7 @@ func _sec_life() -> void:
 	Career.sim_season(stay)
 	stay.player.season = {"matches": 7, "runs": 100, "balls": 100, "outs": 5, "fours": 5, "sixes": 2, "wkts": 0, "wruns": 0, "wballs": 0, "best_runs": 30, "best_fig": "", "pts": 7 * 15.0}
 	var sm_st := Career.finish_season(stay)
-	req("Q-LIFE-15b", "A player's season decides his level, not his team's table: strong figures (40 points a match) call him up to the next league and into a squad there; poor figures (4 a match) drop him a level; middling figures keep him; the team itself is never promoted",
+	req("Q-LIFE-15b", "A player's season decides his level, not his team's table: strong figures (40 points a match) call him up to the next league and into a squad there (he keeps his club place as well: a call-up adds a team); poor figures (4 a match) drop him a level; middling figures keep him; the team itself is never promoted",
 		called_up and sm_dn.player.dropped and int(down.level) == 0 and not sm_st.player.called_up and not sm_st.player.dropped and int(stay.level) == 0 and not sm_up.promoted and not sm_up.relegated, "up=%s down=%s stay=%s" % [str(called_up), str(sm_dn.player.dropped), str(not sm_st.player.called_up)])
 	var old := _player_career("BAT", 0, 8700)
 	for q in Career.user_team(old).squad:
@@ -3390,16 +3400,16 @@ func _sec_jobs() -> void:
 	G.career = cg2
 	Career.sim_season(G.career)
 	var entered: bool = G.enter_career()
-	var club_world_name := String(G.world[int(G.career.user)].name)
+	var club_ref := Standing.team_ref(G.career, String(G.career.windows[0]))
+	var club_world_name := String(G.career.levels[int(club_ref[0])][int(club_ref[1])].name)
 	var sm1: Dictionary = G.finish_career_season()
-	var after_first: bool = bool(sm1.get("window_done", false)) and not G.career_active and int(G.career.level) == 3 and String(G.career.t.stage) == "league" and int(G.career.t.round) == 0 and String(G.career.phase) == "season"
+	var after_first: bool = bool(sm1.get("window_done", false)) and not G.career_active and int(G.career.level) == 3 and String(G.career.t.stage) == "done" and String(G.career.phase) == "season"
 	var entered2: bool = G.enter_career()
-	var country_world_ok: bool = entered2 and String(G.world[int(G.career.user)].id) == String(G.career.windows[1]) and String(G.world[int(G.career.user)].name) != club_world_name and not Tournament.user_fixture(G.profile.tournament).is_empty() and int(G.profile.tournament.overs) == int(Career.LEVELS[3].format)
+	var country_world_ok: bool = entered2 and String(G.world[int(G.career.user)].id) == String(G.career.windows[1]) and String(G.world[int(G.career.user)].name) != club_world_name and int(G.profile.tournament.overs) == int(Career.LEVELS[3].format) and String(G.profile.tournament.get("comp", "")) == "intl_t20"
 	G.leave_career()
-	Career.sim_season(G.career)
 	G.enter_career()
 	var sm2: Dictionary = G.finish_career_season()
-	req("Q-JOB-14", "Through the app's own calls a two-Cup season runs club then country: finishing the club Cup (window_done) switches the career to the country's league with a fresh Cup the Cup screens can play, and finishing that ends the season in the off-season",
+	req("Q-JOB-14", "Through the app's own calls a two-team season is played in calendar order and judged league by league: finishing the club's league (window_done) switches the career to the country's league and its completed Cup, which the Cup screens can show, and finishing that ends the season in the off-season",
 		entered and after_first and country_world_ok and not sm2.is_empty() and not bool(sm2.get("window_done", false)) and String(G.career.phase) == "offseason" and G.career.windows.is_empty() and int(G.career.season) == 4,
 		"entered=%s after_first=%s country=%s phase=%s" % [str(entered), str(after_first), str(country_world_ok), String(G.career.phase)])
 	G.career = {}
@@ -3487,10 +3497,12 @@ func _sec_jobs() -> void:
 	_cap_ready(cm)
 	Standing.offer_now(cm)
 	Standing.accept_cap(cm)
-	Career.move_player(cm, 1)
+	Cal.add_member(cm, 1)
+	var handed_add: Array = Standing.release_caps_not_here(cm)             # a call-up adds a team: the club captaincy stays his
+	Cal.add_member(cm, 2)                                                    # the league team takes the club slot: the club is left
 	var handed: Array = Standing.release_caps_not_here(cm)
-	req("Q-CAP-06", "A call-up to another team ends the captaincy of the old one (it is handed over and recorded) and starts a new tenure at the new team",
-		handed.size() == 1 and cm.caps.is_empty() and int(cm.player.since) == int(cm.season) + 1 and not cm.cap_hist.is_empty(), "")
+	req("Q-CAP-06", "A call-up that only adds a team keeps the old captaincy; leaving a team (here the club slot goes to a league team) hands that captaincy over and records it",
+		handed_add.is_empty() and handed.size() == 1 and cm.caps.is_empty() and not cm.cap_hist.is_empty() and cm.player.mem.size() == 2, str(cm.player.mem))
 	var rep_lo := _cap_career(5108)
 	rep_lo.rep = 10.0
 	var d_good: float = Standing.player_rep_after_season(rep_lo, 40.0, 8, false, false, false, 0)

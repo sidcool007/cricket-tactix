@@ -201,6 +201,12 @@ static func record_stats(c: Dictionary, st: Dictionary) -> void:
 		pl["career"] = empty_stats()
 	add_stats(pl.season, st)
 	add_stats(pl.career, st)
+	var bl: Dictionary = pl.get("by_level", {})
+	var key := str(int(c.level))                     # figures are kept per league: each team he plays for is judged on what he did there
+	if not bl.has(key):
+		bl[key] = empty_stats()
+	add_stats(bl[key], st)
+	pl["by_level"] = bl
 
 static func create(kind: String, level: int, team_i: int, seed_v: int, diff: int) -> Dictionary:
 	var levels: Array = []
@@ -601,6 +607,8 @@ static func finish_season(c: Dictionary) -> Dictionary:
 	## Called when the Cup of the active post is over. Records it, lets the board judge it, moves teams between the domestic leagues (the top two
 	## up, the bottom two down; the country league is closed) and then either starts the coach's next Cup (a coach with a club and a country plays
 	## both in one season) or, when the season is done, evolves the world and makes the off-season's job offers. Returns a summary for the screen.
+	if Cal.exists(c) and not bool(c.cal.get("closed", false)):
+		Cal.close_season(c)                              # the side competitions are judged once, then each league's Cup in turn
 	var t: Dictionary = c.t
 	var table: Array = Tournament.table(t)
 	var rank := 1
@@ -649,24 +657,37 @@ static func finish_season(c: Dictionary) -> Dictionary:
 				c.level = lo
 	if is_player:
 		var pl: Dictionary = c.player
-		var ss: Dictionary = pl.get("season", empty_stats())
+		var bl: Dictionary = pl.get("by_level", {})
+		var ss: Dictionary = bl.get(str(level), pl.get("season", empty_stats()) if (bl.is_empty() and c.windows.size() <= 1) else empty_stats())      # a season begun before figures were kept per league is one league's
 		var avg: float = float(ss.pts) / maxf(float(ss.matches), 1.0)
 		var role := String(_me_role(c))
-		var up: bool = int(ss.matches) >= 3 and level < 3 and avg >= float(CALL_UP[role][level])
+		var has_next: bool = Cal.member_index(c, level + 1) >= 0
+		var up: bool = int(ss.matches) >= 3 and level < 3 and not has_next and avg >= float(CALL_UP[role][level])
 		var down: bool = int(ss.matches) >= 3 and level > 0 and avg < float(DROP_BELOW[role]) and not up
 		summary["player"] = {"avg": avg, "stats": ss.duplicate(), "called_up": up, "dropped": down}
 		summary["player"]["rep_delta"] = roundi(Standing.player_rep_after_season(c, avg, int(ss.matches), champion, up, down, level))
 		var cap_res := Standing.close_cap_season(c, rank, champion, avg, int(ss.matches))
 		if not cap_res.is_empty():
 			summary["captain"] = cap_res
+		var moves: Array = pl.get("moves", [])
 		if up:
-			move_player(c, level + 1)
+			moves.append([level, "up"])
 		elif down:
-			move_player(c, level - 1)
-		var handed := Standing.release_caps_not_here(c)
-		if not handed.is_empty():
-			summary["handed_over"] = handed
-		pl["season"] = empty_stats()
+			moves.append([level, "down"])
+		pl["moves"] = moves
+		if int(c.get("win", 0)) + 1 >= c.windows.size():                 # the last of his teams' Cups: now the moves happen
+			for mv in moves:
+				if String(mv[1]) == "up":
+					Cal.add_member(c, int(mv[0]) + 1)
+				else:
+					Cal.remove_member(c, int(mv[0]))
+			pl["moves"] = []
+			Cal.point_at_primary(c)
+			var handed := Standing.release_caps_not_here(c)
+			if not handed.is_empty():
+				summary["handed_over"] = handed
+			pl["season"] = empty_stats()
+			pl["by_level"] = {}
 	summary["new_level"] = c.level
 	c.history.append({"season": c.season, "level": level, "rank": rank, "champion": champion, "team": summary.team, "promoted": promoted or bool(summary.get("player", {}).get("called_up", false)),
 		"relegated": relegated or bool(summary.get("player", {}).get("dropped", false)), "slot": String(summary.slot)})
@@ -680,17 +701,15 @@ static func finish_season(c: Dictionary) -> Dictionary:
 		rev.append({"slot": summary.slot, "team": summary.team, "level": level, "rank": rank, "champion": champion, "promoted": promoted, "relegated": relegated,
 			"board": summary.board.duplicate(true), "left": left})
 		c["review"] = rev
-	if not is_player and int(c.get("win", 0)) + 1 < c.windows.size():
-		summary["window_done"] = true                       # the domestic Cup is over; the country's Cup is next, in the same season
+	if int(c.get("win", 0)) + 1 < c.windows.size():
+		summary["window_done"] = true                       # one league's Cup is judged; the next team's is next, in the same season
 		Standing.activate(c, int(c.win) + 1)
 		return summary
 	var ro := rollover(c)
 	if is_player:
 		c.player["focus"] = ""                 # the training chosen for this off-season has been applied by the rollover
-		var me: Dictionary = {}
-		for q in user_team(c).squad:
-			if String(q.id) == ME:
-				me = q
+		Cal.sync_me(c)
+		var me: Dictionary = Cal._any_me(c)
 		summary["player_age"] = int(me.get("age", 0))
 		if int(me.get("age", 0)) >= 40:
 			c.phase = "retired"
@@ -702,9 +721,13 @@ static func finish_season(c: Dictionary) -> Dictionary:
 		c.windows = []
 		c.win = 0
 	elif c.phase != "retired":
+		c.windows = []
+		c.win = 0
 		Standing.make_cap_offer(c)
 	c.prospects = make_prospects(c) if not is_player else []
 	c.t = {}
+	c["cal"] = {}
+	c.erase("cal_notes")
 	if c.phase != "retired":
 		c.phase = "offseason"
 	return summary
@@ -726,11 +749,19 @@ static func start_season(c: Dictionary) -> bool:
 	## Begins the season's Cup (the first of the coach's posts). False when a coach has no job: he must accept an offer first.
 	if String(c.kind) != "player":
 		return Standing.begin_season(c)
-	c.t = Tournament.create(int(c.user), int(c.diff), int(c.seed) + 1 + int(c.season) * 7)
-	c.t["overs"] = int(LEVELS[int(c.level)].format)
+	Cal.ensure_members(c)
 	c.phase = "season"
-	Standing.cap_begin_season(c)
 	c.erase("tick_sig")
+	c.erase("last_xi")
+	var ws: Array = []
+	for m in Cal.members(c):
+		ws.append(String(m.team))
+	c["windows"] = ws
+	c["win"] = 0
+	Cal.build(c)
+	var pm := Cal.primary(c)
+	Cal.activate(c, Cal.main_index(c, String(c.levels[int(pm.level)][int(pm.team_i)].id)))
+	Standing.cap_begin_season(c)
 	return true
 
 static func fixture_tag(t: Dictionary, f: Array) -> String:
@@ -742,38 +773,51 @@ static func fixture_tag(t: Dictionary, f: Array) -> String:
 	return "F"
 
 static func sim_whole_season(c: Dictionary) -> Array:
-	## Plays every Cup of the season (a coach with a club and a country has two) with the quick AI and finishes each. Returns the summaries.
+	## Plays every fixture of the season (every Cup of every team the person is with, in calendar order) with the quick AI and judges each league.
+	## Returns the summaries, one per league.
 	var out: Array = []
 	var guard := 0
-	while String(c.phase) == "season" and guard < 3:
+	sim_season(c)
+	while String(c.phase) == "season" and guard < 6:
 		guard += 1
-		sim_season(c)
 		out.append(finish_season(c))
 		if not bool(out.back().get("window_done", false)):
 			break
 	return out
 
-static func sim_season(c: Dictionary) -> void:
-	## Plays every fixture of the user's season with the quick AI (what the SIM THIS MATCH button does, for all of them). Used by tests and the dev hook.
+static func _sim_one(c: Dictionary) -> void:
 	var t: Dictionary = c.t
 	var teams: Array = c.levels[c.level]
-	var guard := 0
-	while t.stage != "done" and guard < 60:
-		guard += 1
-		var f := Tournament.user_fixture(t)
-		if f.is_empty():
-			Tournament.advance(t, teams)
-			continue
-		var tag := fixture_tag(t, f)
-		var res := Tournament.sim_fixture(t, f[0], f[1], "%s%d" % [tag, t.round], teams)
-		if tag != "L" and res.winner < 0:
-			res.winner = f[0]
-		Tournament.record(t, tag, f[0], f[1], res)
-		record_stats(c, stats_from_lines(res.get("lines", [])))
+	var f := Tournament.user_fixture(t)
+	if f.is_empty():
 		Tournament.advance(t, teams)
-		var g2 := 0
-		while t.stage in ["semi", "final"] and not Tournament.user_alive(t) and g2 < 4:
-			g2 += 1
-			Tournament.advance(t, teams)
-		tick(c)
+		return
+	var tag := fixture_tag(t, f)
+	var res := Tournament.sim_fixture(t, f[0], f[1], "%s%d" % [tag, t.round], teams)
+	if tag != "L" and res.winner < 0:
+		res.winner = f[0]
+	Tournament.record(t, tag, f[0], f[1], res)
+	record_stats(c, stats_from_lines(res.get("lines", [])))
+	Tournament.advance(t, teams)
+	var g2 := 0
+	while t.stage in ["semi", "final"] and not Tournament.user_alive(t) and g2 < 4:
+		g2 += 1
+		Tournament.advance(t, teams)
+	tick(c)
 
+static func sim_season(c: Dictionary) -> void:
+	## Plays every fixture of the person's season with the quick AI (what the SIM THIS MATCH button does, for all of them): in calendar order, with a
+	## clash going to the team of higher duty. Used by tests and the dev hook.
+	var guard := 0
+	if Cal.exists(c):
+		while guard < 600:
+			guard += 1
+			var i := Cal.next_item(c)
+			if i < 0:
+				break
+			Cal.activate(c, i)
+			_sim_one(c)
+		return
+	while c.t.stage != "done" and guard < 60:
+		guard += 1
+		_sim_one(c)

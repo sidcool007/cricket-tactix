@@ -156,16 +156,17 @@ static func begin_season(c: Dictionary) -> bool:
 	c["win"] = 0
 	c["review"] = []
 	c.phase = "season"
-	activate(c, 0)
+	c.erase("last_xi")
+	c.erase("tick_sig")
+	for id in order:
+		_begin_post(c, String(id))
+	Cal.build(c)                                  # the season's Cups for every team of the coach, each with its weeks (docs/CALENDAR.md)
+	Cal.activate(c, Cal.main_index(c, String(order[0])))
 	return true
 
-static func activate(c: Dictionary, win_i: int) -> void:
-	## Points the career at the post of window win_i and creates that season's Cup for it.
-	var id := String(c.windows[win_i])
+static func _begin_post(c: Dictionary, id: String) -> void:
+	## A new season for a post: the board's objective for its team and league, and the meters' round counters reset.
 	var ref := team_ref(c, id)
-	c.level = int(ref[0])
-	c.user = int(ref[1])
-	c.win = win_i
 	var pi := post_of_team(c, id)
 	var post: Dictionary = c.posts[pi]
 	post["level"] = int(ref[0])
@@ -173,10 +174,15 @@ static func activate(c: Dictionary, win_i: int) -> void:
 	post["warned"] = false
 	post["seen"] = 0
 	post["form"] = []
-	c.erase("last_xi")
-	c.erase("tick_sig")
-	c.t = Tournament.create(int(c.user), int(c.diff), int(c.seed) + 1 + int(c.season) * 7 + win_i * 1013)
-	c.t["overs"] = int(Career.LEVELS[int(c.level)].format)
+	post["absent"] = 0
+
+static func activate(c: Dictionary, win_i: int) -> void:
+	## Points the career at the main Cup of window win_i (the calendar holds every Cup of the season; see Cal).
+	var id := String(c.windows[win_i])
+	if not Cal.exists(c):
+		Cal.build(c)
+	Cal.activate(c, Cal.main_index(c, id))
+	c.win = win_i
 
 static func active_post(c: Dictionary) -> int:
 	if c.has("windows") and typeof(c.windows) == TYPE_ARRAY and int(c.get("win", 0)) < c.windows.size():
@@ -205,6 +211,9 @@ static func after_round(c: Dictionary) -> Array:
 	return _results(c, c.posts[pi], true)
 
 static func _results(c: Dictionary, post: Dictionary, coach: bool) -> Array:
+	var item: Dictionary = Cal.active_item(c)
+	var holder: Dictionary = item if not item.is_empty() else post            # each Cup counts the results it has already shown the meters
+	var weight: float = 1.0 if (item.is_empty() or bool(item.get("main", true))) else 0.55        # a side competition matters less to a board than the league
 	var t: Dictionary = c.t
 	var teams: Array = c.levels[int(c.level)]
 	var notes: Array = []
@@ -215,9 +224,14 @@ static func _results(c: Dictionary, post: Dictionary, coach: bool) -> Array:
 			continue
 		if int(r.a) == int(c.user) or int(r.b) == int(c.user):
 			keys.append(k)
-	var seen := int(post.seen)
+	var seen := int(holder.get("seen", 0))
 	for n in range(seen, keys.size()):
 		var r: Dictionary = t.results[keys[n]]
+		if Cal.was_absent(t, String(keys[n])):
+			post["absent"] = int(post.get("absent", 0)) + 1
+			if coach:
+				post["conf"] = _clamp(float(post.conf) - 0.8)            # a board does not like a coach who is somewhere else
+			continue                                                  # a captain's absence on national duty is not held against him (see Cal)
 		var mine_a: bool = int(r.a) == int(c.user)
 		var opp: int = int(r.b) if mine_a else int(r.a)
 		var won: bool = int(r.winner) == int(c.user)
@@ -235,12 +249,12 @@ static func _results(c: Dictionary, post: Dictionary, coach: bool) -> Array:
 		form.append("W" if won else ("T" if draw else "L"))
 		while form.size() > 5:
 			form.pop_front()
-		post["conf"] = _clamp(float(post.conf) + sgn * (1.4 + 3.4 * surprise))
+		post["conf"] = _clamp(float(post.conf) + weight * sgn * (1.4 + 3.4 * surprise))
 		var fun := 1.0 if rpo >= float(c.get("par_rpo", 8.6)) else (-0.6 if rpo < 6.4 else 0.0)       # fans want runs, not only wins
-		post["fans"] = _clamp(float(post.fans) + sgn * (2.2 + 4.0 * surprise) + fun)
+		post["fans"] = _clamp(float(post.fans) + weight * (sgn * (2.2 + 4.0 * surprise) + fun))
 		post["fans"] = _clamp(float(post.fans) + (50.0 - float(post.fans)) * 0.04)
 		post["conf"] = _clamp(float(post.conf) + (float(post.fans) - 50.0) * 0.012)                  # a board listens to the stands, a little
-	post["seen"] = keys.size()
+	holder["seen"] = keys.size()
 	if coach:
 		for who in squad_update(c, post):
 			notes.append(who)
@@ -566,7 +580,8 @@ static func cap_requirements(c: Dictionary) -> Array:
 	var me := _me(c)
 	var career_st: Dictionary = c.player.get("career", Career.empty_stats())
 	var level := int(c.level)
-	var tenure: int = maxi(int(c.season) - int(c.player.get("since", 1)), 0)
+	var since: int = int(c.player.get("since_by", {}).get(String(Career.user_team(c).id), c.player.get("since", 1)))
+	var tenure: int = maxi(int(c.season) - since, 0)
 	var out: Array = []
 	out.append({"text": "Age", "have": int(me.get("age", 0)), "need": CAP_AGE, "ok": int(me.get("age", 0)) >= CAP_AGE})
 	out.append({"text": "Seasons with this team", "have": tenure, "need": CAP_TENURE, "ok": tenure >= CAP_TENURE})
@@ -590,7 +605,19 @@ static func cap_eligible(c: Dictionary) -> bool:
 static func make_cap_offer(c: Dictionary) -> void:
 	## Off-season: a person who meets the standard is only a candidate. The board chooses (not every year), deterministically from the seed.
 	c["cap_offer"] = {}
-	if String(c.kind) != "player" or not cap_eligible(c):
+	if String(c.kind) != "player":
+		return
+	var found := false
+	var order: Array = Cal.members(c)
+	order.sort_custom(func(a, b): return int(a.level) > int(b.level))            # the board of his highest team is the first to ask
+	for m in order:
+		c.level = int(m.level)
+		c.user = int(m.team_i)
+		if cap_eligible(c):
+			found = true
+			break
+	if not found:
+		Cal.point_at_primary(c)
 		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(c.seed) * 53 + int(c.season) * 6469
@@ -606,7 +633,8 @@ static func offer_now(c: Dictionary) -> void:
 
 static func accept_cap(c: Dictionary) -> bool:
 	var o: Dictionary = c.get("cap_offer", {})
-	if o.is_empty() or String(o.team) != String(Career.user_team(c).id) or cap_slot_holder(c, String(o.slot)) >= 0:
+	var mi := Cal.member_index(c, int(o.get("level", -1)))
+	if o.is_empty() or mi < 0 or String(c.levels[int(o.level)][int(c.player.mem[mi].team_i)].id) != String(o.team) or cap_slot_holder(c, String(o.slot)) >= 0:
 		return false
 	c.caps.append({"team": String(o.team), "name": String(o.name), "level": int(o.level), "slot": String(o.slot), "fmts": o.fmts, "since": int(c.season), "seasons": 0,
 		"conf": float(START.conf), "fans": float(START.fans), "spirit": float(START.spirit), "played": 0, "wins": 0, "seen": 0, "form": [], "warned": false, "obj": o.obj})
@@ -622,11 +650,19 @@ static func cap_begin_season(c: Dictionary) -> void:
 	if typeof(c.get("player", null)) == TYPE_DICTIONARY and not c.player.has("team_id"):
 		c.player["team_id"] = String(Career.user_team(c).id)
 		c.player["since"] = int(c.season)
+	Cal.ensure_members(c)
+	for m in c.player.mem:
+		var tid := String(c.levels[int(m.level)][int(m.team_i)].id)
+		if not c.player.since_by.has(tid):
+			c.player.since_by[tid] = int(c.season)
 	for cp in c.caps:
 		cp["seen"] = 0
 		cp["form"] = []
 		cp["warned"] = false
-		cp["obj"] = objective_for(c, int(c.level), int(c.user), ambition_of(String(cp.team))).text if String(cp.team) == String(Career.user_team(c).id) else String(cp.obj)
+		cp["absent"] = 0
+		for m2 in c.player.mem:
+			if String(c.levels[int(m2.level)][int(m2.team_i)].id) == String(cp.team):
+				cp["obj"] = objective_for(c, int(m2.level), int(m2.team_i), ambition_of(String(cp.team))).text
 
 static func close_cap_season(c: Dictionary, rank: int, champion: bool, avg_pts: float, matches: int) -> Dictionary:
 	## The board's verdict on a captain: the team's finish against the objective, plus whether he led by example. Returns {} if he is not a captain here.
@@ -667,15 +703,15 @@ static func close_cap_season(c: Dictionary, rank: int, champion: bool, avg_pts: 
 	return out
 
 static func release_caps_not_here(c: Dictionary) -> Array:
-	## A call-up or a drop takes the person to another team: the captaincy of the one he left passes to a team-mate.
+	## A call-up adds a team and keeps the others; a drop takes one away. The captaincy of a team he has left passes to a team-mate; the others stay his.
 	var out: Array = []
-	var here := String(Career.user_team(c).id)
-	if String(c.player.get("team_id", here)) != here:
-		c.player["since"] = int(c.season) + 1          # the new team's first season is the one that starts next
-	c.player["team_id"] = here
+	var here: Dictionary = {}
+	for m in c.player.get("mem", []):
+		here[String(c.levels[int(m.level)][int(m.team_i)].id)] = true
+	c.player["team_id"] = String(Career.user_team(c).id)
 	var keep: Array = []
 	for cp in c.caps:
-		if String(cp.team) == here:
+		if here.has(String(cp.team)):
 			keep.append(cp)
 		else:
 			out.append(String(cp.name))

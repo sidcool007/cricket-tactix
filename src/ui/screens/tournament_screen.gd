@@ -77,7 +77,7 @@ func _hub() -> void:
 	var user: int = t.user
 	var ut: Dictionary = Game.world[user]
 	# header strip
-	var stage_txt := "LEAGUE  ·  ROUND %d OF 7" % (t.round + 1)
+	var stage_txt := "LEAGUE  ·  ROUND %d OF %d" % [t.round + 1, Tournament.rounds_total(t)]
 	if stage == "semi": stage_txt = "SEMI-FINALS"
 	elif stage == "final": stage_txt = "THE FINAL"
 	elif stage == "done": stage_txt = "TOURNAMENT COMPLETE"
