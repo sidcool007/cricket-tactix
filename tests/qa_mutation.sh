@@ -114,7 +114,7 @@ mut M47-career-match-always-t20 src/app/game.gd '	o["overs"] = int(t.get("overs"
 		o["format"] = String(t.format)' '	o["overs"] = 20' life Q-LIFE-11
 mut M48-focus-asks-every-ball  src/engine/cricket_match.gd '		return int(inn.striker) == focus_idx()' '		return true' life Q-LIFE-14
 mut M49-focus-lost-after-season src/engine/career.gd '		c.player["focus"] = ""                 # the training chosen for this off-season has been applied by the rollover' '		pass' life Q-LIFE-17
-mut M50-callup-threshold-ignored src/engine/career.gd '		var up: bool = int(ss.matches) >= 3 and level < 3 and avg >= float(CALL_UP[role][level])' '		var up: bool = int(ss.matches) >= 3 and level < 3' life Q-LIFE-15b
+mut M50-callup-threshold-ignored src/engine/career.gd '		var up: bool = int(ss.matches) >= 3 and level < 3 and not has_next and avg >= float(CALL_UP[role][level])' '		var up: bool = int(ss.matches) >= 3 and level < 3 and not has_next' life Q-LIFE-15b
 mut M51-stats-read-wrong-card  src/engine/career.gd '					out["runs"] += int(bc.runs)' '					out["runs"] += int(bc.balls)' life Q-LIFE-15
 mut M52-xi-without-bowler-guard src/engine/content.gd "		if n_bowl >= 5:
 			break" "		if true:
@@ -142,8 +142,8 @@ mut M66-never-sacked           src/engine/standing.gd '	if float(post.conf) <= S
 mut M67-two-clubs-allowed      src/engine/standing.gd '		if slots.has(s):
 			return false                         # one club and one country at a time, never more' '		if false:
 			return false' jobs Q-JOB-03
-mut M68-one-cup-a-season       src/engine/career.gd '	if not is_player and int(c.get("win", 0)) + 1 < c.windows.size():' '	if false:' jobs Q-JOB-04
-mut M69-upsets-count-the-same  src/engine/standing.gd '		post["conf"] = _clamp(float(post.conf) + sgn * (1.4 + 3.4 * surprise))' '		post["conf"] = _clamp(float(post.conf) + sgn * (1.4 + 3.4 * 0.5))' jobs Q-JOB-05
+mut M68-one-cup-a-season       src/engine/career.gd '	if int(c.get("win", 0)) + 1 < c.windows.size():' '	if false:' jobs Q-JOB-04
+mut M69-upsets-count-the-same  src/engine/standing.gd 'weight * sgn * (1.4 + 3.4 * surprise))' 'weight * sgn * (1.4 + 3.4 * 0.5))' jobs Q-JOB-05
 mut M70-country-needs-nothing  src/engine/standing.gd '	if nat_i < 0 and rep >= float(REP_REQ[3]) and int(c.get("coach_seasons", 0)) >= COUNTRY_MIN_SEASONS:' '	if nat_i < 0:' jobs Q-JOB-07
 mut M71-nobody-gets-unhappy    src/engine/standing.gd '		if int(p.get("idle", 0)) >= 3 and float(Pl.overall(p)) >= mean - 3.0:' '		if false:' jobs Q-JOB-08
 mut M72-empty-stands-ignored   src/engine/standing.gd '		d_conf -= 6.0                          # empty stands' '		d_conf -= 0.0' jobs Q-JOB-09
