@@ -109,7 +109,9 @@ mut M44-veterans-never-decline src/engine/career.gd '		g = -rng.randf_range(0.2,
 mut M45-promoted-team-vanishes src/engine/career.gd '			c.levels[hi][down_i] = up_team' '			c.levels[hi][down_i] = down_team' life Q-LIFE-05
 mut M46-profile-gets-career-cup src/app/game.gd '		profile.tournament = _cup_backup
 		SaveStore.write("profile", profile)' '		SaveStore.write("profile", profile)' life Q-LIFE-10
-mut M47-career-match-always-t20 src/app/game.gd '	o["overs"] = int(t.get("overs", 20))               # a career league has its own format (Club: T10)' '	o["overs"] = 20' life Q-LIFE-11
+mut M47-career-match-always-t20 src/app/game.gd '	o["overs"] = int(t.get("overs", 20))               # a career league has its own format (Club: T10)
+	if t.has("format"):
+		o["format"] = String(t.format)' '	o["overs"] = 20' life Q-LIFE-11
 mut M48-focus-asks-every-ball  src/engine/cricket_match.gd '		return int(inn.striker) == focus_idx()' '		return true' life Q-LIFE-14
 mut M49-focus-lost-after-season src/engine/career.gd '		c.player["focus"] = ""                 # the training chosen for this off-season has been applied by the rollover' '		pass' life Q-LIFE-17
 mut M50-callup-threshold-ignored src/engine/career.gd '		var up: bool = int(ss.matches) >= 3 and level < 3 and avg >= float(CALL_UP[role][level])' '		var up: bool = int(ss.matches) >= 3 and level < 3' life Q-LIFE-15b
