@@ -4,10 +4,10 @@
 # Exit code 0 only if every check passed.
 cd "$(dirname "$0")/.." || exit 2
 MODE=${1:-quick}
-SEG=${SEG:-all}      # a: everything up to the long simulations; b: UI bots, soaks, audits and screenshots (appends to segment a's report); all: both
-R=build/test-report; [ "$SEG" = b ] || rm -rf "$R"; mkdir -p "$R/shots" "$R/logs"
+SEG=${SEG:-all}      # a: checks and the long career, format and calendar simulations; c: exploit sweeps and soak simulations; b: UI bots, audits and screenshots; all: everything. c and b append to the report of the segments before them
+R=build/test-report; [ "$SEG" = b ] || [ "$SEG" = c ] || rm -rf "$R"; mkdir -p "$R/shots" "$R/logs"
 FAILS=0; ROWS=()
-[ "$SEG" = b ] && [ -f "$R/rows_a.txt" ] && while IFS= read -r l; do ROWS+=("$l"); case "$l" in *" FAIL "*) FAILS=$((FAILS+1));; esac; done < "$R/rows_a.txt"
+{ [ "$SEG" = b ] || [ "$SEG" = c ]; } && [ -f "$R/rows.txt" ] && while IFS= read -r l; do ROWS+=("$l"); case "$l" in *" FAIL "*) FAILS=$((FAILS+1));; esac; done < "$R/rows.txt"
 row() { ROWS+=("$(printf '%-34s %-5s %s' "$1" "$2" "$3")"); [ "$2" = PASS ] || FAILS=$((FAILS+1)); }
 # check <name> <log> <must-match regex> <must-not-match regex>
 verdict() {
@@ -21,7 +21,7 @@ gd() { local n=$1; shift; [ "$n" = cup ] && n=cup_integrity; timeout "${T:-900}"
 
 godot --headless --import > "$R/logs/import.log" 2>&1
 verdict "import / compile" "$R/logs/import.log" "." "SCRIPT ERROR|Parse Error"
-if [ "$SEG" != b ]; then
+if [ "$SEG" = a ] || [ "$SEG" = all ]; then
 
 gd unit tests/run_tests.gd;                     verdict "engine unit tests" "$R/logs/unit.log" "checks, 0 failures" "[1-9][0-9]* failures|SCRIPT ERROR"
 gd fuzz tests/fuzz_engine.gd -- 100;            verdict "engine fuzzer (100 matches)" "$R/logs/fuzz.log" "no violations" "FUZZ RESULT: [^n]|SCRIPT ERROR"
@@ -57,24 +57,6 @@ verdict "calibration bands (150 matches)" "$R/logs/calib.check" "CALIB OK" "CALI
 T=600 gd strength tests/strength_probe.gd -- 100;  verdict "team strength spread (best v worst 50-78%)" "$R/logs/strength.log" "team 0 beats team 7: (5[0-9]|6[0-9]|7[0-8])% of" "SCRIPT ERROR"
 T=1800 gd experience tests/experience.gd -- 500;  verdict "experience guardrails (tension, boredom)" "$R/logs/experience.log" "EXPERIENCE SUMMARY 0 guardrails failed" "EXPERIENCE FAIL|SCRIPT ERROR"
 
-if [ "$MODE" = full ]; then
-  T=3000 gd strat tests/strategies.gd -- 30 10 2
-  python3 - "$R/logs/strat.log" > "$R/logs/strat.check" <<'PY'
-import re,sys
-w={m.group(1):int(m.group(2)) for m in re.finditer(r"^(\w+)\s+win% (\d+)",open(sys.argv[1]).read(),re.M)}
-fixed=[v for k,v in w.items() if k.startswith("always")]
-print("STRAT OK smart %d vs best fixed %d"%(w.get("smart",-1),max(fixed or [0])) if w.get("smart",-1)>max(fixed or [0]) else "STRAT FAIL smart %s vs fixed %s"%(w.get("smart"),fixed))
-PY
-  verdict "batting exploit sweep" "$R/logs/strat.check" "STRAT OK" "STRAT FAIL"
-  T=3000 gd bowl tests/bowl_strategies.gd -- 20 20 2
-  python3 - "$R/logs/bowl.log" > "$R/logs/bowl.check" <<'PY'
-import re,sys
-w={m.group(1):int(m.group(2)) for m in re.finditer(r"^(\w+)\s+concede [\d.]+\s+wkts [\d.]+\s+win% (\d+)",open(sys.argv[1]).read(),re.M)}
-fixed=[v for k,v in w.items() if k in("good","yorker","short","slower")]
-print("BOWL OK best fixed %d vs hint %d"%(max(fixed or [0]),w.get("hint",-1)) if fixed and max(fixed)<=w.get("hint",-1)+10 else "BOWL FAIL %s"%w)
-PY
-  verdict "bowling exploit sweep" "$R/logs/bowl.check" "BOWL OK" "BOWL FAIL"
-fi
 
 # Long-horizon simulations (full run only): whole careers, interrupted seasons, focus-mode matches, every league and format, hundreds of recorded matches
 if [ "$MODE" = full ]; then
@@ -135,6 +117,37 @@ PY
   verdict "event-sequence referee + deterministic replay (240 matches)" "$R/logs/evseq_full.log" "EVSEQ RESULT: no violations" "EVSEQ VIOLATION|SCRIPT ERROR"
   verdict "calendar sim: player with several teams, 4 x 14 seasons" "$R/logs/sim_cal_pl.log" "SIMCAL SUMMARY .* violations=0" "SCRIPT ERROR|SIMCAL VIOLATION"
   verdict "calendar sim: coach with a club and a country, 3 x 12 seasons" "$R/logs/sim_cal_co.log" "SIMCAL SUMMARY .* violations=0" "SCRIPT ERROR|SIMCAL VIOLATION"
+fi
+
+fi
+# a segment ends here: its rows are kept for the next one, which writes the combined report
+segment_end() { printf '%s\n' "${ROWS[@]}" > "$R/rows.txt"
+  { echo "Cricket Tactix test report ($MODE, segment $SEG) $(date -u +%FT%TZ)"; printf '%s\n' "${ROWS[@]}"; echo; [ $FAILS -eq 0 ] && echo "SEGMENT $SEG PASS" || echo "$FAILS FAILED"; } | tee "$R/summary_$SEG.txt"
+  exit $((FAILS>0)); }
+[ "$SEG" = a ] && segment_end
+# segment c: the exploit sweeps and the soak simulations (full mode only)
+if [ "$SEG" = c ] || [ "$SEG" = all ]; then
+if [ "$MODE" = full ]; then
+  XS=$(mktemp -d)
+  sim() { local n=$1; shift; XDG_DATA_HOME=$XS/$n timeout 3000 godot --headless --script "$@" > "$R/logs/$n.log" 2>&1; }
+if [ "$MODE" = full ]; then
+  T=3000 gd strat tests/strategies.gd -- 30 10 2
+  python3 - "$R/logs/strat.log" > "$R/logs/strat.check" <<'PY'
+import re,sys
+w={m.group(1):int(m.group(2)) for m in re.finditer(r"^(\w+)\s+win% (\d+)",open(sys.argv[1]).read(),re.M)}
+fixed=[v for k,v in w.items() if k.startswith("always")]
+print("STRAT OK smart %d vs best fixed %d"%(w.get("smart",-1),max(fixed or [0])) if w.get("smart",-1)>max(fixed or [0]) else "STRAT FAIL smart %s vs fixed %s"%(w.get("smart"),fixed))
+PY
+  verdict "batting exploit sweep" "$R/logs/strat.check" "STRAT OK" "STRAT FAIL"
+  T=3000 gd bowl tests/bowl_strategies.gd -- 20 20 2
+  python3 - "$R/logs/bowl.log" > "$R/logs/bowl.check" <<'PY'
+import re,sys
+w={m.group(1):int(m.group(2)) for m in re.finditer(r"^(\w+)\s+concede [\d.]+\s+wkts [\d.]+\s+win% (\d+)",open(sys.argv[1]).read(),re.M)}
+fixed=[v for k,v in w.items() if k in("good","yorker","short","slower")]
+print("BOWL OK best fixed %d vs hint %d"%(max(fixed or [0]),w.get("hint",-1)) if fixed and max(fixed)<=w.get("hint",-1)+10 else "BOWL FAIL %s"%w)
+PY
+  verdict "bowling exploit sweep" "$R/logs/bowl.check" "BOWL OK" "BOWL FAIL"
+fi
   sim sim_focus tests/sim_soak.gd -- mode=focus n=60 &
   sim sim_resume tests/sim_soak.gd -- mode=resume n=24 &
   sim sim_profile tests/sim_soak.gd -- mode=profile n=150 &
@@ -149,14 +162,8 @@ PY
   verdict "fault injection (bad saves, wrong-phase calls)" "$R/logs/sim_faults.log" "SOAK SUMMARY faults .* violations=0" "SCRIPT ERROR|SOAK VIOLATION"
   verdict "all leagues and formats (240 matches)" "$R/logs/sim_worlds.log" "SOAK SUMMARY worlds .* violations=0" "SCRIPT ERROR|SOAK VIOLATION"
 fi
-
 fi
-# segment a ends here: its rows are kept for segment b, which writes the combined report
-if [ "$SEG" = a ]; then
-  printf '%s\n' "${ROWS[@]}" > "$R/rows_a.txt"
-  { echo "Cricket Tactix test report ($MODE, segment a) $(date -u +%FT%TZ)"; printf '%s\n' "${ROWS[@]}"; echo; [ $FAILS -eq 0 ] && echo "SEGMENT A PASS" || echo "$FAILS FAILED"; } | tee "$R/summary_a.txt"
-  exit $((FAILS>0))
-fi
+[ "$SEG" = c ] && segment_end
 # UI bots on the real scenes (software GL under xvfb)
 XD=$(mktemp -d)
 ui() { local n=$1; shift; XDG_DATA_HOME=$XD/$n timeout 400 xvfb-run -a -s "-screen 0 720x1280x24" godot --path . --rendering-driver opengl3 --resolution 720x1280 -- "$@" > "$R/logs/$n.log" 2>&1; }
