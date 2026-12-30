@@ -201,4 +201,5 @@ mut M103-impossible-save-silent src/app/game.gd '	if d.is_empty() or not d.has("
 		notify("A saved match was found' '	if d.is_empty() or not d.has("m"):
 		SaveStore.quarantine("match")
 		notify("A saved match was found' recovery Q-REC-10
+mut M104-batter-runs-unreconciled src/engine/cricket_match.gd '			if bat_runs + extra_total != int(inn.runs):' '			if false:' recovery Q-REC-09
 echo; [ $FAILS -eq 0 ] && echo "ALL QA MUTATIONS CAUGHT" || echo "$FAILS NOT CAUGHT"; exit $((FAILS>0))

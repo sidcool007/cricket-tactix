@@ -947,6 +947,7 @@ func _sec_recovery() -> void:
 		"a bowler who is not in the XI": func(d: Dictionary) -> void: d.inn[d.cur].bowler = 11,
 		"a score that is text": func(d: Dictionary) -> void: d.inn[0].runs = "40",
 		"an unknown phase": func(d: Dictionary) -> void: d.phase = "paused",
+		"batters' runs that do not make the innings total": func(d: Dictionary) -> void: d.inn[0].bc[0].runs = int(d.inn[0].bc[0].runs) + 9,
 	}
 	var refused_all := true
 	var not_refused := ""
@@ -956,7 +957,7 @@ func _sec_recovery() -> void:
 		if CricketMatch.save_problem(cd) == "" or CricketMatch.valid_save(cd):
 			refused_all = false
 			not_refused += cname + "; "
-	req("Q-REC-09", "A saved match that passes its checksum but describes an impossible position is refused (12 kinds of damage, from negative runs and unaccounted wickets to a dismissed batter at the crease), while a real mid-innings save is accepted", sv_good and refused_all, "good=%s not_refused=[%s] %s" % [str(sv_good), not_refused, CricketMatch.save_problem(good_state)])
+	req("Q-REC-09", "A saved match that passes its checksum but describes an impossible position is refused (13 kinds of damage, from negative runs and unaccounted wickets to a dismissed batter at the crease), while a real mid-innings save is accepted", sv_good and refused_all, "good=%s not_refused=[%s] %s" % [str(sv_good), not_refused, CricketMatch.save_problem(good_state)])
 	# 4c. an impossible match that reads cleanly is set aside and reported, and nothing else is touched
 	G.discard_match()
 	G.profile.xp = 4321
