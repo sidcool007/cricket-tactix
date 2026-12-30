@@ -36,6 +36,7 @@ print("\n%d requirements" % len(rows))
 PY
 XDG_DATA_HOME=$(mktemp -d) T=900 gd qa tests/qa_modules.gd
 verdict "module QA checks (cup, daily, career, challenges, settings, data, profile)" "$R/logs/qa.log" "QA SUMMARY ([5-9][0-9]|[0-9]{3,}) checks, 0 failed" "QA [A-Z0-9-]+ FAIL|SCRIPT ERROR|QA SUMMARY [0-9]+ checks, [1-9]"
+T=400 gd evseq tests/event_sequence.gd -- 3;  verdict "event-sequence referee + deterministic replay (18 matches, every format)" "$R/logs/evseq.log" "EVSEQ RESULT: no violations" "EVSEQ VIOLATION|SCRIPT ERROR"
 gd smoke tests/smoke.gd;                        verdict "smoke (one full simulated match)" "$R/logs/smoke.log" "done in" "SCRIPT ERROR|FAIL"
 gd calib tests/calibrate.gd -- 150 quick
 # calibration bands: realistic T20 ranges, wide enough for N=150 noise
@@ -103,6 +104,7 @@ if [ "$MODE" = full ]; then
   sim fcal_h100 tests/format_calib.gd -- H100 80 quick &
   sim fcal_test tests/format_calib.gd -- TEST 100 quick &
   sim fuzz_formats tests/fuzz_formats.gd -- 40 &
+  sim evseq_full tests/event_sequence.gd -- 40 &
   sim sim_cal_pl tests/sim_cal.gd -- kind=player seeds=4 seasons=14 &
   sim sim_cal_co tests/sim_cal.gd -- kind=coach seeds=3 seasons=12 first=5 &
   wait
@@ -127,6 +129,7 @@ print("FCAL OK "+"; ".join(ok) if not bad else "FCAL FAIL "+"; ".join(bad))
 PY
   verdict "format calibration bands (ODI quick+full, Hundred, Test)" "$R/logs/fcal.check" "FCAL OK" "FCAL FAIL"
   verdict "format fuzzer: every format, Test referee (240 matches)" "$R/logs/fuzz_formats.log" "FUZZF RESULT: no violations" "FUZZF VIOLATION|SCRIPT ERROR"
+  verdict "event-sequence referee + deterministic replay (240 matches)" "$R/logs/evseq_full.log" "EVSEQ RESULT: no violations" "EVSEQ VIOLATION|SCRIPT ERROR"
   verdict "calendar sim: player with several teams, 4 x 14 seasons" "$R/logs/sim_cal_pl.log" "SIMCAL SUMMARY .* violations=0" "SCRIPT ERROR|SIMCAL VIOLATION"
   verdict "calendar sim: coach with a club and a country, 3 x 12 seasons" "$R/logs/sim_cal_co.log" "SIMCAL SUMMARY .* violations=0" "SCRIPT ERROR|SIMCAL VIOLATION"
   sim sim_focus tests/sim_soak.gd -- mode=focus n=60 &
