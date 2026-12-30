@@ -109,6 +109,14 @@ static func delivery_prior(m: CricketMatch, human_bowler: bool) -> Array:
 		out.append([d, cnt[d] / t])
 	return out
 
+static var prob_model: String = "full"      # "full": Resolver.expected (every fielding sector, the batter's execution integrated out), what resolve() really does;
+											# "quick": Resolver.probs, the old three-sector neutral approximation (kept for the benchmark in tests/ai_resolver.gd)
+
+static func _pr(c: Dictionary) -> Dictionary:
+	## The outcome chances every strategic choice is judged on. Measured (docs/qa/AI_RESOLVER_VALIDATION.md): the quick model picked a different best
+	## batting intent from the observed frequencies in 33% of T20 states against 17% for this one, losing six times the value.
+	return Resolver.probs(c) if prob_model == "quick" else Resolver.expected(c, true)
+
 static func _ctx_for(m: CricketMatch, intent: int, d: String, line: String, tactic: String, preset: String = "") -> Dictionary:
 	return m.ball_ctx(intent, {"type": d, "line": line, "tactic": tactic}, preset)
 
@@ -118,7 +126,7 @@ static func intent_values(m: CricketMatch, prior: Array) -> Array:
 	for i in INTENTS:
 		var v := 0.0
 		for pd in prior:
-			var pr := Resolver.probs(_ctx_for(m, i, pd[0], "stumps", "none"))
+			var pr := _pr(_ctx_for(m, i, pd[0], "stumps", "none"))
 			v += pd[1] * outcome_value(m, inn, pr)
 		out.append(v)
 	return out
@@ -202,7 +210,7 @@ static func choose_delivery(m: CricketMatch, best_only: bool = false, fast: bool
 	for c in cands:
 		var v := 0.0
 		for k in INTENTS.size():
-			var pr := Resolver.probs(_ctx_for(m, INTENTS[k], c.type, c.line, c.tactic))
+			var pr := _pr(_ctx_for(m, INTENTS[k], c.type, c.line, c.tactic))
 			v += p[k] * outcome_value(m, inn, pr)
 		vals.append(-v)  # bowler minimises batter value
 	if coach:
@@ -229,7 +237,7 @@ static func choose_field(m: CricketMatch, best_only: bool = false) -> String:
 		var v := 0.0
 		for d in use:
 			for k in INTENTS.size():
-				var pr := Resolver.probs(_ctx_for(m, INTENTS[k], d, "stumps", "none", preset))
+				var pr := _pr(_ctx_for(m, INTENTS[k], d, "stumps", "none", preset))
 				v += p[k] * outcome_value(m, inn, pr) / use.size()
 		vals.append(-v)
 	if best_only:

@@ -6,12 +6,12 @@ so a format is data, not a branch in the engine. An old save without the newer k
 | id | name | length | bowler quota | powerplay / field limits | notes |
 |---|---|---|---|---|---|
 | T5, T10, T20 | T5, T10, T20 | 5, 10, 20 overs | one fifth of the overs | 2/3/6 overs with two outside the circle, five outside after | free hit, super over on a tie |
-| H100 | The Hundred | 100 balls in 20 sets of five | 20 balls | first 25 balls: two outside; then five | a bowler may bowl two sets in a row; free hit; super over |
+| H100 | The Hundred | 100 balls in 20 sets of five | 20 balls | first 25 balls: two outside; then five | a bowler may bowl one or two sets in a row (never three); ends and strike change every ten balls; free hit; super over |
 | ODI | ODI | 50 overs | 10 overs | overs 1-10 two outside, 11-40 four, 41-50 five | free hit |
 | TEST | Test | four innings, no overs limit | none (spells are rotated by the AI) | five outside the circle throughout | five days of about 72 overs of play; declarations; follow-on at a lead of 200; innings, run and wicket wins; draws; no free hit, no super over |
 
 Simplifications, stated honestly:
-- The Hundred's ends change after every set of five (real rule: every ten balls) and there is no strategic timeout.
+- The Hundred's ends, and with them the strike, change every ten balls (`end_balls`), not after every five-ball set (corrected in 0.7.1: 0.7.0 swapped the strike after every set). A bowler delivers five or ten balls in a row, never fifteen (`max_consecutive`). There is no strategic timeout. The no-ball and wide penalties are the engine's general ones (one run); they have not been checked against the competition's playing conditions.
 - A Test day is a flat 72 overs; there are no weather interruptions, no bad-light stoppages, no new-ball choice (the ball is new every 80 overs), no day-night
   distinction and no review system. The follow-on is enforced by the leading captain (the AI decides by lead and time; the person is asked).
 - Declaration for the AI is a rule of thumb on lead and time left, not a search.
