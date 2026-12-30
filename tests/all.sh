@@ -4,8 +4,10 @@
 # Exit code 0 only if every check passed.
 cd "$(dirname "$0")/.." || exit 2
 MODE=${1:-quick}
-R=build/test-report; rm -rf "$R"; mkdir -p "$R/shots" "$R/logs"
+SEG=${SEG:-all}      # a: everything up to the long simulations; b: UI bots, soaks, audits and screenshots (appends to segment a's report); all: both
+R=build/test-report; [ "$SEG" = b ] || rm -rf "$R"; mkdir -p "$R/shots" "$R/logs"
 FAILS=0; ROWS=()
+[ "$SEG" = b ] && [ -f "$R/rows_a.txt" ] && while IFS= read -r l; do ROWS+=("$l"); case "$l" in *" FAIL "*) FAILS=$((FAILS+1));; esac; done < "$R/rows_a.txt"
 row() { ROWS+=("$(printf '%-34s %-5s %s' "$1" "$2" "$3")"); [ "$2" = PASS ] || FAILS=$((FAILS+1)); }
 # check <name> <log> <must-match regex> <must-not-match regex>
 verdict() {
@@ -19,6 +21,7 @@ gd() { local n=$1; shift; [ "$n" = cup ] && n=cup_integrity; timeout "${T:-900}"
 
 godot --headless --import > "$R/logs/import.log" 2>&1
 verdict "import / compile" "$R/logs/import.log" "." "SCRIPT ERROR|Parse Error"
+if [ "$SEG" != b ]; then
 
 gd unit tests/run_tests.gd;                     verdict "engine unit tests" "$R/logs/unit.log" "checks, 0 failures" "[1-9][0-9]* failures|SCRIPT ERROR"
 gd fuzz tests/fuzz_engine.gd -- 100;            verdict "engine fuzzer (100 matches)" "$R/logs/fuzz.log" "no violations" "FUZZ RESULT: [^n]|SCRIPT ERROR"
@@ -147,6 +150,13 @@ PY
   verdict "all leagues and formats (240 matches)" "$R/logs/sim_worlds.log" "SOAK SUMMARY worlds .* violations=0" "SCRIPT ERROR|SOAK VIOLATION"
 fi
 
+fi
+# segment a ends here: its rows are kept for segment b, which writes the combined report
+if [ "$SEG" = a ]; then
+  printf '%s\n' "${ROWS[@]}" > "$R/rows_a.txt"
+  { echo "Cricket Tactix test report ($MODE, segment a) $(date -u +%FT%TZ)"; printf '%s\n' "${ROWS[@]}"; echo; [ $FAILS -eq 0 ] && echo "SEGMENT A PASS" || echo "$FAILS FAILED"; } | tee "$R/summary_a.txt"
+  exit $((FAILS>0))
+fi
 # UI bots on the real scenes (software GL under xvfb)
 XD=$(mktemp -d)
 ui() { local n=$1; shift; XDG_DATA_HOME=$XD/$n timeout 400 xvfb-run -a -s "-screen 0 720x1280x24" godot --path . --rendering-driver opengl3 --resolution 720x1280 -- "$@" > "$R/logs/$n.log" 2>&1; }
