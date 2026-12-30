@@ -24,8 +24,8 @@ the journeys in `tests/journey_kill.sh`). If the newest file is torn, the previo
 - Nothing in this design repairs a match by guessing: a position that fails a check is refused, not patched.
 
 ## Known gaps
-- A semantically impossible match that still reads cleanly was, until the change in this programme, dropped from the menu without a message
-  (`has_saved_match` returned false but `check_save_health` only looked at unreadable files). See the changelog entry for the fix.
+- Fixed in this programme: a semantically impossible match that read cleanly used to be dropped from the menu without a message (`has_saved_match`
+  returned false but `check_save_health` only looked at unreadable files). It is now set aside and reported once (Q-REC-10, mutation M103).
 - Checks of totals (batters' runs plus extras against the innings score) are not in `save_problem`: the extras bookkeeping counts byes as events, so an
   exact reconciliation needs the event log; planned with the event-sequence work.
 - The tournament, career and profile saves have their own validators (`Career.valid`, the Cup shape checks) which are structural plus a few invariants;
