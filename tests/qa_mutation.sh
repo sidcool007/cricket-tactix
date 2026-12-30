@@ -196,4 +196,9 @@ mut M99-hundred-three-sets-in-a-row src/engine/cricket_match.gd 'int(inn.get("co
 mut M100-wickets-need-no-batters src/engine/cricket_match.gd '		if outs != int(inn.wkts):' '		if false:' recovery Q-REC-09
 mut M101-crease-state-unchecked src/engine/cricket_match.gd '			if String(inn.bc[int(inn.striker)].state) != "in" or String(inn.bc[int(inn.non)].state) != "in":' '			if false:' recovery Q-REC-09
 mut M102-hundred-super-over-six-balls src/engine/rules.gd '	r["bpo"] = bpo(base)' '	r["bpo"] = 6' calfmt Q-FMT-12
+mut M103-impossible-save-silent src/app/game.gd '	if d.is_empty() or not d.has("m") or not CricketMatch.valid_save(d.m):
+		SaveStore.quarantine("match")
+		notify("A saved match was found' '	if d.is_empty() or not d.has("m"):
+		SaveStore.quarantine("match")
+		notify("A saved match was found' recovery Q-REC-10
 echo; [ $FAILS -eq 0 ] && echo "ALL QA MUTATIONS CAUGHT" || echo "$FAILS NOT CAUGHT"; exit $((FAILS>0))

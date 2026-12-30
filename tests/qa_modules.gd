@@ -957,6 +957,20 @@ func _sec_recovery() -> void:
 			refused_all = false
 			not_refused += cname + "; "
 	req("Q-REC-09", "A saved match that passes its checksum but describes an impossible position is refused (12 kinds of damage, from negative runs and unaccounted wickets to a dismissed batter at the crease), while a real mid-innings save is accepted", sv_good and refused_all, "good=%s not_refused=[%s] %s" % [str(sv_good), not_refused, CricketMatch.save_problem(good_state)])
+	# 4c. an impossible match that reads cleanly is set aside and reported, and nothing else is touched
+	G.discard_match()
+	G.profile.xp = 4321
+	G.save_profile()
+	var bad_state: Dictionary = good_state.duplicate(true)
+	bad_state.inn[0].wkts = int(bad_state.inn[0].wkts) + 2                        # wickets no batter accounts for
+	var wrote_bad: bool = SaveStore.write("match", {"m": bad_state, "ctx": {"mode": "quick"}})
+	var had_file: bool = SaveStore.has_files("match") and not SaveStore.read("match").is_empty()          # it reads: the checksum is fine
+	var offered_before: bool = G.has_saved_match()
+	var healed10: bool = G.check_save_health()
+	var after_10: bool = not G.has_saved_match() and FileAccess.file_exists("user://match.sav.corrupt") and not SaveStore.has_files("match")
+	var healed_again: bool = G.check_save_health()                                  # reported once only
+	req("Q-REC-10", "A match save that reads cleanly but describes an impossible match is set aside and reported once (not silently dropped), and the profile is untouched",
+		wrote_bad and had_file and not offered_before and healed10 and after_10 and not healed_again and int(G.profile.xp) == 4321, "wrote=%s read=%s offered=%s healed=%s after=%s again=%s xp=%d" % [str(wrote_bad), str(had_file), str(offered_before), str(healed10), str(after_10), str(healed_again), int(G.profile.xp)])
 	# 5. continuing a resumed match gives the same result as never stopping (checked on the real engine, with a real save file in between)
 	var shared_venue: Dictionary = G.new_match_for(2, 5, {"seed": 1, "diff": 1, "overs": 5}).s.venue.duplicate(true)     # new_match_for picks a random venue unless given one
 	var a: CricketMatch = G.new_match_for(2, 5, {"seed": 8300, "diff": 1, "overs": 5, "venue": shared_venue.duplicate(true)})

@@ -281,7 +281,12 @@ func notify(text: String, kind: String = "info") -> void:
 func check_save_health() -> bool:
 	## A save file exists but cannot be read (damaged, truncated, from a newer build): tell the player instead of silently
 	## dropping the resume option, and keep the damaged file aside. Returns true if that happened.
-	if SaveStore.has_files("match") and SaveStore.read("match").is_empty():
+	if not SaveStore.has_files("match"):
+		return false
+	var d := SaveStore.read("match")
+	# a file that reads cleanly can still describe an impossible match (another version, an edit, a bug): it is set aside and reported too,
+	# instead of the resume option vanishing without a word
+	if d.is_empty() or not d.has("m") or not CricketMatch.valid_save(d.m):
 		SaveStore.quarantine("match")
 		notify("A saved match was found but could not be restored (the file was damaged). It was set aside. Your career stats are safe.", "error")
 		return true
