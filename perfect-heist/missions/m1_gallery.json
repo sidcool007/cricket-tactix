@@ -1,0 +1,279 @@
+{
+ "id": "m1_gallery",
+ "name": "The Gallery",
+ "briefing": "Steal the exhibit from the east hall and leave through the service door where you came in. One guard patrols the east hall; walls block his sight.",
+ "learning_outcome": "Guards see in a cone, walls block sight, and timing matters.",
+ "difficulty": 1,
+ "map": [
+  "################",
+  "#S.............#",
+  "#......#.......#",
+  "#..##..#...T...#",
+  "#..##..........#",
+  "#..##..#.......#",
+  "#......#.......#",
+  "#X.....#.......#",
+  "################"
+ ],
+ "guards": [
+  {
+   "id": "g1",
+   "vision_range": 7,
+   "patrol": [
+    [
+     9,
+     4
+    ],
+    [
+     13,
+     4
+    ],
+    [
+     13,
+     2
+    ],
+    [
+     9,
+     2
+    ]
+   ]
+  }
+ ],
+ "rules": {
+  "suspicion_threshold": 3,
+  "close_range": 2,
+  "max_ticks": 150,
+  "acquire_ticks": 2
+ },
+ "reference_solutions": [
+  {
+   "name": "north door in, central door out",
+   "ticks": 29,
+   "actions": [
+    {
+     "type": "move_to",
+     "cell": [
+      11,
+      1
+     ]
+    },
+    {
+     "type": "move_to",
+     "cell": [
+      11,
+      3
+     ]
+    },
+    {
+     "type": "acquire"
+    },
+    {
+     "type": "move_to",
+     "cell": [
+      10,
+      3
+     ]
+    },
+    {
+     "type": "move_to",
+     "cell": [
+      10,
+      4
+     ]
+    },
+    {
+     "type": "move_to",
+     "cell": [
+      5,
+      4
+     ]
+    },
+    {
+     "type": "move_to",
+     "cell": [
+      5,
+      7
+     ]
+    },
+    {
+     "type": "move_to",
+     "cell": [
+      1,
+      7
+     ]
+    },
+    {
+     "type": "exit"
+    }
+   ]
+  },
+  {
+   "name": "north door in and out (the long way, avoids the central door)",
+   "ticks": 37,
+   "actions": [
+    {
+     "type": "move_to",
+     "cell": [
+      13,
+      1
+     ]
+    },
+    {
+     "type": "move_to",
+     "cell": [
+      13,
+      3
+     ]
+    },
+    {
+     "type": "move_to",
+     "cell": [
+      11,
+      3
+     ]
+    },
+    {
+     "type": "acquire"
+    },
+    {
+     "type": "move_to",
+     "cell": [
+      11,
+      1
+     ]
+    },
+    {
+     "type": "move_to",
+     "cell": [
+      6,
+      1
+     ]
+    },
+    {
+     "type": "move_to",
+     "cell": [
+      6,
+      7
+     ]
+    },
+    {
+     "type": "move_to",
+     "cell": [
+      1,
+      7
+     ]
+    },
+    {
+     "type": "exit"
+    }
+   ]
+  },
+  {
+   "name": "central door in, wait for the guard to pass, central door out",
+   "ticks": 33,
+   "actions": [
+    {
+     "type": "move_to",
+     "cell": [
+      6,
+      1
+     ]
+    },
+    {
+     "type": "wait",
+     "ticks": 2
+    },
+    {
+     "type": "move_to",
+     "cell": [
+      6,
+      4
+     ]
+    },
+    {
+     "type": "move_to",
+     "cell": [
+      8,
+      4
+     ]
+    },
+    {
+     "type": "move_to",
+     "cell": [
+      8,
+      3
+     ]
+    },
+    {
+     "type": "move_to",
+     "cell": [
+      11,
+      3
+     ]
+    },
+    {
+     "type": "acquire"
+    },
+    {
+     "type": "move_to",
+     "cell": [
+      11,
+      4
+     ]
+    },
+    {
+     "type": "move_to",
+     "cell": [
+      6,
+      4
+     ]
+    },
+    {
+     "type": "move_to",
+     "cell": [
+      6,
+      7
+     ]
+    },
+    {
+     "type": "move_to",
+     "cell": [
+      1,
+      7
+     ]
+    },
+    {
+     "type": "exit"
+    }
+   ]
+  }
+ ],
+ "known_failures": [
+  {
+   "name": "naive shortest path",
+   "expect_reason": "contact",
+   "actions": [
+    {
+     "type": "move_to",
+     "cell": [
+      11,
+      3
+     ]
+    },
+    {
+     "type": "acquire"
+    },
+    {
+     "type": "move_to",
+     "cell": [
+      1,
+      7
+     ]
+    },
+    {
+     "type": "exit"
+    }
+   ]
+  }
+ ]
+}

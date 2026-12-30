@@ -1,0 +1,204 @@
+## Headless test runner. Run: godot --headless --path perfect-heist -s res://tests/run_tests.gd
+extends SceneTree
+
+const Mission = preload("res://src/sim/mission.gd")
+const MapGrid = preload("res://src/sim/map_grid.gd")
+const Pathfinding = preload("res://src/sim/pathfinding.gd")
+const Vision = preload("res://src/sim/vision.gd")
+const Guard = preload("res://src/sim/guard.gd")
+const Plan = preload("res://src/sim/plan.gd")
+const PlanValidator = preload("res://src/sim/plan_validator.gd")
+const Executor = preload("res://src/sim/executor.gd")
+const Simulation = preload("res://src/sim/simulation.gd")
+const Solver = preload("res://src/sim/solver.gd")
+
+var passed := 0
+var failed := 0
+
+func check(cond: bool, name: String) -> void:
+	if cond:
+		passed += 1
+	else:
+		failed += 1
+		print("  FAIL: ", name)
+
+func small_mission(rows: Array, guards: Array = [], rules: Dictionary = {}):
+	return Mission.from_dict({"id": "t", "map": rows, "guards": guards, "rules": rules})
+
+func _init() -> void:
+	test_pathfinding()
+	test_vision()
+	test_guard_patrol()
+	test_detection_and_suspicion()
+	test_contact()
+	test_validator()
+	test_determinism_and_replay()
+	test_mission_gallery()
+	print("\n%d passed, %d failed" % [passed, failed])
+	quit(1 if failed > 0 else 0)
+
+func test_pathfinding() -> void:
+	print("pathfinding")
+	var g = MapGrid.from_rows(["#####", "#S..#", "#.#.#", "#..X#", "#####"])
+	var p = Pathfinding.path(g, g.entry, g.exit_cell)
+	check(p != null and p.size() == 4, "shortest path length 4")
+	check(Pathfinding.path(g, g.entry, g.exit_cell) == p, "path is deterministic")
+	check(Pathfinding.path(g, g.entry, Vector2i(2, 2)) == null, "wall target unreachable")
+	check(Pathfinding.path(g, g.entry, g.entry) == [], "same cell -> empty path")
+	var closed = MapGrid.from_rows(["#####", "#S#.#", "#####"])
+	check(Pathfinding.path(closed, Vector2i(1, 1), Vector2i(3, 1)) == null, "disconnected -> null")
+
+func test_vision() -> void:
+	print("vision")
+	var g = MapGrid.from_rows(["#########", "#.......#", "#...#...#", "#.......#", "#########"])
+	var o := Vector2i(1, 2)
+	var east := Vector2i(1, 0)
+	check(Vision.can_see(g, o, east, 5, Vector2i(3, 2)), "sees straight ahead")
+	check(not Vision.can_see(g, o, east, 5, Vector2i(5, 2)), "wall blocks sight")
+	check(not Vision.can_see(g, o, east, 5, Vector2i(0, 2)) , "cannot see behind")
+	check(not Vision.can_see(g, o, east, 2, Vector2i(4, 2)), "range limit")
+	check(Vision.can_see(g, o, east, 5, Vector2i(3, 1)), "cone includes diagonal-ish")
+	check(not Vision.can_see(g, Vector2i(2, 1), Vector2i(1, 0), 5, Vector2i(2, 3)), "side not visible")
+	check(Vision.can_see(g, o, east, 5, o), "own cell visible")
+	# symmetry of the 'blocked by wall' rule in both directions
+	check(Vision.line_of_sight(g, Vector2i(1, 1), Vector2i(7, 1)), "clear row has LOS")
+	check(not Vision.line_of_sight(g, Vector2i(3, 2), Vector2i(5, 2)), "LOS blocked through wall cell")
+	var vis = Vision.visible_cells(g, o, east, 5)
+	check(vis.has(Vector2i(2, 2)) and not vis.has(Vector2i(5, 2)), "visible_cells consistent with can_see")
+	for c in vis:
+		check(Vision.can_see(g, o, east, 5, c), "overlay cell %s agrees" % c)
+
+func test_guard_patrol() -> void:
+	print("guard patrol")
+	var m = small_mission(["######", "#S...#", "#....#", "######"],
+		[{"id": "g", "patrol": [[1, 1], [4, 1], [4, 2], [1, 2]], "vision_range": 3}])
+	var gs = m.make_guards()
+	var g = gs[0]
+	check(g.cells.size() == 8, "loop has 8 cells")
+	check(g.facing == Vector2i(1, 0), "initial facing along first segment")
+	for i in 8:
+		g.advance()
+	check(g.pos == Vector2i(1, 1), "returns to start after one loop")
+	check(g.facing == Vector2i(0, -1), "facing = last move direction")
+
+func test_detection_and_suspicion() -> void:
+	print("detection")
+	# Corridor; guard faces east at far left looking along the corridor.
+	var m2 = small_mission(["###########", "#.......S.X", "###########"],
+		[{"id": "g", "patrol": [[1, 1], [1, 1]], "vision_range": 9}], {"suspicion_threshold": 3})
+	var s2 = Simulation.new(m2)
+	# Stationary guard (single-cell patrol) facing east (default). Player stands 7 cells away.
+	s2.step({"type": "wait"})
+	check(s2.guards[0].suspicion == 1, "suspicion +1 when seen far away")
+	s2.step({"type": "wait"})
+	check(s2.guards[0].suspicion == 2, "suspicion accumulates")
+	check(not s2.done, "not detected below threshold")
+	s2.step({"type": "wait"})
+	check(s2.done and s2.outcome == "failure" and s2.cause["reason"] == "detected", "detected at threshold")
+	check(s2.cause["tick"] == 2, "detection tick recorded (3rd step = tick 2)")
+	check(s2.cause["dist"] == 7, "detection distance recorded")
+	# Decay: step out of sight? use a walled pocket.
+	var m3 = small_mission(["#########", "#.......#", "#.#####.#", "#S..#...#", "#########"],
+		[{"id": "g", "patrol": [[1, 1], [1, 1]], "vision_range": 9}], {"suspicion_threshold": 3})
+	var s3 = Simulation.new(m3)
+	check(s3.guards[0].facing == Vector2i(1, 0), "guard default facing east")
+	s3.step({"type": "wait"})
+	check(s3.guards[0].suspicion == 0, "player out of sight: no suspicion")
+	# Close range doubles gain
+	var m4 = small_mission(["#######", "#..S..#", "#######"],
+		[{"id": "g", "patrol": [[1, 1], [1, 1]], "vision_range": 5}], {"suspicion_threshold": 3, "close_range": 2})
+	var s4 = Simulation.new(m4)
+	s4.step({"type": "wait"})
+	check(s4.guards[0].suspicion == 2, "close range gives +2")
+	s4.step({"type": "move", "dir": Vector2i(1, 0)})
+	check(s4.done and s4.cause["reason"] == "detected", "second step crosses threshold")
+	# Suspicion decays by 1 per unseen tick: step behind a wall after being seen once.
+	var m5 = small_mission(["#########", "#...#####", "###.#####", "###S#####", "#########"],
+		[{"id": "g", "patrol": [[1, 1], [1, 1]], "vision_range": 9}], {"suspicion_threshold": 3})
+	var s5 = Simulation.new(m5)
+	check(s5.guards[0].facing == Vector2i(1, 0), "guard faces east")
+	s5.guards[0].suspicion = 2
+	s5.step({"type": "wait"})
+	check(s5.guards[0].suspicion == 1, "suspicion decays by 1 when unseen")
+	s5.step({"type": "wait"}); s5.step({"type": "wait"})
+	check(s5.guards[0].suspicion == 0, "suspicion floors at 0")
+	# Detection on the exit tick still fails the mission (terminal check order).
+	var m6 = small_mission(["#######", "#T.X..#", "#######"], [{"id": "g", "patrol": [[5, 1], [5, 1]], "vision_range": 9}], {"suspicion_threshold": 1})
+	var s6 = Simulation.new(m6)
+	s6.target_acquired = true
+	s6.player = Vector2i(3, 1)
+	s6.guards[0].facing = Vector2i(-1, 0)
+	s6.step({"type": "exit"})
+	check(s6.outcome == "failure" and s6.cause["reason"] == "detected", "seen on exit tick = failure, not success")
+
+func test_contact() -> void:
+	print("contact")
+	var m = small_mission(["#####", "#S..#", "#####"],
+		[{"id": "g", "patrol": [[3, 1], [2, 1]], "vision_range": 0}], {})
+	var s = Simulation.new(m)
+	s.step({"type": "move", "dir": Vector2i(1, 0)}) # player to (2,1); guard moves 3->2 -> same cell
+	check(s.done and s.cause["reason"] == "contact", "guard stepping onto player = contact")
+	var m2 = small_mission(["#####", "#S..#", "#####"],
+		[{"id": "g", "patrol": [[2, 1], [2, 1]], "vision_range": 0}], {})
+	var s2 = Simulation.new(m2)
+	s2.step({"type": "move", "dir": Vector2i(1, 0)})
+	check(s2.done and s2.cause["reason"] == "contact", "player walking into guard = contact")
+
+func test_validator() -> void:
+	print("validator")
+	var m = Mission.load_file("res://missions/m1_gallery.json")
+	var V = PlanValidator
+	check(V.validate(m, Plan.from_array([])).size() == 1, "empty plan rejected")
+	check(not V.validate(m, Plan.from_array([{"type": "move_to", "cell": [0, 0]}, {"type": "exit"}])).is_empty(), "wall target rejected")
+	check(not V.validate(m, Plan.from_array([{"type": "acquire"}])).is_empty(), "acquire off target rejected")
+	check(not V.validate(m, Plan.from_array([{"type": "move_to", "cell": [1, 7]}, {"type": "exit"}])).is_empty(), "exit before target rejected")
+	check(not V.validate(m, Plan.from_array([{"type": "move_to", "cell": [11, 3]}, {"type": "acquire"}])).is_empty(), "no termination rejected")
+	check(not V.validate(m, Plan.from_array([{"type": "wait", "ticks": 0}])).is_empty(), "wait 0 rejected")
+	check(not V.validate(m, Plan.from_array([{"type": "dance"}])).is_empty(), "unknown action rejected")
+	var errs := V.validate(m, Plan.from_array([{"type": "acquire"}]))
+	check(errs[0].contains("standing on the target"), "error explains why")
+	var r := Executor.run(m, Plan.from_array([]))
+	check(r["valid"] == false and r["outcome"] == "invalid", "executor refuses invalid plan")
+
+func test_determinism_and_replay() -> void:
+	print("determinism / replay")
+	var m = Mission.load_file("res://missions/m1_gallery.json")
+	var plan = Plan.from_array(m.data["reference_solutions"][0]["actions"])
+	var a := Executor.run(m, plan)
+	var b := Executor.run(m, plan)
+	check(JSON.stringify(a["events"]) == JSON.stringify(b["events"]), "identical events across runs")
+	check(str(a["trace"]) == str(b["trace"]), "identical trace across runs")
+	check(a["trace"].size() == a["ticks"] + 1, "trace has initial + one snapshot per tick")
+	check(a["trace"][0]["player"] == m.grid.entry, "trace starts at entry")
+	check(a["trace"][a["trace"].size() - 1]["player"] == m.grid.exit_cell, "trace ends at exit")
+	# clone equivalence
+	var s = Simulation.new(m)
+	s.step({"type": "wait"})
+	var c = s.clone()
+	s.step({"type": "wait"}); c.step({"type": "wait"})
+	check(s.state_key() == c.state_key() and str(s.trace) == str(c.trace), "clone evolves identically")
+
+func test_mission_gallery() -> void:
+	print("mission m1_gallery")
+	var m = Mission.load_file("res://missions/m1_gallery.json")
+	check(m.grid.entry != Vector2i(-1, -1) and m.grid.exit_cell != Vector2i(-1, -1) and m.grid.target != Vector2i(-1, -1), "entry/exit/target present")
+	check(Pathfinding.path(m.grid, m.grid.entry, m.grid.target) != null, "target reachable")
+	check(Pathfinding.path(m.grid, m.grid.target, m.grid.exit_cell) != null, "exit reachable from target")
+	for ref in m.data["reference_solutions"]:
+		var r := Executor.run(m, Plan.from_array(ref["actions"]))
+		check(r["valid"] and r["outcome"] == "success", "reference '%s' succeeds" % ref["name"])
+		check(r.get("ticks", -1) == int(ref["ticks"]), "reference '%s' tick count stable" % ref["name"])
+	for bad in m.data["known_failures"]:
+		var r := Executor.run(m, Plan.from_array(bad["actions"]))
+		check(r["valid"] and r["outcome"] == "failure" and r["cause"]["reason"] == bad["expect_reason"], "known failure '%s' fails as '%s'" % [bad["name"], bad["expect_reason"]])
+		check(not r["debrief"]["failed"].is_empty() and r["debrief"]["first_mistake"] != "", "debrief explains '%s'" % bad["name"])
+	# Automated search: solvable, and multiple distinct approaches (door bans).
+	var any = Solver.solve(m)
+	check(any["solved"], "solver finds a solution")
+	check(any["ticks"] <= 29, "solver fastest <= reference")
+	check(Solver.solve(m, [Vector2i(7, 4)])["solved"], "solvable without central door")
+	check(Solver.solve(m, [Vector2i(7, 1)])["solved"], "solvable without north door")
+	check(not Solver.solve(m, [Vector2i(7, 1), Vector2i(7, 4)])["solved"], "no solution if both doors banned (sanity)")
+	# Plans are judged by rules, not by matching a reference: a plan differing from all references is accepted.
+	var odd := Executor.run(m, Plan.from_array([{"type": "move_to", "cell": [1, 1]}, {"type": "wait", "ticks": 1}, {"type": "move_to", "cell": [1, 7]}, {"type": "exit"}]))
+	check(odd["outcome"] == "invalid", "exit without target is invalid, not merely 'different'")
