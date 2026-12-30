@@ -107,7 +107,9 @@ static func super_over(base: Dictionary) -> Dictionary:
 	r["max_wickets"] = 2
 	r["max_bowler_overs"] = 1
 	r["powerplay_overs"] = 1
-	r["bpo"] = 6
+	r["bpo"] = bpo(base)                  # a tied Hundred is settled over five balls, not six (every other format: six)
+	r.erase("end_balls")
+	r.erase("max_consecutive")
 	r.erase("mid_outside")
 	r.erase("death_from")
 	r.erase("tempo")

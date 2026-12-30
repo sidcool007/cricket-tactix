@@ -3765,6 +3765,10 @@ func _sec_calfmt() -> void:
 					h_bad = "seed %d: a bowler delivered %d balls" % [hs, int(n.wc[bi].balls)]
 	req("Q-FMT-11", "In the Hundred the ends (and so the strike) change every ten balls, not at the end of each five-ball set: a set end flags an end change exactly when the ball count is a multiple of ten, a dot ball never moves the strike inside a set, no bowler bowls three sets in a row, and none more than twenty balls",
 		h_bad == "" and h_sets > 60 and h_changes > 20 and Rules.end_balls(Rules.hundred()) == 10 and Rules.end_balls(Rules.t20(20)) == 6, "%s sets=%d changes=%d" % [h_bad, h_sets, h_changes])
+	var so_h: Dictionary = Rules.super_over(Rules.hundred())
+	var so_t: Dictionary = Rules.super_over(Rules.t20(20))
+	req("Q-FMT-12", "A tied Hundred is settled by a super over of five balls (one set), a tied T20 by one of six; neither inherits the main innings' ten-ball end change",
+		Rules.bpo(so_h) == 5 and int(so_h.overs) == 1 and Rules.bpo(so_t) == 6 and Rules.end_balls(so_h) == 5 and Rules.end_balls(so_t) == 6, "hundred bpo=%d end=%d t20 bpo=%d" % [Rules.bpo(so_h), Rules.end_balls(so_h), Rules.bpo(so_t)])
 	var mi := _fmt_match("ODI", 33)
 	_play_quick(mi)
 	var i0: Dictionary = mi.s.inn[0]
