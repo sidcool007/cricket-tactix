@@ -191,4 +191,6 @@ mut M94-format-tempo-ignored src/engine/resolver.gd '	if not tp.is_empty():
 mut M95-innings-margin       src/engine/cricket_match.gd '"by": "innings", "margin": -lead2}' '"by": "innings", "margin": -lead2 + 1}' calfmt Q-FMT-08
 mut M96-no-fall-back-team    src/engine/cal.gd '	if keep_one and c.player.mem.is_empty():' '	if false:' life Q-LIFE-15b
 mut M97-board-brief-in-slide src/engine/standing.gd '				brief_mod = 0.35 if (f.size() >= 3 and f.slice(-3).count("L") == 3) else 1.0' '				brief_mod = 1.0' calfmt Q-ACT-03
+mut M98-hundred-swaps-every-set src/engine/cricket_match.gd '		if inn.balls % Rules.end_balls(inn.rules) == 0:' '		if inn.balls % Rules.bpo(inn.rules) == 0:' calfmt Q-FMT-11
+mut M99-hundred-three-sets-in-a-row src/engine/cricket_match.gd 'int(inn.get("consec", 1)) >= int(inn.rules.get("max_consecutive", 99)):' 'false:' calfmt Q-FMT-11
 echo; [ $FAILS -eq 0 ] && echo "ALL QA MUTATIONS CAUGHT" || echo "$FAILS NOT CAUGHT"; exit $((FAILS>0))

@@ -252,6 +252,8 @@ func available_bowlers() -> Array:
 				reason = "Quota complete (%d of %d ov)" % [maxb / B, maxb / B]
 			elif i == inn.last_bowler and relax == 0 and not bool(inn.rules.get("consecutive", false)):
 				reason = "Bowled the last over"
+			elif i == inn.last_bowler and relax == 0 and int(inn.get("consec", 1)) >= int(inn.rules.get("max_consecutive", 99)):
+				reason = "Bowled %d sets in a row" % int(inn.get("consec", 1))
 			out.append({"i": i, "p": p, "left": left, "ok": reason == "", "reason": reason, "card": c})
 		var any := false
 		for b in out:
@@ -599,7 +601,7 @@ func _apply(r: Dictionary, c: Dictionary, intent: int, dv: Dictionary) -> Dictio
 		"bowler": wt.xi[bi].name, "bowler_i": bi, "batter": bt.xi[si].name, "batter_i": si, "non_i": ni, "intent": intent,
 		"dtype": dv.type, "line": dv.line, "tactic": dv.tactic, "quality": r.quality, "extra": r.extra, "runs": 0, "bat_runs": 0,
 		"boundary": 0, "wicket": {}, "sector": r.sector, "angle": r.angle, "dist": r.dist, "free_hit": was_fh, "milestone": "",
-		"over_end": false, "maiden": false, "innings_end": "", "legal": legal, "bye": r.bye, "legbye": r.legbye, "overthrow": r.overthrow, "kind": "dot", "sym": "0"}
+		"over_end": false, "end_change": false, "maiden": false, "innings_end": "", "legal": legal, "bye": r.bye, "legbye": r.legbye, "overthrow": r.overthrow, "kind": "dot", "sym": "0"}
 	var bowler_runs := 0
 	var running := 0  # runs that change ends
 	var total := 0
@@ -734,10 +736,13 @@ func _apply(r: Dictionary, c: Dictionary, intent: int, dv: Dictionary) -> Dictio
 			wcard.maidens += 1
 			ev.maiden = true
 		inn.over_runs = 0
-		if inn.striker != inn.non:
-			var t2: int = inn.striker
-			inn.striker = inn.non
-			inn.non = t2
+		if inn.balls % Rules.end_balls(inn.rules) == 0:            # the ends change (and so the strike): every over, but in the Hundred only every ten balls
+			ev["end_change"] = true
+			if inn.striker != inn.non:
+				var t2: int = inn.striker
+				inn.striker = inn.non
+				inn.non = t2
+		inn["consec"] = int(inn.get("consec", 0)) + 1 if bi == int(inn.last_bowler) else 1       # sets in a row by this bowler
 		inn.last_bowler = bi
 		inn.bowler = -1
 		inn.over_started = false

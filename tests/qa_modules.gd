@@ -3678,6 +3678,52 @@ func _sec_calfmt() -> void:
 		if int(hn0.wc[i].balls) > 20 + 5:
 			hq = false
 	req("Q-FMT-03", "The Hundred is 100 balls in sets of five: an innings ends at 100 legal balls or ten wickets, no bowler bowls more than 20 balls, and the over counter ticks every five", h_ok and hq and Rules.bpo(mh.s.rules) == 5 and mh.over_text(37) == "7.2", "balls=%d end=%s" % [int(hn0.balls), String(hn0.end_reason)])
+	# ---- the Hundred's ends change every ten balls, not every five; strike follows the ends; a bowler bowls five or ten balls in a row
+	var h_bad := ""
+	var h_changes := 0
+	var h_sets := 0
+	for hs in [61, 62, 63, 64, 65, 66]:
+		var mh2 := _fmt_match("H100", hs)
+		mh2.toss(true)
+		if mh2.s.phase == "toss":
+			mh2.elect("bat")
+		var guard2 := 0
+		var run_bowler := -1
+		var run_len := 0
+		while not mh2.is_over() and guard2 < 3000 and h_bad == "":
+			guard2 += 1
+			if mh2.s.phase == "break":
+				mh2.continue_after_break()
+				continue
+			var ib: Dictionary = mh2.cur()
+			var st0: int = int(ib.striker)
+			var ev: Dictionary = mh2.step_quick()
+			var ia: Dictionary = mh2.cur()
+			if not bool(ev.get("legal", false)):
+				continue
+			if bool(ev.get("over_end", false)):
+				h_sets += 1
+				var due: bool = int(ia.balls) % 10 == 0
+				if bool(ev.get("end_change", false)) != due:
+					h_bad = "seed %d ball %d: end_change=%s but balls%%10==0 is %s" % [hs, int(ia.balls), str(ev.get("end_change")), str(due)]
+				if due:
+					h_changes += 1
+				var bwl: int = int(ev.get("bowler_i", int(ib.bowler)))
+				if bwl == run_bowler:
+					run_len += 1
+				else:
+					run_bowler = bwl
+					run_len = 1
+				if run_len > 2:
+					h_bad = "seed %d: bowler %d delivered %d sets in a row" % [hs, bwl, run_len]
+			elif int(ev.runs) == 0 and ev.wicket.is_empty() and not mh2.is_over() and not bool(ia.done) and int(ia.idx) == int(ib.idx) and int(ia.striker) != st0:
+				h_bad = "seed %d ball %d: a dot ball changed the strike mid-set" % [hs, int(ia.balls)]
+		for n in mh2.s.inn:
+			for bi in 11:
+				if int(n.wc[bi].balls) > 20:
+					h_bad = "seed %d: a bowler delivered %d balls" % [hs, int(n.wc[bi].balls)]
+	req("Q-FMT-11", "In the Hundred the ends (and so the strike) change every ten balls, not at the end of each five-ball set: a set end flags an end change exactly when the ball count is a multiple of ten, a dot ball never moves the strike inside a set, no bowler bowls three sets in a row, and none more than twenty balls",
+		h_bad == "" and h_sets > 60 and h_changes > 20 and Rules.end_balls(Rules.hundred()) == 10 and Rules.end_balls(Rules.t20(20)) == 6, "%s sets=%d changes=%d" % [h_bad, h_sets, h_changes])
 	var mi := _fmt_match("ODI", 33)
 	_play_quick(mi)
 	var i0: Dictionary = mi.s.inn[0]

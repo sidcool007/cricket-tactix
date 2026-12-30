@@ -56,6 +56,8 @@ static func hundred() -> Dictionary:
 	r["max_bowler_overs"] = 4             # at most twenty balls a bowler
 	r["powerplay_overs"] = 5              # the first 25 balls
 	r["consecutive"] = true               # a bowler may bowl two sets in a row (ten balls), as the captain likes
+	r["max_consecutive"] = 2              # ...but never three: a bowler delivers five or ten consecutive balls
+	r["end_balls"] = 10                   # the ends change every ten balls, not at the end of each five-ball set (so the strike changes then, not at each set)
 	r["par_k"] = 0.97
 	r["tempo"] = {"dot": 1.0, "run": 1.0, "b4": 1.07, "b6": 1.12, "w": 1.0}
 	return r
@@ -112,6 +114,10 @@ static func super_over(base: Dictionary) -> Dictionary:
 	return r
 
 # ---------------------------------------------------------------------------------- readers (every engine and UI path goes through these)
+static func end_balls(r: Dictionary) -> int:
+	## Balls between changes of ends; the batters swap ends (strike) at that point. An over in every other format.
+	return int(r.get("end_balls", bpo(r)))
+
 static func bpo(r: Dictionary) -> int:
 	return int(r.get("bpo", 6))
 
