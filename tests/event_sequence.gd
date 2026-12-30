@@ -9,6 +9,9 @@ extends SceneTree
 ##     Hundred every ten balls)
 ##   - after a no-ball the next ball is a free hit and only a run-out can dismiss; a legal ball ends it
 ##   - a set/over end happens exactly on a legal ball whose count is a multiple of the set length
+##   - an innings ends at the right ball and the result agrees with the scorecard: a chase ends the instant the target is reached (extras included) and
+##     never before; ten wickets or the last legal ball end an innings that has not reached it; equal scores go to a super over (a tie only after three);
+##     the winner, the margin in runs or wickets and the balls left are recomputed from the innings alone
 ## and every match is played twice from the same seed with the same decisions: the state after every ball must be byte-identical (deterministic replay).
 var fails: Dictionary = {}
 var checks := 0
@@ -113,6 +116,7 @@ func _referee(m: CricketMatch, b: Dictionary, ev: Dictionary, fmt: String, k: in
 	chk(int(inn.wc[int(b.bowler)].balls) - int(b.wb) == (1 if legal else 0), "the bowler's balls not matched to the event", where)
 	if String(ev.kind) != "wide":
 		chk(int(inn.bc[int(b.striker)].balls) - int(b.sb) == (1 if (legal or String(ev.kind) == "noball") else 0) or wicket, "the striker's balls not matched to the event", where)
+	_ending(m, b, ev, inn, fmt, where)
 	var over_end: bool = bool(ev.over_end)
 	chk(over_end == (legal and int(inn.balls) % int(b.bpo) == 0), "a set end is not exactly a legal ball at a multiple of the set length", where)
 	if over_end:
@@ -129,3 +133,28 @@ func _referee(m: CricketMatch, b: Dictionary, ev: Dictionary, fmt: String, k: in
 		var swapped: bool = int(inn.striker) != int(b.striker)
 		var expect: bool = (int(ev.runs) % 2 == 1) != bool(ev.get("end_change", false))
 		chk(swapped == expect, "the strike is wrong after the ball", where + " runs=%d end_change=%s swapped=%s" % [int(ev.runs), str(ev.get("end_change", false)), str(swapped)])
+
+func _ending(m: CricketMatch, b: Dictionary, ev: Dictionary, inn: Dictionary, fmt: String, where: String) -> void:
+	if String(ev.get("innings_end", "")) == "" or Rules.is_test(inn.rules):
+		return
+	var reason := String(inn.end_reason)
+	var total: int = Rules.innings_balls(inn.rules)
+	if int(inn.target) == 0:
+		chk(reason == "all_out" or reason == "overs", "a first innings ended for another reason", where + " " + reason)
+		chk(reason != "all_out" or int(inn.wkts) >= int(inn.rules.max_wickets), "all out without ten wickets", where)
+		chk(reason != "overs" or int(inn.balls) == total, "innings ended on overs before the last legal ball", where)
+		chk(m.s.phase == "break", "no innings break after the first innings", where)
+		return
+	var tgt: int = int(inn.target)
+	if int(inn.runs) >= tgt:
+		chk(int(b.runs) < tgt, "the chase went on after the target was reached", where)
+		chk(m.s.phase == "done" and m.s.result.get("type", "") == "win" and int(m.s.result.winner) == int(inn.bat) and m.s.result.by == "wickets", "target reached but the chasing side was not given the win", where)
+		if m.s.phase == "done":
+			chk(int(m.s.result.margin) == int(inn.rules.max_wickets) - int(inn.wkts) and int(m.s.result.balls_left) == total - int(inn.balls), "winning margin disagrees with the scorecard", where)
+	else:
+		chk(reason == "all_out" or reason == "overs", "a chase that fell short ended for another reason", where + " " + reason)
+		chk(reason != "overs" or int(inn.balls) == total, "chase ended on overs before the last legal ball", where)
+		if int(inn.runs) == tgt - 1:
+			chk(m.s.phase == "break" and bool(m.s.get("pending_super", false)) or (m.s.phase == "done" and m.s.result.get("type", "") == "tie" and int(m.s.super_n) >= 3), "equal scores did not go to a super over (or a tie before three)", where)
+		else:
+			chk(m.s.phase == "done" and m.s.result.get("type", "") == "win" and int(m.s.result.winner) == int(inn.bowl) and m.s.result.by == "runs" and int(m.s.result.margin) == tgt - 1 - int(inn.runs), "defending side not given the win by the right margin", where + " " + str(m.s.result))
