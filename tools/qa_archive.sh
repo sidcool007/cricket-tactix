@@ -19,5 +19,5 @@ from PIL import Image
 for f in glob.glob(sys.argv[1]+"/sheet_*.png"):
     Image.open(f).convert("RGB").save(sys.argv[2]+"/"+os.path.basename(f).replace(".png",".jpg"),quality=70)
 PY
-{ echo "label: $L"; echo "commit: $(git rev-parse HEAD)"; echo "dirty: $(git status --porcelain | wc -l) uncommitted files"; echo "godot: $(godot --version 2>/dev/null)"; echo "utc: $(date -u +%FT%TZ)"; echo "files:"; (cd "$D" && find . -type f ! -name MANIFEST.txt -exec sha256sum {} \; | sort -k2); } > "$D/MANIFEST.txt"
+{ echo "label: $L"; echo "commit: $(git rev-parse HEAD)"; echo "tracked_files_modified: $(git status --porcelain --untracked-files=no | wc -l)"; echo "untracked_outside_evidence: $(git status --porcelain | grep "^??" | grep -vc " docs/qa/evidence/")"; echo "godot: $(godot --version 2>/dev/null)"; echo "environment: headless Linux container (no physical device; emulators only in CI)"; [ -f build/qa-final/START.txt ] && sed "s/^/start: /" build/qa-final/START.txt; echo "utc: $(date -u +%FT%TZ)"; echo "files:"; (cd "$D" && find . -type f ! -name MANIFEST.txt -exec sha256sum {} \; | sort -k2); } > "$D/MANIFEST.txt"
 echo "archived $(find "$D" -type f | wc -l) files, $(du -sh "$D" | cut -f1) -> $D"
