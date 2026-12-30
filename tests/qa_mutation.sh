@@ -11,6 +11,9 @@ FAILS=0
 mut() { # id  file  python-replace-old  python-replace-new  section  check-that-must-fail
   local id=$1 file=$2 old=$3 new=$4 sec=$5 chk=$6
   [ -n "$ONLY" ] && [[ ",$ONLY," != *",${id%%-*},"* ]] && return     # ONLY=M04,M06 runs just those mutations
+  local num=${id%%-*}; num=$((10#${num#M}))
+  [ -n "$FROM" ] && [ "$num" -lt "$FROM" ] && return                  # FROM=90 TO=104 runs a numeric range (the gate runs the stage in two jobs)
+  [ -n "$TO" ] && [ "$num" -gt "$TO" ] && return
   python3 - "$file" "$old" "$new" <<'PY'
 import sys
 p,old,new=sys.argv[1:4]
