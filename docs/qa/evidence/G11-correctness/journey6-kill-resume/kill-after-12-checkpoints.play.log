@@ -1,0 +1,34 @@
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 20.1.2, 256 bits)
+ALSA lib confmisc.c:855:(parse_card) cannot find card '0'
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory
+ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory
+ALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory
+ALSA lib conf.c:5731:(snd_config_expand) Evaluate error: No such file or directory
+ALSA lib pcm.c:2721:(snd_pcm_open_noupdate) Unknown PCM default
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+   at: init_output_device (drivers/alsa/audio_driver_alsa.cpp:97)
+WARNING: All audio drivers failed, falling back to the dummy driver.
+     at: initialize (servers/audio/audio_server.cpp:258)
+
+SAVED_MATCH phase=toss ball=0 sha=932e54c0e6447d68cd035332aaf53531d0d920a176c020c8e673ddfda8f57ac5
+SAVED_MATCH phase=toss ball=0 sha=e6dc2badfba19b909f09ef0913b0b8fb92f49f059979ddb5ce02962efe975dde
+SAVED_MATCH phase=play ball=0 sha=4c57b4c321ccc5a990bef5ec392f533297ba64b414cc438244736f71da105737
+DRIVE FIRST_DECISION taps=6 ms=2009
+SAVED_MATCH phase=play ball=1 sha=dd3169ebea9383ee9506ae456409ccb68133736a5194e581071aff2f526dfeae
+SAVED_MATCH phase=play ball=2 sha=ed031a0998bb3cbadc757f726eff811ba81bbc34e8890fa3fd6028db5abcb116
+SAVED_MATCH phase=play ball=3 sha=3f7737c5daea1ad79b0461bd365a4bdc9157c182c838733431259e650d11b3a7
+SAVED_MATCH phase=play ball=4 sha=dd3180d2c1566f7973074be6da83cc0124cc2bc96c7b82b4f404412272c9ac90
+SAVED_MATCH phase=play ball=5 sha=4319d089050aa5b093bcd05749b451ed42fbe323785c7bd03d23ba21747c451d
+SAVED_MATCH phase=play ball=6 sha=866584e856c283d2e7ae9762d1af50b779cfe0d587bb9c9d70c622630074fb93
+SAVED_MATCH phase=play ball=7 sha=0a1cedd5a33bc727a6635d263eb7b0a844180f29e747d951e7276436c3b6a7f3
+SAVED_MATCH phase=play ball=8 sha=847890c035fec76ceca14d7300d7aa473b3e2fff90011ac24a1be156d3c0c768
+SAVED_MATCH phase=play ball=9 sha=59254f6edca065c4879d493c0f93223d6b481af45493a071f03883662d13b40c
+SAVED_MATCH phase=play ball=10 sha=cdbc2996d5d36d9f15bcf6497d5b0d1ca26ea668030fbdd27b1a9857207a9711
+SAVED_MATCH phase=play ball=11 sha=d79f3812f726953f1c0f92d2ebf37d86113106395abda3272568b9390b7abe74
+SAVED_MATCH phase=play ball=12 sha=5e043de9a66c675b28b5b15f3d4e69d40fc0d812d5858d610a55799327cd0cdc
+X connection to :157 broken (explicit kill or server shutdown).

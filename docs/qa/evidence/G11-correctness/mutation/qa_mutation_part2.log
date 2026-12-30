@@ -1,0 +1,15 @@
+MUTATION M90-odi-field-limit: caught by Q-FMT-02
+MUTATION M91-action-is-free: caught by Q-ACT-01
+MUTATION M92-full-stand-gains-all: caught by Q-ACT-01
+MUTATION M93-3x-as-slow-as-2x: caught by Q-SPD-01
+MUTATION M94-format-tempo-ignored: caught by Q-FMT-05
+MUTATION M95-innings-margin: caught by Q-FMT-08
+MUTATION M96-no-fall-back-team: caught by Q-LIFE-15b
+MUTATION M97-board-brief-in-slide: caught by Q-ACT-03
+MUTATION M98-hundred-swaps-every-set: caught by Q-FMT-11
+MUTATION M99-hundred-three-sets-in-a-row: caught by Q-FMT-11
+MUTATION M100-wickets-need-no-batters: caught by Q-REC-09
+MUTATION M101-crease-state-unchecked: caught by Q-REC-09
+MUTATION M102-hundred-super-over-six-balls: caught by Q-FMT-12
+MUTATION M103-impossible-save-silent: caught by Q-REC-10
+MUTATION M104-batter-runs-unreconciled: caught by Q-REC-09

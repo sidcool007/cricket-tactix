@@ -1,0 +1,488 @@
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 540x960_menu 137
+AUDIT 540x960_menu DONE controls=9 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/540x960_menu.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 540x960_setup 67
+AUDIT 540x960_setup DONE controls=15 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/540x960_setup.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 540x960_tournament 176
+AUDIT 540x960_tournament DONE controls=4 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/540x960_tournament.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 540x960_challenges 84
+AUDIT 540x960_challenges DONE controls=9 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/540x960_challenges.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 540x960_teams 139
+AUDIT 540x960_teams DONE controls=25 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/540x960_teams.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 540x960_stats 80
+AUDIT 540x960_stats DONE controls=10 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/540x960_stats.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 540x960_settings 51
+AUDIT 540x960_settings DONE controls=12 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/540x960_settings.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 540x960_result 60
+AUDIT 540x960_result DONE controls=5 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/540x960_result.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 540x960_result_analysis 59
+AUDIT 540x960_result_analysis DONE controls=5 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/540x960_result_analysis.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 540x960_bat 142
+AUDIT 540x960_bat DONE controls=10 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/540x960_bat.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 540x960_bowl_ball 146
+AUDIT 540x960_bowl_ball DONE controls=16 errors=0 warns=0 scope=@Control@146
+saved build/test-report/shots/540x960_bowl_ball.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 540x960_overstart 147
+AUDIT 540x960_overstart DONE controls=16 errors=0 warns=0 scope=@Control@111
+saved build/test-report/shots/540x960_overstart.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 540x960_field 180
+AUDIT 540x960_field DONE controls=10 errors=0 warns=0 scope=@Control@125
+saved build/test-report/shots/540x960_field.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 540x960_pause 179
+AUDIT 540x960_pause DONE controls=7 errors=0 warns=0 scope=@Control@112
+saved build/test-report/shots/540x960_pause.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 720x1280_menu 137
+AUDIT 720x1280_menu DONE controls=9 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/720x1280_menu.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 720x1280_setup 67
+AUDIT 720x1280_setup DONE controls=15 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/720x1280_setup.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 720x1280_tournament 176
+AUDIT 720x1280_tournament DONE controls=4 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/720x1280_tournament.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 720x1280_challenges 84
+AUDIT 720x1280_challenges DONE controls=9 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/720x1280_challenges.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 720x1280_teams 139
+AUDIT 720x1280_teams DONE controls=25 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/720x1280_teams.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 720x1280_stats 80
+AUDIT 720x1280_stats DONE controls=10 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/720x1280_stats.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 720x1280_settings 51
+AUDIT 720x1280_settings DONE controls=12 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/720x1280_settings.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 720x1280_result 60
+AUDIT 720x1280_result DONE controls=5 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/720x1280_result.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 720x1280_result_analysis 60
+AUDIT 720x1280_result_analysis DONE controls=5 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/720x1280_result_analysis.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 720x1280_bat 161
+AUDIT 720x1280_bat DONE controls=10 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/720x1280_bat.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 720x1280_bowl_ball 146
+AUDIT 720x1280_bowl_ball DONE controls=16 errors=0 warns=0 scope=@Control@146
+saved build/test-report/shots/720x1280_bowl_ball.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 720x1280_overstart 145
+AUDIT 720x1280_overstart DONE controls=16 errors=0 warns=0 scope=@Control@111
+saved build/test-report/shots/720x1280_overstart.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 720x1280_field 180
+AUDIT 720x1280_field DONE controls=10 errors=0 warns=0 scope=@Control@125
+saved build/test-report/shots/720x1280_field.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 720x1280_pause 158
+AUDIT 720x1280_pause DONE controls=7 errors=0 warns=0 scope=@Control@106
+saved build/test-report/shots/720x1280_pause.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 720x1560_menu 137
+AUDIT 720x1560_menu DONE controls=9 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/720x1560_menu.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 720x1560_setup 67
+AUDIT 720x1560_setup DONE controls=15 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/720x1560_setup.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 720x1560_tournament 176
+AUDIT 720x1560_tournament DONE controls=4 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/720x1560_tournament.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 720x1560_challenges 104
+AUDIT 720x1560_challenges DONE controls=9 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/720x1560_challenges.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 720x1560_teams 158
+AUDIT 720x1560_teams DONE controls=25 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/720x1560_teams.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 720x1560_stats 80
+AUDIT 720x1560_stats DONE controls=10 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/720x1560_stats.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 720x1560_settings 57
+AUDIT 720x1560_settings DONE controls=12 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/720x1560_settings.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 720x1560_result 60
+AUDIT 720x1560_result DONE controls=5 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/720x1560_result.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 720x1560_result_analysis 78
+AUDIT 720x1560_result_analysis DONE controls=5 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/720x1560_result_analysis.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 720x1560_bat 142
+AUDIT 720x1560_bat DONE controls=10 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/720x1560_bat.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 720x1560_bowl_ball 146
+AUDIT 720x1560_bowl_ball DONE controls=16 errors=0 warns=0 scope=@Control@146
+saved build/test-report/shots/720x1560_bowl_ball.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 720x1560_overstart 145
+AUDIT 720x1560_overstart DONE controls=16 errors=0 warns=0 scope=@Control@111
+saved build/test-report/shots/720x1560_overstart.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 720x1560_field 158
+AUDIT 720x1560_field DONE controls=10 errors=0 warns=0 scope=@Control@142
+saved build/test-report/shots/720x1560_field.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 720x1560_pause 160
+AUDIT 720x1560_pause DONE controls=7 errors=0 warns=0 scope=@Control@106
+saved build/test-report/shots/720x1560_pause.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 800x1066_menu 137
+AUDIT 800x1066_menu DONE controls=9 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/800x1066_menu.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 800x1066_setup 67
+AUDIT 800x1066_setup DONE controls=15 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/800x1066_setup.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 800x1066_tournament 176
+AUDIT 800x1066_tournament DONE controls=4 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/800x1066_tournament.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 800x1066_challenges 96
+AUDIT 800x1066_challenges DONE controls=9 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/800x1066_challenges.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 800x1066_teams 140
+AUDIT 800x1066_teams DONE controls=25 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/800x1066_teams.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 800x1066_stats 80
+AUDIT 800x1066_stats DONE controls=10 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/800x1066_stats.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 800x1066_settings 53
+AUDIT 800x1066_settings DONE controls=12 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/800x1066_settings.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 800x1066_result 59
+AUDIT 800x1066_result DONE controls=5 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/800x1066_result.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 800x1066_result_analysis 60
+AUDIT 800x1066_result_analysis DONE controls=5 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/800x1066_result_analysis.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 800x1066_bat 142
+AUDIT 800x1066_bat DONE controls=10 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/800x1066_bat.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 800x1066_bowl_ball 146
+AUDIT 800x1066_bowl_ball DONE controls=16 errors=0 warns=0 scope=@Control@146
+saved build/test-report/shots/800x1066_bowl_ball.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 800x1066_overstart 145
+AUDIT 800x1066_overstart DONE controls=16 errors=0 warns=0 scope=@Control@111
+saved build/test-report/shots/800x1066_overstart.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 800x1066_field 180
+AUDIT 800x1066_field DONE controls=10 errors=0 warns=0 scope=@Control@125
+saved build/test-report/shots/800x1066_field.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS 800x1066_pause 158
+AUDIT 800x1066_pause DONE controls=7 errors=0 warns=0 scope=@Control@106
+saved build/test-report/shots/800x1066_pause.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_540x960_setup2 170
+AUDIT st_540x960_setup2 DONE controls=29 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_540x960_setup2.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_540x960_setup3 106
+AUDIT st_540x960_setup3 DONE controls=40 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_540x960_setup3.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_540x960_toss 57
+AUDIT st_540x960_toss DONE controls=2 errors=0 warns=0 scope=@Control@101
+saved build/test-report/shots/st_540x960_toss.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_540x960_break 135
+AUDIT st_540x960_break DONE controls=2 errors=0 warns=0 scope=@Control@112
+saved build/test-report/shots/st_540x960_break.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_540x960_cup 163
+AUDIT st_540x960_cup DONE controls=4 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_540x960_cup.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_540x960_records 46
+AUDIT st_540x960_records DONE controls=4 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_540x960_records.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_540x960_achievements 60
+AUDIT st_540x960_achievements DONE controls=4 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_540x960_achievements.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_540x960_playercard 79
+AUDIT st_540x960_playercard DONE controls=5 errors=0 warns=0 scope=@Control@198
+saved build/test-report/shots/st_540x960_playercard.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_540x960_odds 155
+AUDIT st_540x960_odds DONE controls=1 errors=0 warns=0 scope=@Control@148
+saved build/test-report/shots/st_540x960_odds.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_540x960_career_new 18
+AUDIT st_540x960_career_new DONE controls=3 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_540x960_career_new.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_540x960_career_mid 81
+AUDIT st_540x960_career_mid DONE controls=11 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_540x960_career_mid.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_540x960_career_off 74
+AUDIT st_540x960_career_off DONE controls=9 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_540x960_career_off.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_540x960_career_player 58
+AUDIT st_540x960_career_player DONE controls=9 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_540x960_career_player.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_540x960_career_offers 73
+AUDIT st_540x960_career_offers DONE controls=9 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_540x960_career_offers.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_540x960_career_dual 78
+AUDIT st_540x960_career_dual DONE controls=9 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_540x960_career_dual.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_540x960_career_sacked 60
+AUDIT st_540x960_career_sacked DONE controls=6 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_540x960_career_sacked.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_540x960_career_capoffer 56
+AUDIT st_540x960_career_capoffer DONE controls=11 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_540x960_career_capoffer.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_540x960_career_dual 77
+AUDIT st_540x960_career_dual DONE controls=17 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_540x960_career_dual.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_540x960_calendar 52
+AUDIT st_540x960_calendar DONE controls=1 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_540x960_calendar.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_540x960_career_actions 81
+AUDIT st_540x960_career_actions DONE controls=11 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_540x960_career_actions.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_540x960_test_hud 163
+AUDIT st_540x960_test_hud DONE controls=11 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_540x960_test_hud.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_540x960_odi_hud 155
+AUDIT st_540x960_odi_hud DONE controls=10 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_540x960_odi_hud.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_540x960_career_captain 66
+AUDIT st_540x960_career_captain DONE controls=9 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_540x960_career_captain.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_540x960_roster 79
+AUDIT st_540x960_roster DONE controls=5 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_540x960_roster.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_540x960_twoline 142
+AUDIT st_540x960_twoline DONE controls=10 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_540x960_twoline.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_540x960_over14 193
+AUDIT st_540x960_over14 DONE controls=10 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_540x960_over14.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_540x960_result_sc 84
+AUDIT st_540x960_result_sc DONE controls=8 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_540x960_result_sc.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_540x960_commentary 232
+AUDIT st_540x960_commentary DONE controls=3 errors=0 warns=0 scope=@Control@199
+saved build/test-report/shots/st_540x960_commentary.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_720x1280_setup2 170
+AUDIT st_720x1280_setup2 DONE controls=29 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_720x1280_setup2.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_720x1280_setup3 106
+AUDIT st_720x1280_setup3 DONE controls=40 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_720x1280_setup3.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_720x1280_toss 57
+AUDIT st_720x1280_toss DONE controls=2 errors=0 warns=0 scope=@Control@101
+saved build/test-report/shots/st_720x1280_toss.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_720x1280_break 137
+AUDIT st_720x1280_break DONE controls=2 errors=0 warns=0 scope=@Control@112
+saved build/test-report/shots/st_720x1280_break.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_720x1280_cup 163
+AUDIT st_720x1280_cup DONE controls=4 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_720x1280_cup.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_720x1280_records 46
+AUDIT st_720x1280_records DONE controls=4 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_720x1280_records.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_720x1280_achievements 60
+AUDIT st_720x1280_achievements DONE controls=4 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_720x1280_achievements.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_720x1280_playercard 79
+AUDIT st_720x1280_playercard DONE controls=5 errors=0 warns=0 scope=@Control@198
+saved build/test-report/shots/st_720x1280_playercard.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_720x1280_odds 159
+AUDIT st_720x1280_odds DONE controls=1 errors=0 warns=0 scope=@Control@148
+saved build/test-report/shots/st_720x1280_odds.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_720x1280_career_new 18
+AUDIT st_720x1280_career_new DONE controls=3 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_720x1280_career_new.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_720x1280_career_mid 81
+AUDIT st_720x1280_career_mid DONE controls=11 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_720x1280_career_mid.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_720x1280_career_off 69
+AUDIT st_720x1280_career_off DONE controls=7 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_720x1280_career_off.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_720x1280_career_player 60
+AUDIT st_720x1280_career_player DONE controls=9 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_720x1280_career_player.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_720x1280_career_offers 61
+AUDIT st_720x1280_career_offers DONE controls=6 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_720x1280_career_offers.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_720x1280_career_dual 73
+AUDIT st_720x1280_career_dual DONE controls=11 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_720x1280_career_dual.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_720x1280_career_sacked 60
+AUDIT st_720x1280_career_sacked DONE controls=6 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_720x1280_career_sacked.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_720x1280_career_capoffer 56
+AUDIT st_720x1280_career_capoffer DONE controls=11 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_720x1280_career_capoffer.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_720x1280_career_dual 77
+AUDIT st_720x1280_career_dual DONE controls=17 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_720x1280_career_dual.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_720x1280_calendar 52
+AUDIT st_720x1280_calendar DONE controls=1 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_720x1280_calendar.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_720x1280_career_actions 81
+AUDIT st_720x1280_career_actions DONE controls=11 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_720x1280_career_actions.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_720x1280_test_hud 151
+AUDIT st_720x1280_test_hud DONE controls=11 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_720x1280_test_hud.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_720x1280_odi_hud 155
+AUDIT st_720x1280_odi_hud DONE controls=10 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_720x1280_odi_hud.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_720x1280_career_captain 66
+AUDIT st_720x1280_career_captain DONE controls=9 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_720x1280_career_captain.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_720x1280_roster 79
+AUDIT st_720x1280_roster DONE controls=5 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_720x1280_roster.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_720x1280_twoline 140
+AUDIT st_720x1280_twoline DONE controls=10 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_720x1280_twoline.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_720x1280_over14 193
+AUDIT st_720x1280_over14 DONE controls=10 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_720x1280_over14.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_720x1280_result_sc 85
+AUDIT st_720x1280_result_sc DONE controls=8 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/st_720x1280_result_sc.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_720x1280_commentary 227
+AUDIT st_720x1280_commentary DONE controls=3 errors=0 warns=0 scope=@Control@196
+saved build/test-report/shots/st_720x1280_commentary.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS st_fresh_menu_guide 133
+AUDIT st_fresh_menu_guide DONE controls=2 errors=0 warns=0 scope=@Control@55
+saved build/test-report/shots/st_fresh_menu_guide.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS long_540x960_bat 142
+AUDIT long_540x960_bat DONE controls=10 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/long_540x960_bat.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS long_540x960_overstart 147
+AUDIT long_540x960_overstart DONE controls=16 errors=0 warns=0 scope=@Control@111
+saved build/test-report/shots/long_540x960_overstart.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS long_540x960_card 214
+AUDIT long_540x960_card WARN text-ellipsised Label'c †Maximilian Abercrombie-Sm' needs 549 px but its box is 420 px (shown with an ellipsis)
+AUDIT long_540x960_card WARN text-ellipsised Label'st †Maximilian Abercrombie-S' needs 555 px but its box is 420 px (shown with an ellipsis)
+AUDIT long_540x960_card DONE controls=3 errors=0 warns=2 scope=@Control@191
+saved build/test-report/shots/long_540x960_card.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS long_540x960_pause 160
+AUDIT long_540x960_pause DONE controls=7 errors=0 warns=0 scope=@Control@106
+saved build/test-report/shots/long_540x960_pause.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS long_720x1280_bat 142
+AUDIT long_720x1280_bat DONE controls=10 errors=0 warns=0 scope=@Control@21
+saved build/test-report/shots/long_720x1280_bat.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS long_720x1280_overstart 145
+AUDIT long_720x1280_overstart DONE controls=16 errors=0 warns=0 scope=@Control@111
+saved build/test-report/shots/long_720x1280_overstart.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS long_720x1280_card 214
+AUDIT long_720x1280_card WARN text-ellipsised Label'c †Maximilian Abercrombie-Sm' needs 549 px but its box is 420 px (shown with an ellipsis)
+AUDIT long_720x1280_card WARN text-ellipsised Label'st †Maximilian Abercrombie-S' needs 555 px but its box is 420 px (shown with an ellipsis)
+AUDIT long_720x1280_card DONE controls=3 errors=0 warns=2 scope=@Control@191
+saved build/test-report/shots/long_720x1280_card.png
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+DRAWCALLS long_720x1280_pause 158
+AUDIT long_720x1280_pause DONE controls=7 errors=0 warns=0 scope=@Control@106
+saved build/test-report/shots/long_720x1280_pause.png

@@ -1,0 +1,9 @@
+QA gate G11-correctness  2026-12-30T23:41:08Z  commit 48b1c91
+all-full-a                         PASS  (4865s)
+all-full-c                         PASS  (2223s)
+all-full-b                         PASS  (1119s)
+journeys                           PASS  (469s)
+journey-kill                       PASS  (177s)
+qa-mutation-1                      PASS  (M01-M89: 89 caught; the job limit ended this part, its log is complete up to there)
+qa-mutation-2                      PASS  (1866s)
+engine-mutation                    PASS  (12s)

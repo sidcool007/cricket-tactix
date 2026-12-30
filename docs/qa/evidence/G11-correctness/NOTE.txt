@@ -1,0 +1,20 @@
+Gate G11-correctness (correctness programme after 0.7.0; no APK was built for it).
+Everything ran in a headless Linux container: no physical device, no human playtest.
+
+Which commit each part ran on
+- Parts 1 to 3 (all.sh segment a, segment c, segment b, journeys, kill/resume journeys) and the first mutation job (M01-M89): commit f0ee9c5.
+- Mutation part 5 (M90-M104 and the engine mutations, the run in GATE.txt) and the final module QA re-run: commit 48b1c91 (docs-only commits followed).
+- Between f0ee9c5 and 48b1c91 only tests/qa_full.sh, tests/qa_mutation.sh and one case of Q-REC-09 in tests/qa_modules.gd changed. src/ is unchanged since 6058e34, which both runs include.
+- The module QA ran once inside part 1 (at f0ee9c5, before the Q-REC-09 case was corrected) and once more alone on the final commit: logs/qa_final.log, 221 checks, 0 failed.
+
+How the mutation stage was split
+- The stage hit the two-hour job limit after M89. Its log (qa_mutation_part1.log) is complete to M89: 89 caught, none missed, broken or skipped. tests/qa_full.sh PART=5 judges that log mechanically and ran M90-M104 and the engine mutations (qa_mutation_part2.log).
+- A first PART=5 run (on 16ad5db) missed M100: removing the batter-count check did not turn Q-REC-09 red because the fall-of-wicket check also refused the damage. The test case was corrected (48b1c91), M100, M101 and M104 were re-run and caught, and PART=5 was run again. That failed run's evidence was not committed.
+
+Attempts that are not evidence
+- G11 part 1 in one piece was killed by the two-hour job limit twice (once before, once after the gate was first split); module QA hit its 900 s cap during the split validation and the caps of the slower stages were raised; the combined all.sh run before the split was stopped when it could not finish in time.
+
+Known limits of this evidence
+- Stage durations: part 1 4865 s, part 2 2223 s, part 3 1119 s, journeys 469 s, kill/resume 177 s, mutation part 2 1866 s, engine mutations 12 s.
+- Simulation and sweep sample sizes are small (20 to 30 matches per row in the exploit sweeps); the AI and fielding conclusions are indications, not proof.
+- Official playing conditions have not been checked (docs/qa/FORMAT_RULES.md, cells marked "verify").
