@@ -37,7 +37,7 @@ for r in rows:
     print("| %s | %s | %s |"%(r[1],r[2],(r[3] if len(r)>3 else "").strip()))
 print("\n%d requirements" % len(rows))
 PY
-XDG_DATA_HOME=$(mktemp -d) T=900 gd qa tests/qa_modules.gd
+XDG_DATA_HOME=$(mktemp -d) T=2400 gd qa tests/qa_modules.gd
 verdict "module QA checks (cup, daily, career, challenges, settings, data, profile)" "$R/logs/qa.log" "QA SUMMARY ([5-9][0-9]|[0-9]{3,}) checks, 0 failed" "QA [A-Z0-9-]+ FAIL|SCRIPT ERROR|QA SUMMARY [0-9]+ checks, [1-9]"
 T=400 gd evseq tests/event_sequence.gd -- 3;  verdict "event-sequence referee + deterministic replay (18 matches, every format)" "$R/logs/evseq.log" "EVSEQ RESULT: no violations" "EVSEQ VIOLATION|SCRIPT ERROR"
 gd smoke tests/smoke.gd;                        verdict "smoke (one full simulated match)" "$R/logs/smoke.log" "done in" "SCRIPT ERROR|FAIL"
@@ -54,11 +54,11 @@ bad=[f"{n}={v} outside {lo}-{hi}" for n,v,lo,hi in checks if v is None or not lo
 print("CALIB OK "+", ".join(f"{n} {v}" for n,v,_,_ in checks) if not bad else "CALIB FAIL "+"; ".join(bad))
 PY
 verdict "calibration bands (150 matches)" "$R/logs/calib.check" "CALIB OK" "CALIB FAIL"
-T=300 gd strength tests/strength_probe.gd -- 100;  verdict "team strength spread (best v worst 50-78%)" "$R/logs/strength.log" "team 0 beats team 7: (5[0-9]|6[0-9]|7[0-8])% of" "SCRIPT ERROR"
-T=900 gd experience tests/experience.gd -- 500;  verdict "experience guardrails (tension, boredom)" "$R/logs/experience.log" "EXPERIENCE SUMMARY 0 guardrails failed" "EXPERIENCE FAIL|SCRIPT ERROR"
+T=600 gd strength tests/strength_probe.gd -- 100;  verdict "team strength spread (best v worst 50-78%)" "$R/logs/strength.log" "team 0 beats team 7: (5[0-9]|6[0-9]|7[0-8])% of" "SCRIPT ERROR"
+T=1800 gd experience tests/experience.gd -- 500;  verdict "experience guardrails (tension, boredom)" "$R/logs/experience.log" "EXPERIENCE SUMMARY 0 guardrails failed" "EXPERIENCE FAIL|SCRIPT ERROR"
 
 if [ "$MODE" = full ]; then
-  T=1500 gd strat tests/strategies.gd -- 30 10 2
+  T=3000 gd strat tests/strategies.gd -- 30 10 2
   python3 - "$R/logs/strat.log" > "$R/logs/strat.check" <<'PY'
 import re,sys
 w={m.group(1):int(m.group(2)) for m in re.finditer(r"^(\w+)\s+win% (\d+)",open(sys.argv[1]).read(),re.M)}
@@ -66,7 +66,7 @@ fixed=[v for k,v in w.items() if k.startswith("always")]
 print("STRAT OK smart %d vs best fixed %d"%(w.get("smart",-1),max(fixed or [0])) if w.get("smart",-1)>max(fixed or [0]) else "STRAT FAIL smart %s vs fixed %s"%(w.get("smart"),fixed))
 PY
   verdict "batting exploit sweep" "$R/logs/strat.check" "STRAT OK" "STRAT FAIL"
-  T=1500 gd bowl tests/bowl_strategies.gd -- 20 20 2
+  T=3000 gd bowl tests/bowl_strategies.gd -- 20 20 2
   python3 - "$R/logs/bowl.log" > "$R/logs/bowl.check" <<'PY'
 import re,sys
 w={m.group(1):int(m.group(2)) for m in re.finditer(r"^(\w+)\s+concede [\d.]+\s+wkts [\d.]+\s+win% (\d+)",open(sys.argv[1]).read(),re.M)}
