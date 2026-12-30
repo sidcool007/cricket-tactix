@@ -12,7 +12,7 @@ How the mutation stage was split
 - A first PART=5 run (on 16ad5db) missed M100: removing the batter-count check did not turn Q-REC-09 red because the fall-of-wicket check also refused the damage. The test case was corrected (48b1c91), M100, M101 and M104 were re-run and caught, and PART=5 was run again. That failed run's evidence was not committed.
 
 Attempts that are not evidence
-- G11 part 1 in one piece was killed by the two-hour job limit twice (once before, once after the gate was first split); module QA hit its 900 s cap during the split validation and the caps of the slower stages were raised; the combined all.sh run before the split was stopped when it could not finish in time.
+- G11 part 1 as one combined all.sh run was killed by the two-hour job limit (15:37 UTC, no result). After a first split into two segments, the next attempt was stopped by me at 18:11 UTC because the sweeps and soaks had not started and it could not finish in time; the gate was then split into the four segments used here. The module QA hit its 900 s cap during the split validation and the caps of the slower stages were raised.
 
 Known limits of this evidence
 - Stage durations: part 1 4865 s, part 2 2223 s, part 3 1119 s, journeys 469 s, kill/resume 177 s, mutation part 2 1866 s, engine mutations 12 s.
