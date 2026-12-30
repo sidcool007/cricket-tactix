@@ -25,5 +25,5 @@ Real player identities, likenesses, team/league marks, competition branding, kit
 ## Status
 No gameplay implementation or tests are claimed at this stage.
 
-## Other project in this repository
-[`perfect-heist/`](perfect-heist/README.md) is a separate tactical heist puzzle game with its own SSOT; it does not change the Cricket Tactix scope above.
+## Other project
+Perfect Heist, a separate game, now lives at https://github.com/sidcool007/perfect-heist.
