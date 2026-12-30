@@ -114,6 +114,7 @@ func _one(k: int, fmt: String) -> void:
 		if not test:
 			chk(n2.balls <= n2.rules.overs * Rules.bpo(n2.rules), "balls exceed max overs", fmt)
 		chk(n2.wkts <= n2.rules.max_wickets, "wickets exceed max", fmt)
+		chk(CricketMatch.save_problem(m.s) == "", "a position the engine reached is refused by the save check", fmt + " " + CricketMatch.save_problem(m.s))
 		chk(n2.runs >= 0, "negative runs", fmt)
 		if not n2.done:
 			chk(n2.striker != n2.non, "striker == non-striker", fmt)

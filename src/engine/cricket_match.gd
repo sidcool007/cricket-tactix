@@ -29,28 +29,81 @@ static func create(o: Dictionary) -> CricketMatch:
 	return m
 
 static func valid_save(d) -> bool:
-	## A saved match must have the shape the engine relies on. A file can pass its checksum and still be wrong (written by another version, edited,
-	## or a bug), and the app must refuse it instead of crashing on it.
+	return save_problem(d) == ""
+
+static func save_problem(d) -> String:
+	## "" when a saved match can be trusted; otherwise the first reason it cannot. A file can pass its checksum and still be wrong (written by another
+	## version, edited, or a bug), and the app must refuse it instead of crashing on it or resuming an impossible position. The shape is checked first,
+	## then the cricket: scores, wickets, balls, who is at the crease and who is bowling must agree with each other.
 	if typeof(d) != TYPE_DICTIONARY:
-		return false
+		return "not a dictionary"
 	for k in ["teams", "inn", "cur", "phase", "toss", "result", "seed", "venue"]:
 		if not d.has(k):
-			return false
+			return "missing key " + k
 	if typeof(d.teams) != TYPE_ARRAY or d.teams.size() != 2 or typeof(d.inn) != TYPE_ARRAY:
-		return false
+		return "teams or innings malformed"
 	if typeof(d.phase) != TYPE_STRING or not ["toss", "play", "break", "done"].has(d.phase):
-		return false
+		return "unknown phase"
 	if typeof(d.cur) != TYPE_INT or d.cur < -1 or d.cur >= d.inn.size():
-		return false
-	for t in d.teams:
+		return "current innings out of range"
+	for ti in 2:
+		var t = d.teams[ti]
 		if typeof(t) != TYPE_DICTIONARY or not t.has("xi") or typeof(t.xi) != TYPE_ARRAY or t.xi.size() != 11 or not t.has("abbr"):
-			return false
-	for inn in d.inn:
-		if typeof(inn) != TYPE_DICTIONARY or not inn.has("bc") or not inn.has("wc") or not inn.has("rules") or not inn.has("bat") or not inn.has("bowl"):
-			return false
+			return "team %d malformed" % ti
+		var ids := {}
+		for p in t.xi:
+			if typeof(p) != TYPE_DICTIONARY or not p.has("id"):
+				return "team %d has a player without an id" % ti
+			if ids.has(p.id):
+				return "team %d fields the same player twice" % ti
+			ids[p.id] = true
 	if d.phase != "toss" and d.cur < 0:
-		return false
-	return true
+		return "play without an innings"
+	var scen: bool = String(d.get("scenario", "")) != ""
+	for k in d.inn.size():
+		var inn = d.inn[k]
+		if typeof(inn) != TYPE_DICTIONARY or not inn.has("bc") or not inn.has("wc") or not inn.has("rules") or not inn.has("bat") or not inn.has("bowl"):
+			return "innings %d malformed" % k
+		if typeof(inn.bc) != TYPE_ARRAY or typeof(inn.wc) != TYPE_ARRAY or inn.bc.size() != 11 or inn.wc.size() != 11 or typeof(inn.rules) != TYPE_DICTIONARY:
+			return "innings %d tables malformed" % k
+		for key in ["bat", "bowl", "runs", "wkts", "balls", "striker", "non", "bowler"]:
+			if not inn.has(key) or typeof(inn[key]) != TYPE_INT:
+				return "innings %d: %s missing or not a whole number" % [k, key]
+		if int(inn.bat) < 0 or int(inn.bat) > 1 or int(inn.bowl) < 0 or int(inn.bowl) > 1 or int(inn.bat) == int(inn.bowl):
+			return "innings %d: batting and bowling sides are not the two teams" % k
+		if int(inn.runs) < 0 or int(inn.wkts) < 0 or int(inn.balls) < 0:
+			return "innings %d: a negative score, wicket or ball count" % k
+		var rules: Dictionary = inn.rules
+		if int(inn.wkts) > int(rules.get("max_wickets", 10)):
+			return "innings %d: more wickets than the rules allow" % k
+		if not Rules.is_test(rules) and int(rules.get("overs", 20)) > 0 and int(inn.balls) > Rules.innings_balls(rules):
+			return "innings %d: more balls than the format allows" % k
+		var outs := 0
+		for c in inn.bc:
+			if typeof(c) != TYPE_DICTIONARY or not c.has("state") or not ["yet", "in", "out"].has(String(c.state)):
+				return "innings %d: a batter in an unknown state" % k
+			if String(c.state) == "out":
+				outs += 1
+		if outs != int(inn.wkts):
+			return "innings %d: %d batters out but %d wickets" % [k, outs, int(inn.wkts)]
+		var live: bool = k == int(d.cur) and d.phase == "play" and not bool(inn.get("done", false))
+		if live:
+			if int(inn.striker) < 0 or int(inn.striker) > 10 or int(inn.non) < 0 or int(inn.non) > 10 or int(inn.striker) == int(inn.non):
+				return "innings %d: the batters at the crease are not two different players" % k
+			if String(inn.bc[int(inn.striker)].state) != "in" or String(inn.bc[int(inn.non)].state) != "in":
+				return "innings %d: a batter at the crease is not marked in" % k
+			if int(inn.bowler) < -1 or int(inn.bowler) > 10:
+				return "innings %d: the bowler is not in the XI" % k
+		var wsum := 0
+		for c in inn.wc:
+			if typeof(c) != TYPE_DICTIONARY or not c.has("balls") or int(c.balls) < 0:
+				return "innings %d: a bowler's figures are malformed" % k
+			wsum += int(c.balls)
+		if not scen and not bool(inn.get("synthetic", false)) and wsum != int(inn.balls):
+			return "innings %d: the bowlers delivered %d balls but the innings has %d" % [k, wsum, int(inn.balls)]
+	if d.phase == "done" and (typeof(d.result) != TYPE_DICTIONARY or d.result.is_empty()):
+		return "a finished match without a result"
+	return ""
 
 static func from_save(d: Dictionary) -> CricketMatch:
 	var m := CricketMatch.new()

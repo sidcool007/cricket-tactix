@@ -916,6 +916,41 @@ func _sec_recovery() -> void:
 			phases_ok = false
 			pdetail += " %s(phase=%s offered=%s loaded=%s identical=%s);" % [stage, phase, str(offered), str(loaded), str(loaded and var_to_bytes(G.cm.s) == saved)]
 	req("Q-REC-05", "A match killed at the toss, mid-over, at the innings break or in the second innings resumes with exactly the saved state and is offered for resume", phases_ok, pdetail)
+	# 4b. a save that passes the checksum but describes an impossible match is refused, whatever is wrong with it
+	var sm := _fmt_match("T20", 77)
+	sm.toss(true)
+	sm.elect("bat")
+	for sk in 70:
+		if sm.s.phase == "break":
+			sm.continue_after_break()
+		sm.step_quick()
+	var good_state: Dictionary = sm.s.duplicate(true)
+	var sv_good: bool = CricketMatch.save_problem(good_state) == "" and CricketMatch.valid_save(good_state)
+	var corrupt := {
+		"negative runs": func(d: Dictionary) -> void: d.inn[0].runs = -4,
+		"wickets that no batter accounts for": func(d: Dictionary) -> void: d.inn[0].wkts = int(d.inn[0].wkts) + 1,
+		"more balls than the format allows": func(d: Dictionary) -> void: d.inn[0].balls = 121,
+		"the same batter at both ends": func(d: Dictionary) -> void: d.inn[d.cur].non = d.inn[d.cur].striker,
+		"a team batting against itself": func(d: Dictionary) -> void: d.inn[0].bowl = d.inn[0].bat,
+		"a player in the XI twice": func(d: Dictionary) -> void: d.teams[0].xi[3].id = d.teams[0].xi[4].id,
+		"a finished match with no result": func(d: Dictionary) -> void:
+			d.phase = "done"
+			d.result = {},
+		"bowler figures that do not add up to the balls": func(d: Dictionary) -> void: d.inn[0].wc[0].balls = int(d.inn[0].wc[0].balls) + 5,
+		"a dismissed batter at the crease": func(d: Dictionary) -> void: d.inn[d.cur].bc[int(d.inn[d.cur].striker)].state = "out",
+		"a bowler who is not in the XI": func(d: Dictionary) -> void: d.inn[d.cur].bowler = 11,
+		"a score that is text": func(d: Dictionary) -> void: d.inn[0].runs = "40",
+		"an unknown phase": func(d: Dictionary) -> void: d.phase = "paused",
+	}
+	var refused_all := true
+	var not_refused := ""
+	for cname in corrupt:
+		var cd: Dictionary = good_state.duplicate(true)
+		corrupt[cname].call(cd)
+		if CricketMatch.save_problem(cd) == "" or CricketMatch.valid_save(cd):
+			refused_all = false
+			not_refused += cname + "; "
+	req("Q-REC-09", "A saved match that passes its checksum but describes an impossible position is refused (12 kinds of damage, from negative runs and unaccounted wickets to a dismissed batter at the crease), while a real mid-innings save is accepted", sv_good and refused_all, "good=%s not_refused=[%s] %s" % [str(sv_good), not_refused, CricketMatch.save_problem(good_state)])
 	# 5. continuing a resumed match gives the same result as never stopping (checked on the real engine, with a real save file in between)
 	var shared_venue: Dictionary = G.new_match_for(2, 5, {"seed": 1, "diff": 1, "overs": 5}).s.venue.duplicate(true)     # new_match_for picks a random venue unless given one
 	var a: CricketMatch = G.new_match_for(2, 5, {"seed": 8300, "diff": 1, "overs": 5, "venue": shared_venue.duplicate(true)})

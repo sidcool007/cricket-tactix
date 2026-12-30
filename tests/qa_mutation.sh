@@ -193,4 +193,6 @@ mut M96-no-fall-back-team    src/engine/cal.gd '	if keep_one and c.player.mem.is
 mut M97-board-brief-in-slide src/engine/standing.gd '				brief_mod = 0.35 if (f.size() >= 3 and f.slice(-3).count("L") == 3) else 1.0' '				brief_mod = 1.0' calfmt Q-ACT-03
 mut M98-hundred-swaps-every-set src/engine/cricket_match.gd '		if inn.balls % Rules.end_balls(inn.rules) == 0:' '		if inn.balls % Rules.bpo(inn.rules) == 0:' calfmt Q-FMT-11
 mut M99-hundred-three-sets-in-a-row src/engine/cricket_match.gd 'int(inn.get("consec", 1)) >= int(inn.rules.get("max_consecutive", 99)):' 'false:' calfmt Q-FMT-11
+mut M100-wickets-need-no-batters src/engine/cricket_match.gd '		if outs != int(inn.wkts):' '		if false:' recovery Q-REC-09
+mut M101-crease-state-unchecked src/engine/cricket_match.gd '			if String(inn.bc[int(inn.striker)].state) != "in" or String(inn.bc[int(inn.non)].state) != "in":' '			if false:' recovery Q-REC-09
 echo; [ $FAILS -eq 0 ] && echo "ALL QA MUTATIONS CAUGHT" || echo "$FAILS NOT CAUGHT"; exit $((FAILS>0))
