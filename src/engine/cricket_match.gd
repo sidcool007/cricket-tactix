@@ -101,6 +101,21 @@ static func save_problem(d) -> String:
 			wsum += int(c.balls)
 		if not scen and not bool(inn.get("synthetic", false)) and wsum != int(inn.balls):
 			return "innings %d: the bowlers delivered %d balls but the innings has %d" % [k, wsum, int(inn.balls)]
+		var ex = inn.get("extras", {})
+		if typeof(ex) == TYPE_DICTIONARY:
+			var bat_runs := 0
+			for c in inn.bc:
+				bat_runs += int(c.get("runs", 0))
+			var extra_total: int = int(ex.get("w", 0)) + int(ex.get("nb", 0)) + int(ex.get("b", 0)) + int(ex.get("lb", 0)) + int(ex.get("pre", 0))
+			if bat_runs + extra_total != int(inn.runs):
+				return "innings %d: batters' runs %d plus extras %d do not make the innings total %d" % [k, bat_runs, extra_total, int(inn.runs)]
+			var bowl_runs := 0
+			for c in inn.wc:
+				bowl_runs += int(c.get("runs", 0))
+			if bowl_runs != int(inn.runs) - int(ex.get("b", 0)) - int(ex.get("lb", 0)) - int(ex.get("pre", 0)):
+				return "innings %d: the bowlers conceded %d but the innings total and its byes say %d" % [k, bowl_runs, int(inn.runs) - int(ex.get("b", 0)) - int(ex.get("lb", 0)) - int(ex.get("pre", 0))]
+		if typeof(inn.get("fow", [])) == TYPE_ARRAY and inn.fow.size() != int(inn.wkts):
+			return "innings %d: %d falls of wickets recorded for %d wickets" % [k, inn.fow.size(), int(inn.wkts)]
 	if d.phase == "done" and (typeof(d.result) != TYPE_DICTIONARY or d.result.is_empty()):
 		return "a finished match without a result"
 	return ""

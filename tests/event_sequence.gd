@@ -9,6 +9,8 @@ extends SceneTree
 ##     Hundred every ten balls)
 ##   - after a no-ball the next ball is a free hit and only a run-out can dismiss; a legal ball ends it
 ##   - a set/over end happens exactly on a legal ball whose count is a multiple of the set length
+##   - the scorecard adds up after every ball: batters' runs plus wides, no-balls, byes, leg-byes and any pre-match bucket equal the innings total; what the
+##     bowlers conceded equals the total less byes and leg-byes; the partnerships add up to the total; one fall of wicket is recorded per wicket
 ##   - an innings ends at the right ball and the result agrees with the scorecard: a chase ends the instant the target is reached (extras included) and
 ##     never before; ten wickets or the last legal ball end an innings that has not reached it; equal scores go to a super over (a tie only after three);
 ##     the winner, the margin in runs or wickets and the balls left are recomputed from the innings alone
@@ -117,6 +119,20 @@ func _referee(m: CricketMatch, b: Dictionary, ev: Dictionary, fmt: String, k: in
 	if String(ev.kind) != "wide":
 		chk(int(inn.bc[int(b.striker)].balls) - int(b.sb) == (1 if (legal or String(ev.kind) == "noball") else 0) or wicket, "the striker's balls not matched to the event", where)
 	_ending(m, b, ev, inn, fmt, where)
+	var bat_sum := 0
+	var bowl_sum := 0
+	for i in 11:
+		bat_sum += int(inn.bc[i].runs)
+		bowl_sum += int(inn.wc[i].runs)
+	var ex: Dictionary = inn.extras
+	var ex_sum: int = int(ex.w) + int(ex.nb) + int(ex.b) + int(ex.lb) + int(ex.pre)
+	chk(bat_sum + ex_sum == int(inn.runs), "batters' runs plus extras do not make the innings total", where + " %d + %d vs %d" % [bat_sum, ex_sum, int(inn.runs)])
+	chk(bowl_sum == int(inn.runs) - int(ex.b) - int(ex.lb) - int(ex.pre), "what the bowlers conceded does not match the total", where + " %d vs %d" % [bowl_sum, int(inn.runs) - int(ex.b) - int(ex.lb) - int(ex.pre)])
+	var part_sum: int = int(inn.part.runs)
+	for pp in inn.parts:
+		part_sum += int(pp.runs)
+	chk(part_sum == int(inn.runs) - int(ex.pre), "partnerships do not add up to the innings total", where + " %d vs %d" % [part_sum, int(inn.runs) - int(ex.pre)])
+	chk(inn.fow.size() == int(inn.wkts), "falls of wickets do not match the wickets", where)
 	var over_end: bool = bool(ev.over_end)
 	chk(over_end == (legal and int(inn.balls) % int(b.bpo) == 0), "a set end is not exactly a legal ball at a multiple of the set length", where)
 	if over_end:
