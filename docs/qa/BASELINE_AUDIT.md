@@ -40,3 +40,19 @@ Save-state semantic validation (`CricketMatch.valid_save` and its callers); an a
 animation (the event dictionary exists; whether every consumer reads only it is unverified); deterministic replay of a whole match from decisions;
 statistics reconciliation against the event history; match-ending edge cases; difficulty fairness; fielding effectiveness; dominant strategies;
 Android lifecycle, performance and release signing on real hardware.
+
+## Tests added in this programme (not yet in a gate run)
+`docs/qa/TEST_COVERAGE.md` is generated from an archived gate (`tools/qa_coverage.py`) and still describes G7; it is regenerated at the next gate, not edited by hand.
+Run on the current commit (quick suite `tests/all.sh`: ALL PASS, 13,678 engine checks, 221 module checks; event sequence 240 matches, 1,233,397 checks, no violations):
+
+| Check | What it proves | Planted bug that turns it red |
+|---|---|---|
+| Q-FMT-11 | Hundred: end change and strike every ten balls; no bowler three sets in a row; at most 20 balls | M98, M99 |
+| Q-FMT-12 | A tied Hundred is settled over five balls, a tied T20 over six | M102 |
+| Q-REC-09 | 12 kinds of impossible match save refused; a real save accepted | M100, M101 |
+| Q-REC-10 | An impossible but checksum-valid save is set aside and reported once | M103 |
+| `tests/event_sequence.gd` | Every delivery's event matches the state change it caused (runs, legal balls, wickets, bowler and striker balls, free hit, strike, set and end-change boundaries); innings and match endings agree with the scorecard; replay from the same decisions is byte-identical after every ball | planted Hundred strike bug and a wrong winning margin both turn it red (checked by hand; not in `qa_mutation.sh`) |
+| `tests/fuzz_formats.gd` | now also asserts every reached position passes `save_problem` | (false-rejection guard) |
+| `tests/ai_resolver.gd` | benchmark of the AI's probability model against the resolver (not a pass/fail gate) | n/a |
+
+Not extended: the Game-level "recorded once" path (statistics, achievements, Cup progress, rewards) relies on the existing Q-REC-01 to Q-REC-04.
