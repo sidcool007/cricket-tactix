@@ -928,7 +928,9 @@ func _sec_recovery() -> void:
 	var sv_good: bool = CricketMatch.save_problem(good_state) == "" and CricketMatch.valid_save(good_state)
 	var corrupt := {
 		"negative runs": func(d: Dictionary) -> void: d.inn[0].runs = -4,
-		"wickets that no batter accounts for": func(d: Dictionary) -> void: d.inn[0].wkts = int(d.inn[0].wkts) + 1,
+		"wickets that no batter accounts for": func(d: Dictionary) -> void:
+			d.inn[0].wkts = int(d.inn[0].wkts) + 1
+			d.inn[0].fow.append({"runs": 0, "wkts": int(d.inn[0].wkts)}),             # a matching fall of wicket, so only the batter count can give it away
 		"more balls than the format allows": func(d: Dictionary) -> void: d.inn[0].balls = 121,
 		"the same batter at both ends": func(d: Dictionary) -> void: d.inn[d.cur].non = d.inn[d.cur].striker,
 		"a team batting against itself": func(d: Dictionary) -> void: d.inn[0].bowl = d.inn[0].bat,
