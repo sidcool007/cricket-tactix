@@ -35,6 +35,24 @@ jobs:
           export XDG_DATA_HOME=$(mktemp -d)
           godot --headless --path . --script res://tests/cup_integrity.gd | tee cup.log
           grep -q 'CUP INTEGRITY OK' cup.log
+      - name: Rules and design specification
+        run: |
+          export XDG_DATA_HOME=$(mktemp -d)
+          godot --headless --path . --script res://tests/spec_rules.gd | tee spec.log
+          grep -q 'SPEC SUMMARY .* 0 failed' spec.log
+      - name: Module QA checks (saves, recovery, careers, formats, calendar)
+        run: |
+          export XDG_DATA_HOME=$(mktemp -d)
+          godot --headless --path . --script res://tests/qa_modules.gd | tee qa.log
+          grep -q 'QA SUMMARY .* 0 failed' qa.log
+      - name: Format fuzzer (every format, Test referee, save check after every ball)
+        run: |
+          godot --headless --path . --script res://tests/fuzz_formats.gd -- 8 | tee fz.log
+          grep -q 'FUZZF RESULT: no violations' fz.log
+      - name: Event-sequence referee and deterministic replay
+        run: |
+          godot --headless --path . --script res://tests/event_sequence.gd -- 3 | tee es.log
+          grep -q 'EVSEQ RESULT: no violations' es.log
       - name: Mutation check (deliberate bugs must be caught by the suite)
         run: tests/mutation_check.sh
 

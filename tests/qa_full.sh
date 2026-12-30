@@ -7,8 +7,11 @@
 cd "$(dirname "$0")/.." || exit 2
 L=${1:?evidence label}
 F=build/qa-final; PART=${PART:-0}
+# A gate result is only evidence for the commit it ran on: refuse to start with tracked changes (untracked files are recorded, not allowed to hide changes).
+if [ -n "$(git status --porcelain --untracked-files=no)" ]; then echo "refusing: tracked files are modified; commit first so the evidence names a real commit"; git status --short --untracked-files=no | head; exit 2; fi
 [ "$PART" != 2 ] && [ "$PART" != 3 ] && rm -rf $F
 mkdir -p $F
+[ "$PART" = 0 ] || [ "$PART" = 1 ] && { echo "commit $(git rev-parse HEAD)"; echo "tracked_files_modified 0"; echo "godot $(godot --version 2>/dev/null)"; echo "command PART=$PART tests/qa_full.sh $L"; echo "started $(date -u +%FT%TZ)"; echo "environment headless Linux container, no physical device"; } > $F/START.txt
 ST=()
 [ "$PART" = 2 ] && [ -f $F/stages.txt ] && mapfile -t ST < $F/stages.txt
 # PART=3 re-runs only the two mutation stages after a mutation was corrected: it keeps the rows of every stage that already ran (from GATE.txt)
