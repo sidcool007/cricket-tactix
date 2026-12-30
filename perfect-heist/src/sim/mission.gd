@@ -3,6 +3,7 @@ extends RefCounted
 
 const MapGrid = preload("res://src/sim/map_grid.gd")
 const Guard = preload("res://src/sim/guard.gd")
+const Camera = preload("res://src/sim/camera.gd")
 
 var data: Dictionary
 var id: String
@@ -35,4 +36,10 @@ func make_guards() -> Array:
 	var out := []
 	for gd in data.get("guards", []):
 		out.append(Guard.create(grid, gd))
+	return out
+
+func make_cameras() -> Array:
+	var out := []
+	for cd in data.get("cameras", []):
+		out.append(Camera.create(cd))
 	return out

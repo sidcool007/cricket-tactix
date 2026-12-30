@@ -25,6 +25,11 @@ static func run(mission, plan) -> Dictionary:
 
 static func debrief(sim) -> Dictionary:
 	var d := {"succeeded": [], "failed": [], "first_mistake": "", "timeline": [], "suggestion": ""}
+	if sim.has_key:
+		d["succeeded"].append("Keycard acquired.")
+	for cam in sim.cameras:
+		if cam.disabled:
+			d["succeeded"].append("Camera %s disabled." % cam.id)
 	if sim.target_acquired:
 		d["succeeded"].append("Target acquired.")
 	for e in sim.events:
@@ -36,14 +41,14 @@ static func debrief(sim) -> Dictionary:
 	var c: Dictionary = sim.cause
 	match c.get("reason", ""):
 		"detected":
-			d["failed"].append("Detected by %s at tick %d: you were at (%d,%d), distance %d from it; suspicion %d -> %d (limit %d)." % [
-				c["guard"], c["tick"], c["player_pos"].x, c["player_pos"].y, c["dist"],
+			d["failed"].append("Detected by %s %s at tick %d: you were at (%d,%d), distance %d from it; suspicion %d -> %d (limit %d)." % [
+				c.get("kind", "guard"), c["guard"], c["tick"], c["player_pos"].x, c["player_pos"].y, c["dist"],
 				c["suspicion_before"], c["suspicion_after"], sim.mission.suspicion_threshold])
 			for e in sim.events:
 				if e["type"] == "sighted" and e.get("guard", "") == c["guard"]:
 					d["first_mistake"] = "First sighted by %s at tick %d at (%d,%d)." % [c["guard"], e["tick"], e["player_pos"].x, e["player_pos"].y]
 					break
-			d["suggestion"] = "Inspect %s's patrol and view cone around tick %d, then change your route or timing." % [c["guard"], c["tick"]]
+			d["suggestion"] = "Inspect %s's %s and view cone around tick %d, then change your route or timing." % [c["guard"], "rotation" if c.get("kind", "") == "camera" else "patrol", c["tick"]]
 		"contact":
 			d["failed"].append("Physical contact with %s at tick %d at (%d,%d)." % [c["guard"], c["tick"], c["player_pos"].x, c["player_pos"].y])
 			d["first_mistake"] = "You were standing on %s's patrol path at (%d,%d) when it arrived." % [c["guard"], c["player_pos"].x, c["player_pos"].y]

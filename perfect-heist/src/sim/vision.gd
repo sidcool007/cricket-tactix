@@ -14,7 +14,7 @@ static func line_of_sight(grid, a: Vector2i, b: Vector2i) -> bool:
 	var err := dx + dy
 	while true:
 		if not (x0 == a.x and y0 == a.y) and not (x0 == b.x and y0 == b.y):
-			if grid.is_wall(Vector2i(x0, y0)):
+			if grid.is_opaque(Vector2i(x0, y0)):
 				return false
 		if x0 == b.x and y0 == b.y:
 			break

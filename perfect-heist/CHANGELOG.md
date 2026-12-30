@@ -1,5 +1,14 @@
 # Changelog — Perfect Heist
 
+## 0.2.0 — Milestone 3 content + playable UI
+- Cameras (rotation, blind phases, panel disable), doors, locked doors and keycards; key-aware pathfinding/validation.
+- Missions `m2_back_office` and `m3_vault`, each with reference solutions, known failures and alternative-approach checks.
+  Design fix: m3's first camera made the panel mandatory; added a blind phase so timing also works.
+- Solver ~13x faster (clone no longer rebuilds patrol paths); solver/test data now per mission (`alt_bans`).
+- Godot UI: board renderer with vision overlays, planner (tap-to-route + actions), patrol scrubber, execution playback, debrief.
+- Fixes found by running it: debrief format-string bug for camera detections; trace seek past the end; dropdown not syncing.
+- 160 tests (was 80), incl. planner, preview-vs-sim agreement and a UI smoke test.
+
 ## 0.1.0 — Milestone 1 core
 - Tick-based deterministic simulation: map grid, BFS pathfinding, cone + Bresenham line-of-sight vision, looping guard
   patrols, suspicion-meter detection, contact rule, fixed update order.

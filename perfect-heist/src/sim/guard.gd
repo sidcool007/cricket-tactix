@@ -21,7 +21,7 @@ static func create(grid, def: Dictionary):
 	for p in def["patrol"]:
 		pts.append(Vector2i(int(p[0]), int(p[1])))
 	for i in pts.size():
-		var seg = Pathfinding.path(grid, pts[i], pts[(i + 1) % pts.size()])
+		var seg = Pathfinding.path(grid, pts[i], pts[(i + 1) % pts.size()], true)
 		assert(seg != null, "guard %s patrol waypoints not connected" % g.id)
 		if i == 0:
 			g.cells.append(pts[0])

@@ -1,5 +1,6 @@
 ## MapGrid: tile map parsed from ASCII rows. Pure data, no rendering.
-## Legend: '#' wall, '.' floor, 'S' entry, 'X' exit, 'T' target.
+## Legend: '#' wall, '.' floor, 'S' entry, 'X' exit, 'T' target, 'D' door (walkable, blocks sight),
+## 'L' locked door (blocks sight; player needs the keycard, guards pass), 'K' keycard pickup.
 extends RefCounted
 
 const WALL := "#"
@@ -11,6 +12,7 @@ var rows: Array = []
 var entry := Vector2i(-1, -1)
 var exit_cell := Vector2i(-1, -1)
 var target := Vector2i(-1, -1)
+var key_cell := Vector2i(-1, -1)
 
 static func from_rows(map_rows: Array):
 	var g = load("res://src/sim/map_grid.gd").new()
@@ -24,6 +26,7 @@ static func from_rows(map_rows: Array):
 				"S": g.entry = Vector2i(x, y)
 				"X": g.exit_cell = Vector2i(x, y)
 				"T": g.target = Vector2i(x, y)
+				"K": g.key_cell = Vector2i(x, y)
 	return g
 
 func in_bounds(c: Vector2i) -> bool:
@@ -35,5 +38,13 @@ func tile(c: Vector2i) -> String:
 func is_wall(c: Vector2i) -> bool:
 	return tile(c) == WALL
 
-func is_walkable(c: Vector2i) -> bool:
-	return in_bounds(c) and not is_wall(c)
+## Walls and doors block line of sight.
+func is_opaque(c: Vector2i) -> bool:
+	var t := tile(c)
+	return t == "#" or t == "D" or t == "L"
+
+## `has_key`: whether the mover can pass locked doors (guards always can).
+func is_walkable(c: Vector2i, has_key := false) -> bool:
+	if not in_bounds(c) or is_wall(c):
+		return false
+	return tile(c) != "L" or has_key

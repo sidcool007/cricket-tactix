@@ -275,5 +275,39 @@
     }
    ]
   }
+ ],
+ "alt_bans": [
+  {
+   "name": "no central door",
+   "cells": [
+    [
+     7,
+     4
+    ]
+   ]
+  },
+  {
+   "name": "no north door",
+   "cells": [
+    [
+     7,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "both doors banned (sanity)",
+   "cells": [
+    [
+     7,
+     1
+    ],
+    [
+     7,
+     4
+    ]
+   ],
+   "expect_solvable": false
+  }
  ]
 }

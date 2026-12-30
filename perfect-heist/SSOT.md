@@ -44,6 +44,26 @@ proving multiple approaches.
 ## Failure explanation
 Every failure has a structured `cause` and a debrief: what failed, first sighting, detection timeline, a non-spoiler suggestion.
 
+## Security systems (Milestone 3)
+- **Cameras**: fixed position (usually a wall cell), rotate through `facings`, `hold` ticks each, same cone/LOS/suspicion rules as
+  guards. A facing into a wall is a blind phase. Optional `panel` cell: standing there, a `disable` action turns the camera off
+  permanently (its suspicion resets).
+- **Doors**: `D` blocks sight, walkable. `L` locked: blocks sight, impassable for the player until the keycard is held; guards pass.
+  `K` keycard: `pickup` standing on it. The validator and pathfinding are key-aware.
+- Detection reports whether a guard or a camera caused it (`kind`).
+
+## Missions
+`m1_gallery` (patrol, line of sight), `m2_back_office` (door, keycard, camera + panel, corridor guard), `m3_vault`
+(two guards, camera, keycard, locked vault). All declare reference solutions (stable tick counts), known failures and
+`alt_bans` (approaches that must stay solvable). A mission must not require a single hidden approach: m3's camera has a
+blind phase so timing is a valid alternative to the panel.
+
+## Front end
+`src/ui/` (board renderer + main screen) and `src/app/` (Planner, Preview) are presentation/controller only. Planner validates
+every action before accepting it. Vision overlays call the simulation's own `Vision.visible_cells`. Plan phase has a tick
+scrubber (study patrols/cameras with no player), execution plays the recorded trace with pause/step/speed, then a debrief.
+Coverage is shown by hatching as well as colour; guards are triangles pointing at their facing.
+
 ## Deferred (per GDD §2/§11/§17)
-Cameras, doors, equipment, intelligence points, contingency tokens (needs A/B experiment), hiding, multiple characters,
+Intelligence points, contingency tokens (needs A/B experiment), hiding, multiple characters,
 replay UI, campaign, saves, procedural missions, UI/audio, Android export.

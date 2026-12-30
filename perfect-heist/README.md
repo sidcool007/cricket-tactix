@@ -4,19 +4,28 @@ Offline-first tactical heist planning puzzle (Godot 4.3 / GDScript). Plan a rout
 Design source: the Perfect Heist GDD; decisions in [SSOT.md](SSOT.md).
 
 ## Status
-**Milestone 1 (basic stealth) core + the headless part of Milestone 2 (plan validation, execution, trace) are implemented
-and tested.** There is no UI, audio or Android build yet, so M2's "player can build a plan in an interface" and M1's "vision is
-visually understandable" are **not** yet verified. See [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+Milestones 1-3 of the GDD are implemented in a playable prototype: tick-based stealth simulation, planner UI with execution
+playback and debrief, cameras, doors, keycards, and three solver-validated missions. 160 headless tests pass. UI was checked by
+rendered screenshots (`docs/screenshots/`), **not** by human playtesting, so enjoyment/readability are unproven. Not built:
+equipment, intelligence points, contingency experiment (M4), audio, campaign/saves, Android export. See [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+
+![Planned route, Back Office](docs/screenshots/3_planned.png)
+![Failure debrief, The Vault](docs/screenshots/6_fail.png)
+
+## Play
+Open `perfect-heist/` in Godot 4.3 and run. Tap the map to add moves, use the action buttons, drag the slider to study patrols,
+press EXECUTE PLAN.
 
 ## Run the tests
 ```
 GODOT=/path/to/godot-4.3 ./run_tests.sh      # or put `godot` on PATH
 ```
-Godot 4.3 headless is all that is needed. Tools in `tools/` (`explore.gd`, `gen_reference.gd`, `try_plan.gd`) are run with
-`godot --headless --path . -s res://tools/<name>.gd -- <mission_id>`.
+Godot 4.3 headless is all that is needed. `tools/analyze.gd <mission_id>` runs the solver, alternatives and reference plans for a mission (use it to author missions);
+`tools/shot.gd` renders screenshots (needs `xvfb-run` and `--rendering-driver opengl3`).
 
 ## Layout
-- `src/sim/` — `map_grid`, `pathfinding`, `vision`, `guard`, `mission`, `simulation` (authoritative engine), `plan`,
+- `src/sim/` — `map_grid`, `pathfinding`, `vision`, `guard`, `camera`, `mission`, `simulation` (authoritative engine), `plan`,
   `plan_validator`, `executor` (run + debrief), `solver` (automated mission validation).
-- `missions/` — external JSON missions (`m1_gallery`).
+- `src/app/` planner + preview controllers; `src/ui/` board renderer and main screen.
+- `missions/` — external JSON missions (`m1_gallery`, `m2_back_office`, `m3_vault`).
 - `tests/run_tests.gd` — unit, integration, determinism and mission tests.

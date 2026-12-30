@@ -11,6 +11,8 @@ const PlanValidator = preload("res://src/sim/plan_validator.gd")
 const Executor = preload("res://src/sim/executor.gd")
 const Simulation = preload("res://src/sim/simulation.gd")
 const Solver = preload("res://src/sim/solver.gd")
+const Planner = preload("res://src/app/planner.gd")
+const Preview = preload("res://src/app/preview.gd")
 
 var passed := 0
 var failed := 0
@@ -26,6 +28,9 @@ func small_mission(rows: Array, guards: Array = [], rules: Dictionary = {}):
 	return Mission.from_dict({"id": "t", "map": rows, "guards": guards, "rules": rules})
 
 func _init() -> void:
+	_run()
+
+func _run() -> void:
 	test_pathfinding()
 	test_vision()
 	test_guard_patrol()
@@ -33,7 +38,9 @@ func _init() -> void:
 	test_contact()
 	test_validator()
 	test_determinism_and_replay()
-	test_mission_gallery()
+	test_cameras_doors_keys()
+	test_missions()
+	await test_app_layer()
 	print("\n%d passed, %d failed" % [passed, failed])
 	quit(1 if failed > 0 else 0)
 
@@ -178,27 +185,142 @@ func test_determinism_and_replay() -> void:
 	s.step({"type": "wait"}); c.step({"type": "wait"})
 	check(s.state_key() == c.state_key() and str(s.trace) == str(c.trace), "clone evolves identically")
 
-func test_mission_gallery() -> void:
-	print("mission m1_gallery")
-	var m = Mission.load_file("res://missions/m1_gallery.json")
-	check(m.grid.entry != Vector2i(-1, -1) and m.grid.exit_cell != Vector2i(-1, -1) and m.grid.target != Vector2i(-1, -1), "entry/exit/target present")
-	check(Pathfinding.path(m.grid, m.grid.entry, m.grid.target) != null, "target reachable")
-	check(Pathfinding.path(m.grid, m.grid.target, m.grid.exit_cell) != null, "exit reachable from target")
-	for ref in m.data["reference_solutions"]:
-		var r := Executor.run(m, Plan.from_array(ref["actions"]))
-		check(r["valid"] and r["outcome"] == "success", "reference '%s' succeeds" % ref["name"])
-		check(r.get("ticks", -1) == int(ref["ticks"]), "reference '%s' tick count stable" % ref["name"])
-	for bad in m.data["known_failures"]:
-		var r := Executor.run(m, Plan.from_array(bad["actions"]))
-		check(r["valid"] and r["outcome"] == "failure" and r["cause"]["reason"] == bad["expect_reason"], "known failure '%s' fails as '%s'" % [bad["name"], bad["expect_reason"]])
-		check(not r["debrief"]["failed"].is_empty() and r["debrief"]["first_mistake"] != "", "debrief explains '%s'" % bad["name"])
-	# Automated search: solvable, and multiple distinct approaches (door bans).
-	var any = Solver.solve(m)
-	check(any["solved"], "solver finds a solution")
-	check(any["ticks"] <= 29, "solver fastest <= reference")
-	check(Solver.solve(m, [Vector2i(7, 4)])["solved"], "solvable without central door")
-	check(Solver.solve(m, [Vector2i(7, 1)])["solved"], "solvable without north door")
-	check(not Solver.solve(m, [Vector2i(7, 1), Vector2i(7, 4)])["solved"], "no solution if both doors banned (sanity)")
-	# Plans are judged by rules, not by matching a reference: a plan differing from all references is accepted.
-	var odd := Executor.run(m, Plan.from_array([{"type": "move_to", "cell": [1, 1]}, {"type": "wait", "ticks": 1}, {"type": "move_to", "cell": [1, 7]}, {"type": "exit"}]))
+func test_missions() -> void:
+	for id in ["m1_gallery", "m2_back_office", "m3_vault"]:
+		print("mission ", id)
+		var m = Mission.load_file("res://missions/%s.json" % id)
+		var g = m.grid
+		check(g.entry != Vector2i(-1, -1) and g.exit_cell != Vector2i(-1, -1) and g.target != Vector2i(-1, -1), id + ": entry/exit/target present")
+		check(not m.data["reference_solutions"].is_empty(), id + ": has reference solutions")
+		for ref in m.data["reference_solutions"]:
+			var r := Executor.run(m, Plan.from_array(ref["actions"]))
+			check(r["valid"] and r["outcome"] == "success", "%s: reference '%s' succeeds" % [id, ref["name"]])
+			check(r.get("ticks", -1) == int(ref["ticks"]), "%s: reference '%s' tick count stable" % [id, ref["name"]])
+		for bad in m.data["known_failures"]:
+			var r := Executor.run(m, Plan.from_array(bad["actions"]))
+			check(r["valid"] and r["outcome"] == "failure" and r["cause"]["reason"] == bad["expect_reason"], "%s: known failure '%s' fails as '%s'" % [id, bad["name"], bad["expect_reason"]])
+			check(not r["debrief"]["failed"].is_empty() and r["debrief"]["first_mistake"] != "", "%s: debrief explains '%s'" % [id, bad["name"]])
+		# Automated search: solvable, no reference slower than... and every declared alternative approach is solvable.
+		var any = Solver.solve(m)
+		check(any["solved"], id + ": solver finds a solution")
+		var fastest := 9999
+		for ref in m.data["reference_solutions"]:
+			fastest = mini(fastest, int(ref["ticks"]))
+		check(any["solved"] and any["ticks"] <= fastest, id + ": solver fastest <= every reference")
+		for b in m.data.get("alt_bans", []):
+			var cells: Array = []
+			for c in b["cells"]:
+				cells.append(Vector2i(int(c[0]), int(c[1])))
+			var expect: bool = b.get("expect_solvable", true)
+			check(Solver.solve(m, cells)["solved"] == expect, "%s: '%s' solvable == %s" % [id, b["name"], expect])
+	var odd := Executor.run(Mission.load_file("res://missions/m1_gallery.json"), Plan.from_array([{"type": "move_to", "cell": [1, 1]}, {"type": "move_to", "cell": [1, 7]}, {"type": "exit"}]))
 	check(odd["outcome"] == "invalid", "exit without target is invalid, not merely 'different'")
+
+func test_cameras_doors_keys() -> void:
+	print("cameras / doors / keys")
+	# Camera rotation is deterministic: hold 2, facings E then W.
+	var rows := ["#########", "#S......#", "#########"]
+	var cam := {"id": "c", "pos": [0, 1], "facings": [[1, 0], [-1, 0]], "hold": 2, "range": 8, "panel": [3, 1]}
+	var m = Mission.from_dict({"id": "t", "map": rows, "cameras": [cam], "rules": {"suspicion_threshold": 99, "close_range": 0}})
+	var s = Simulation.new(m)
+	var seq := []
+	for i in 6:
+		s.step({"type": "wait"})
+		seq.append(s.cameras[0].facing.x)
+	check(seq == [1, -1, -1, 1, 1, -1], "camera rotation sequence %s" % [seq])
+	# Seen by camera facing east, not seen while it faces west (behind it nothing to see; cone excludes behind).
+	var s2 = Simulation.new(m)
+	s2.step({"type": "wait"})
+	check(s2.cameras[0].suspicion == 1, "camera sees player in its cone")
+	s2.step({"type": "wait"}); s2.step({"type": "wait"})
+	check(s2.cameras[0].suspicion == 0 and not s2.cameras[0].sees_player, "camera facing away: suspicion decays")
+	# Detection by camera is attributed to the camera.
+	var m2 = Mission.from_dict({"id": "t", "map": rows, "cameras": [{"id": "c", "pos": [0, 1], "facings": [[1, 0]], "hold": 2, "range": 8}], "rules": {"suspicion_threshold": 3, "close_range": 0}})
+	var s3 = Simulation.new(m2)
+	for i in 3:
+		s3.step({"type": "wait"})
+	check(s3.done and s3.cause["reason"] == "detected" and s3.cause["kind"] == "camera" and s3.cause["guard"] == "c", "camera detection reported with kind=camera")
+	# Disable from panel.
+	var s4 = Simulation.new(m)
+	s4.player = Vector2i(3, 1)
+	s4.step({"type": "disable", "camera": "c"})
+	check(s4.cameras[0].disabled and s4.cameras[0].suspicion == 0, "camera disabled at panel")
+	for i in 5:
+		s4.step({"type": "wait"})
+	check(not s4.done and s4.cameras[0].suspicion == 0, "disabled camera never detects")
+	var s5 = Simulation.new(m)
+	s5.step({"type": "disable", "camera": "c"})
+	check(s5.done and s5.cause["reason"] == "disable_off_panel", "disable off panel fails")
+	# Locked door / keycard.
+	var km = Mission.from_dict({"id": "k", "map": ["#######", "#SK.L.#", "#######"], "rules": {}})
+	check(km.grid.is_walkable(Vector2i(4, 1), true) and not km.grid.is_walkable(Vector2i(4, 1), false), "locked door passable only with key")
+	check(Pathfinding.path(km.grid, Vector2i(1, 1), Vector2i(5, 1), false) == null, "no path through locked door without key")
+	check(Pathfinding.path(km.grid, Vector2i(1, 1), Vector2i(5, 1), true).size() == 4, "path through locked door with key")
+	var s6 = Simulation.new(km)
+	s6.step({"type": "move", "dir": Vector2i(1, 0)})
+	s6.step({"type": "pickup"})
+	check(s6.has_key and s6.events.any(func(e): return e["type"] == "key_acquired"), "pickup grants key and logs event")
+	s6.step({"type": "move", "dir": Vector2i(1, 0)}); s6.step({"type": "move", "dir": Vector2i(1, 0)})
+	check(not s6.done and s6.player == Vector2i(4, 1), "can step onto locked door with key")
+	var s7 = Simulation.new(km)
+	s7.step({"type": "pickup"})
+	check(s7.done and s7.cause["reason"] == "pickup_off_key", "pickup off key fails")
+	# Doors block sight.
+	var dm = Mission.from_dict({"id": "d", "map": ["#######", "#.D..S#", "#######"], "guards": [{"id": "g", "patrol": [[1, 1], [1, 1]], "vision_range": 9}], "rules": {}})
+	var sd = Simulation.new(dm)
+	sd.step({"type": "wait"})
+	check(sd.guards[0].suspicion == 0, "closed door blocks line of sight")
+	# Validator for new actions.
+	var vm = Mission.load_file("res://missions/m2_back_office.json")
+	var V = PlanValidator
+	check(not V.validate(vm, Plan.from_array([{"type": "move_to", "cell": [12, 3]}, {"type": "exit"}])).is_empty(), "locked door cell rejected without key")
+	check(V.validate(vm, Plan.from_array([{"type": "pickup"}])).size() >= 1, "pickup off key rejected")
+	check(V.validate(vm, Plan.from_array([{"type": "disable", "camera": "nope"}])).size() >= 1, "unknown camera rejected")
+	var e := V.validate(vm, Plan.from_array([{"type": "disable", "camera": "c1"}]))
+	check(e.size() >= 1 and e[0].contains("panel"), "disable-off-panel error mentions panel")
+	var ok := V.validate(vm, Plan.from_array([{"type": "move_to", "cell": [7, 1]}, {"type": "pickup"}, {"type": "move_to", "cell": [16, 3]}, {"type": "acquire"}, {"type": "move_to", "cell": [1, 6]}, {"type": "exit"}]))
+	check(ok.is_empty(), "key makes locked door reachable in validation: %s" % [ok])
+
+func test_app_layer() -> void:
+	print("planner / preview / UI smoke")
+	var m = Mission.load_file("res://missions/m2_back_office.json")
+	var pl = Planner.new(m)
+	check(pl.try_move_to(Vector2i(0, 0)) != "", "planner rejects wall")
+	check(pl.actions.is_empty(), "rejected action leaves plan unchanged")
+	check(pl.try_move_to(Vector2i(12, 3)) != "", "planner rejects locked door without key")
+	check(pl.try_append({"type": "acquire"}) != "", "planner rejects acquire off target")
+	check(pl.try_move_to(Vector2i(7, 1)) == "" and pl.try_append({"type": "pickup"}) == "", "planner accepts legal move + pickup")
+	check(pl.has_key() and pl.virtual_pos() == Vector2i(7, 1), "planner tracks key and virtual position")
+	check(pl.try_move_to(Vector2i(16, 3)) == "", "locked door becomes passable after pickup in planner")
+	check(not pl.is_complete() and pl.completion_hint() != "", "incomplete plan reports what is missing")
+	pl.undo(); pl.undo(); pl.undo()
+	check(pl.actions.is_empty(), "undo removes actions")
+	# Preview must agree with the authoritative simulation (same guard/camera positions at every tick).
+	var ref = m.data["reference_solutions"][0]
+	var res := Executor.run(m, Plan.from_array(ref["actions"]))
+	var agree := true
+	for t in [0, 5, 13, 29, res["ticks"]]:
+		var snap: Dictionary = Preview.snapshot(m, t)
+		var tr: Dictionary = res["trace"][t]
+		for i in snap["guards"].size():
+			agree = agree and snap["guards"][i]["pos"] == tr["guards"][i]["pos"] and snap["guards"][i]["facing"] == tr["guards"][i]["facing"]
+		agree = agree and snap["cameras"][0]["facing"] == tr["cameras"][0]["facing"]
+	check(agree, "Preview agrees with simulation trace")
+	# UI smoke test: build the real scene, plan, execute, finish.
+	var main = load("res://src/ui/main.tscn").instantiate()
+	root.add_child(main)
+	await process_frame
+	main.load_mission("m3_vault")
+	for a in main.mission.data["reference_solutions"][0]["actions"]:
+		check(main.planner.try_append(a) == "", "UI planner accepts reference step")
+	main._refresh_plan()
+	main._execute()
+	check(main.mode == main.Mode.RUN, "UI enters RUN mode")
+	main._advance_to(100000.0)
+	check(main.mode == main.Mode.RESULT and main.message.text == "MISSION SUCCESS", "UI reaches success result")
+	main.load_mission("m1_gallery")
+	for a in main.mission.data["known_failures"][0]["actions"]:
+		main.planner.try_append(a)
+	main._execute(); main._advance_to(100000.0)
+	check(main.message.text == "MISSION FAILED" and main.detail.text.contains("First critical mistake"), "UI shows failure debrief")
+	main.queue_free()

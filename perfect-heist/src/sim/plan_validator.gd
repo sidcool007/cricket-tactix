@@ -11,6 +11,7 @@ static func validate(mission, plan) -> Array:
 	var errs: Array = []
 	var pos: Vector2i = mission.grid.entry
 	var acquired := false
+	var key := false
 	var exited := false
 	if plan.actions.is_empty():
 		return ["Plan is empty."]
@@ -26,10 +27,10 @@ static func validate(mission, plan) -> Array:
 					errs.append("Step %d: move_to needs a cell [x, y]." % n)
 					continue
 				var c := Plan.cell_of(a)
-				if not mission.grid.is_walkable(c):
-					errs.append("Step %d: (%d,%d) is a wall or outside the map." % [n, c.x, c.y])
+				if not mission.grid.is_walkable(c, key):
+					errs.append("Step %d: (%d,%d) is a wall, a locked door you cannot open yet, or outside the map." % [n, c.x, c.y])
 					continue
-				if Pathfinding.path(mission.grid, pos, c) == null:
+				if Pathfinding.path(mission.grid, pos, c, key) == null:
 					errs.append("Step %d: (%d,%d) cannot be reached from (%d,%d)." % [n, c.x, c.y, pos.x, pos.y])
 					continue
 				pos = c
@@ -42,6 +43,20 @@ static func validate(mission, plan) -> Array:
 					errs.append("Step %d: acquire requires standing on the target (%d,%d); you are at (%d,%d)." % [n, mission.grid.target.x, mission.grid.target.y, pos.x, pos.y])
 				else:
 					acquired = true
+			"pickup":
+				if pos != mission.grid.key_cell:
+					errs.append("Step %d: pickup requires standing on the keycard (%d,%d); you are at (%d,%d)." % [n, mission.grid.key_cell.x, mission.grid.key_cell.y, pos.x, pos.y])
+				else:
+					key = true
+			"disable":
+				var cam_ok := false
+				for cd in mission.data.get("cameras", []):
+					if cd["id"] == a.get("camera", ""):
+						cam_ok = true
+						if not cd.has("panel") or Vector2i(int(cd["panel"][0]), int(cd["panel"][1])) != pos:
+							errs.append("Step %d: camera %s can only be disabled from its panel; you are at (%d,%d)." % [n, cd["id"], pos.x, pos.y])
+				if not cam_ok:
+					errs.append("Step %d: unknown camera '%s'." % [n, a.get("camera", "")])
 			"exit":
 				if pos != mission.grid.exit_cell:
 					errs.append("Step %d: exit requires standing on the exit (%d,%d); you are at (%d,%d)." % [n, mission.grid.exit_cell.x, mission.grid.exit_cell.y, pos.x, pos.y])
