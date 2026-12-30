@@ -1,9 +1,94 @@
 {
- "id": "m1_gallery",
- "name": "The Gallery",
+ "alt_bans": [
+  {
+   "cells": [
+    [
+     7,
+     4
+    ]
+   ],
+   "name": "no central door"
+  },
+  {
+   "cells": [
+    [
+     7,
+     1
+    ]
+   ],
+   "name": "no north door"
+  },
+  {
+   "cells": [
+    [
+     7,
+     1
+    ],
+    [
+     7,
+     4
+    ]
+   ],
+   "expect_solvable": false,
+   "name": "both doors banned (sanity)"
+  }
+ ],
  "briefing": "Steal the exhibit from the east hall and leave through the service door where you came in. One guard patrols the east hall; walls block his sight.",
- "learning_outcome": "Guards see in a cone, walls block sight, and timing matters.",
  "difficulty": 1,
+ "guards": [
+  {
+   "id": "g1",
+   "patrol": [
+    [
+     9,
+     5
+    ],
+    [
+     13,
+     5
+    ],
+    [
+     13,
+     2
+    ],
+    [
+     9,
+     2
+    ]
+   ],
+   "vision_range": 5
+  }
+ ],
+ "id": "m1_gallery",
+ "known_failures": [
+  {
+   "actions": [
+    {
+     "cell": [
+      11,
+      3
+     ],
+     "type": "move_to"
+    },
+    {
+     "type": "acquire"
+    },
+    {
+     "cell": [
+      1,
+      7
+     ],
+     "type": "move_to"
+    },
+    {
+     "type": "exit"
+    }
+   ],
+   "expect_reason": "detected",
+   "name": "naive shortest path"
+  }
+ ],
+ "learning_outcome": "Guards see in a cone, walls block sight, and timing matters.",
  "map": [
   "################",
   "#S.............#",
@@ -15,299 +100,356 @@
   "#X.....#.......#",
   "################"
  ],
- "guards": [
+ "name": "The Gallery",
+ "reference_solutions": [
   {
-   "id": "g1",
-   "vision_range": 7,
-   "patrol": [
-    [
-     9,
-     4
-    ],
-    [
-     13,
-     4
-    ],
-    [
-     13,
-     2
-    ],
-    [
-     9,
-     2
-    ]
-   ]
+   "actions": [
+    {
+     "cell": [
+      6,
+      1
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      6,
+      4
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      5,
+      4
+     ],
+     "type": "move_to"
+    },
+    {
+     "ticks": 1,
+     "type": "wait"
+    },
+    {
+     "cell": [
+      8,
+      4
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      8,
+      3
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      11,
+      3
+     ],
+     "type": "move_to"
+    },
+    {
+     "type": "acquire"
+    },
+    {
+     "cell": [
+      10,
+      3
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      10,
+      5
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      8,
+      5
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      8,
+      4
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      5,
+      4
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      5,
+      6
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      1,
+      6
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      1,
+      7
+     ],
+     "type": "move_to"
+    },
+    {
+     "type": "exit"
+    }
+   ],
+   "name": "fastest approach",
+   "ticks": 36
+  },
+  {
+   "actions": [
+    {
+     "cell": [
+      6,
+      1
+     ],
+     "type": "move_to"
+    },
+    {
+     "ticks": 1,
+     "type": "wait"
+    },
+    {
+     "cell": [
+      6,
+      4
+     ],
+     "type": "move_to"
+    },
+    {
+     "ticks": 1,
+     "type": "wait"
+    },
+    {
+     "cell": [
+      6,
+      1
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      7,
+      1
+     ],
+     "type": "move_to"
+    },
+    {
+     "ticks": 1,
+     "type": "wait"
+    },
+    {
+     "cell": [
+      8,
+      1
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      8,
+      3
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      11,
+      3
+     ],
+     "type": "move_to"
+    },
+    {
+     "type": "acquire"
+    },
+    {
+     "cell": [
+      8,
+      3
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      8,
+      1
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      1,
+      1
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      1,
+      7
+     ],
+     "type": "move_to"
+    },
+    {
+     "type": "exit"
+    }
+   ],
+   "name": "without: no central door",
+   "ticks": 42
+  },
+  {
+   "actions": [
+    {
+     "cell": [
+      1,
+      2
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      5,
+      2
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      5,
+      4
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      6,
+      4
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      5,
+      4
+     ],
+     "type": "move_to"
+    },
+    {
+     "ticks": 1,
+     "type": "wait"
+    },
+    {
+     "cell": [
+      8,
+      4
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      8,
+      3
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      11,
+      3
+     ],
+     "type": "move_to"
+    },
+    {
+     "type": "acquire"
+    },
+    {
+     "cell": [
+      10,
+      3
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      10,
+      5
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      8,
+      5
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      8,
+      4
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      5,
+      4
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      5,
+      6
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      1,
+      6
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      1,
+      7
+     ],
+     "type": "move_to"
+    },
+    {
+     "type": "exit"
+    }
+   ],
+   "name": "without: no north door",
+   "ticks": 36
   }
  ],
  "rules": {
-  "suspicion_threshold": 3,
+  "acquire_ticks": 2,
   "close_range": 2,
   "max_ticks": 150,
-  "acquire_ticks": 2
- },
- "reference_solutions": [
-  {
-   "name": "north door in, central door out",
-   "ticks": 29,
-   "actions": [
-    {
-     "type": "move_to",
-     "cell": [
-      11,
-      1
-     ]
-    },
-    {
-     "type": "move_to",
-     "cell": [
-      11,
-      3
-     ]
-    },
-    {
-     "type": "acquire"
-    },
-    {
-     "type": "move_to",
-     "cell": [
-      10,
-      3
-     ]
-    },
-    {
-     "type": "move_to",
-     "cell": [
-      10,
-      4
-     ]
-    },
-    {
-     "type": "move_to",
-     "cell": [
-      5,
-      4
-     ]
-    },
-    {
-     "type": "move_to",
-     "cell": [
-      5,
-      7
-     ]
-    },
-    {
-     "type": "move_to",
-     "cell": [
-      1,
-      7
-     ]
-    },
-    {
-     "type": "exit"
-    }
-   ]
-  },
-  {
-   "name": "north door in and out (the long way, avoids the central door)",
-   "ticks": 37,
-   "actions": [
-    {
-     "type": "move_to",
-     "cell": [
-      13,
-      1
-     ]
-    },
-    {
-     "type": "move_to",
-     "cell": [
-      13,
-      3
-     ]
-    },
-    {
-     "type": "move_to",
-     "cell": [
-      11,
-      3
-     ]
-    },
-    {
-     "type": "acquire"
-    },
-    {
-     "type": "move_to",
-     "cell": [
-      11,
-      1
-     ]
-    },
-    {
-     "type": "move_to",
-     "cell": [
-      6,
-      1
-     ]
-    },
-    {
-     "type": "move_to",
-     "cell": [
-      6,
-      7
-     ]
-    },
-    {
-     "type": "move_to",
-     "cell": [
-      1,
-      7
-     ]
-    },
-    {
-     "type": "exit"
-    }
-   ]
-  },
-  {
-   "name": "central door in, wait for the guard to pass, central door out",
-   "ticks": 33,
-   "actions": [
-    {
-     "type": "move_to",
-     "cell": [
-      6,
-      1
-     ]
-    },
-    {
-     "type": "wait",
-     "ticks": 2
-    },
-    {
-     "type": "move_to",
-     "cell": [
-      6,
-      4
-     ]
-    },
-    {
-     "type": "move_to",
-     "cell": [
-      8,
-      4
-     ]
-    },
-    {
-     "type": "move_to",
-     "cell": [
-      8,
-      3
-     ]
-    },
-    {
-     "type": "move_to",
-     "cell": [
-      11,
-      3
-     ]
-    },
-    {
-     "type": "acquire"
-    },
-    {
-     "type": "move_to",
-     "cell": [
-      11,
-      4
-     ]
-    },
-    {
-     "type": "move_to",
-     "cell": [
-      6,
-      4
-     ]
-    },
-    {
-     "type": "move_to",
-     "cell": [
-      6,
-      7
-     ]
-    },
-    {
-     "type": "move_to",
-     "cell": [
-      1,
-      7
-     ]
-    },
-    {
-     "type": "exit"
-    }
-   ]
-  }
- ],
- "known_failures": [
-  {
-   "name": "naive shortest path",
-   "expect_reason": "contact",
-   "actions": [
-    {
-     "type": "move_to",
-     "cell": [
-      11,
-      3
-     ]
-    },
-    {
-     "type": "acquire"
-    },
-    {
-     "type": "move_to",
-     "cell": [
-      1,
-      7
-     ]
-    },
-    {
-     "type": "exit"
-    }
-   ]
-  }
- ],
- "alt_bans": [
-  {
-   "name": "no central door",
-   "cells": [
-    [
-     7,
-     4
-    ]
-   ]
-  },
-  {
-   "name": "no north door",
-   "cells": [
-    [
-     7,
-     1
-    ]
-   ]
-  },
-  {
-   "name": "both doors banned (sanity)",
-   "cells": [
-    [
-     7,
-     1
-    ],
-    [
-     7,
-     4
-    ]
-   ],
-   "expect_solvable": false
-  }
- ]
+  "suspicion_threshold": 3
+ }
 }

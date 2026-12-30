@@ -31,14 +31,22 @@ Unseen: `-1` per tick (floor 0). Reaching `suspicion_threshold` (default 3) = AL
 SUSPICIOUS (>0), ALERT (>= threshold). No hidden instant detection: the close-range rule is a documented multiplier.
 No randomness anywhere in the simulation.
 
+## Guard behaviour (Milestone 3.5)
+States are derived from guard data: PATROL, SUSPICIOUS (currently sees the player: the guard FREEZES, facing unchanged),
+INVESTIGATE (detour), ALERT (suspicion >= threshold = failure). When a guard loses sight with suspicion still > 0 it walks
+(BFS, key-aware) to the cell where it last saw the player, searches there 2 ticks, walks back to the patrol cell it left and
+resumes the loop. Detours are finite, so search always terminates. Update order: guards act in step 2 from last tick's
+perception, so a guard reacts one tick after it sees you. Not yet modelled: alert propagation between guards, hearing/noise.
+
 ## Plans
 Structured actions: `move_to` (shortest path, fixed N,E,S,W tie-break), `wait`, `acquire` (needs `acquire_ticks` ticks on the
 target), `exit` (needs the target). The validator rejects only rule violations (walls, unreachable cells, off-target acquire,
 exit before target, no termination), never plans that merely differ from a reference solution.
 
 ## Mission validation
-Each mission ships reference solutions (must succeed with stable tick counts), known failures (must fail with a given
-cause), and is checked by `Solver` (exhaustive BFS over tick states): solvable, and solvable with each doorway banned in turn,
+Each mission ships reference solutions (must succeed with stable tick counts; regenerate with `tools/analyze.gd <id> --write-refs`
+after any rule change and review the diff), known failures (must fail with a given cause), and is checked by `Solver`
+(A* over tick states with an admissible distance heuristic; the first solution found is a fastest one): solvable, and solvable with each doorway banned in turn,
 proving multiple approaches.
 
 ## Failure explanation

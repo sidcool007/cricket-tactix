@@ -4,8 +4,8 @@ Offline-first tactical heist planning puzzle (Godot 4.3 / GDScript). Plan a rout
 Design source: the Perfect Heist GDD; decisions in [SSOT.md](SSOT.md).
 
 ## Status
-Milestones 1-3 of the GDD are implemented in a playable prototype: tick-based stealth simulation, planner UI with execution
-playback and debrief, cameras, doors, keycards, and three solver-validated missions. 160 headless tests pass. UI was checked by
+Milestones 1-3 of the GDD are implemented in a playable prototype: tick-based stealth simulation with guards that freeze, investigate and resume patrol, planner UI with execution
+playback and debrief, cameras, doors, keycards, and three solver-validated missions. 175 headless tests pass. UI was checked by
 rendered screenshots (`docs/screenshots/`), **not** by human playtesting, so enjoyment/readability are unproven. Not built:
 equipment, intelligence points, contingency experiment (M4), audio, campaign/saves, Android export. See [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 

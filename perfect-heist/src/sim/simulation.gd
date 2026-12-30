@@ -47,6 +47,7 @@ func clone():
 		c.id = g.id; c.vision_range = g.vision_range; c.cells = g.cells
 		c.idx = g.idx; c.pos = g.pos; c.facing = g.facing
 		c.suspicion = g.suspicion; c.sees_player = g.sees_player
+		c.last_seen = g.last_seen; c.detour = g.detour; c.detour_i = g.detour_i
 		s.guards.append(c)
 	s.cameras = []
 	for cam in cameras:
@@ -69,7 +70,7 @@ func clone():
 func state_key() -> String:
 	var parts := [player.x, player.y, int(target_acquired), acquire_progress, int(has_key)]
 	for g in guards:
-		parts.append_array([g.idx, g.suspicion])
+		parts.append(g.key())
 	for c in cameras:
 		parts.append_array([c.phase % c.period(), c.suspicion, int(c.disabled)])
 	return ",".join(parts.map(func(v): return str(v)))
@@ -150,7 +151,7 @@ func step(primitive: Dictionary) -> void:
 			exit_requested = true
 	# 2. guards move, cameras rotate
 	for g in guards:
-		g.advance()
+		g.advance(mission.grid)
 	for c in cameras:
 		c.advance()
 	# 3. contact
@@ -169,6 +170,11 @@ func step(primitive: Dictionary) -> void:
 				_log("sighted", {"guard": w.id, "guard_pos": w.pos, "player_pos": player, "dist": dist})
 		else:
 			w.suspicion = maxi(0, w.suspicion - 1)
+		if seen and w in guards:
+			w.last_seen = player
+		if w in guards and w.sees_player and not seen and w.suspicion > 0:
+			w.begin_investigation(mission.grid, w.last_seen)   # lost sight with suspicion left: go and look
+			_log("investigating", {"guard": w.id, "target": w.last_seen})
 		w.sees_player = seen
 		if w.suspicion >= mission.suspicion_threshold and before < mission.suspicion_threshold:
 			var info := {"guard": w.id, "guard_pos": w.pos, "player_pos": player, "dist": dist,

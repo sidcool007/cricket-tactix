@@ -119,6 +119,10 @@ func _draw() -> void:
 	for gd in view.get("guards", []):
 		_draw_actor(gd["pos"], gd["facing"], C_GUARD, true)
 		_draw_meter(gd["pos"], gd["suspicion"])
+		var st: String = gd.get("state", "PATROL")
+		if st != "PATROL":   # glyph as well as colour: ! = staring at you, ? = going to look
+			var f := ThemeDB.fallback_font
+			draw_string(f, _center(gd["pos"]) + Vector2(cell_px * 0.1, -cell_px * 0.5), "!" if st == "SUSPICIOUS" else "?", HORIZONTAL_ALIGNMENT_LEFT, -1, int(cell_px * 0.7), Color.WHITE)
 	if show_player and view.has("player"):
 		_draw_actor(view["player"], Vector2i.ZERO, C_PLAYER, false)
 

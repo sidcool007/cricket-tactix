@@ -7,7 +7,7 @@ static func snapshot(mission, tick: int) -> Dictionary:
 	var cams: Array = mission.make_cameras()
 	for i in tick:
 		for g in guards:
-			g.advance()
+			g.advance(mission.grid)
 		for c in cams:
 			c.advance()
 	var gs := []

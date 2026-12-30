@@ -1,42 +1,27 @@
 {
- "id": "m2_back_office",
- "name": "Back Office",
- "briefing": "The server room is behind a locked door. A keycard is in the office. A camera covers the office and a guard walks the corridor. A panel in the lobby controls the camera.",
- "learning_outcome": "Doors and access: gather a keycard, and choose between disabling a camera or timing its sweep.",
- "difficulty": 2,
- "map": [
-  "######################",
-  "#S....#K....#........#",
-  "#.....#.....#........#",
-  "#.....D.....L...T....#",
-  "#.....#.....#........#",
-  "###.#####.############",
-  "#X...................#",
-  "######################"
- ],
- "guards": [
+ "alt_bans": [
   {
-   "id": "g1",
-   "vision_range": 8,
-   "patrol": [
+   "cells": [
     [
-     3,
-     6
-    ],
-    [
-     19,
-     6
+     5,
+     1
     ]
-   ]
+   ],
+   "name": "no camera panel"
+  },
+  {
+   "cells": [
+    [
+     6,
+     3
+    ]
+   ],
+   "name": "no lobby-office door"
   }
  ],
+ "briefing": "The server room is behind a locked door. A keycard is in the office. A camera covers the office and a guard walks the corridor. A panel in the lobby controls the camera.",
  "cameras": [
   {
-   "id": "c1",
-   "pos": [
-    11,
-    0
-   ],
    "facings": [
     [
      0,
@@ -48,422 +33,424 @@
     ]
    ],
    "hold": 4,
-   "range": 6,
+   "id": "c1",
    "panel": [
     5,
     1
-   ]
+   ],
+   "pos": [
+    11,
+    0
+   ],
+   "range": 6
   }
  ],
- "rules": {
-  "suspicion_threshold": 3,
-  "close_range": 2,
-  "max_ticks": 150,
-  "acquire_ticks": 2
- },
- "alt_bans": [
+ "difficulty": 2,
+ "guards": [
   {
-   "name": "no camera panel",
-   "cells": [
+   "id": "g1",
+   "patrol": [
     [
-     5,
-     1
-    ]
-   ]
-  },
-  {
-   "name": "no lobby-office door",
-   "cells": [
+     3,
+     6
+    ],
     [
-     6,
-     3
+     19,
+     6
     ]
-   ]
+   ],
+   "vision_range": 8
   }
  ],
+ "id": "m2_back_office",
  "known_failures": [
   {
-   "name": "rush straight in",
-   "expect_reason": "detected",
    "actions": [
     {
-     "type": "move_to",
      "cell": [
       7,
       1
-     ]
+     ],
+     "type": "move_to"
     },
     {
      "type": "pickup"
     },
     {
-     "type": "move_to",
      "cell": [
       15,
       3
-     ]
+     ],
+     "type": "move_to"
     },
     {
-     "type": "move_to",
      "cell": [
       16,
       3
-     ]
+     ],
+     "type": "move_to"
     },
     {
      "type": "acquire"
     },
     {
-     "type": "move_to",
      "cell": [
       1,
       6
-     ]
+     ],
+     "type": "move_to"
     },
     {
      "type": "exit"
     }
-   ]
+   ],
+   "expect_reason": "detected",
+   "name": "rush straight in"
   }
  ],
+ "learning_outcome": "Doors and access: gather a keycard, and choose between disabling a camera or timing its sweep.",
+ "map": [
+  "######################",
+  "#S....#K....#........#",
+  "#.....#.....#........#",
+  "#.....D.....L...T....#",
+  "#.....#.....#........#",
+  "###.#####.############",
+  "#X...................#",
+  "######################"
+ ],
+ "name": "Back Office",
  "reference_solutions": [
   {
-   "name": "disable the camera first",
-   "ticks": 44,
    "actions": [
     {
-     "type": "move_to",
      "cell": [
       5,
       1
-     ]
+     ],
+     "type": "move_to"
     },
     {
-     "type": "disable",
-     "camera": "c1"
+     "camera": "c1",
+     "type": "disable"
     },
     {
-     "type": "move_to",
      "cell": [
       5,
       3
-     ]
+     ],
+     "type": "move_to"
     },
     {
-     "type": "move_to",
      "cell": [
       7,
       3
-     ]
+     ],
+     "type": "move_to"
     },
     {
-     "type": "move_to",
      "cell": [
       7,
       1
-     ]
+     ],
+     "type": "move_to"
     },
     {
      "type": "pickup"
     },
     {
-     "type": "move_to",
      "cell": [
-      11,
-      1
-     ]
-    },
-    {
-     "type": "move_to",
-     "cell": [
-      11,
+      7,
       3
-     ]
+     ],
+     "type": "move_to"
     },
     {
-     "type": "move_to",
      "cell": [
       16,
       3
-     ]
+     ],
+     "type": "move_to"
     },
     {
      "type": "acquire"
     },
     {
-     "type": "move_to",
-     "cell": [
-      5,
-      3
-     ]
-    },
-    {
-     "type": "move_to",
-     "cell": [
-      5,
-      4
-     ]
-    },
-    {
-     "type": "move_to",
      "cell": [
       3,
-      4
-     ]
+      3
+     ],
+     "type": "move_to"
     },
     {
-     "type": "move_to",
      "cell": [
       3,
       6
-     ]
+     ],
+     "type": "move_to"
     },
     {
-     "type": "move_to",
      "cell": [
       1,
       6
-     ]
+     ],
+     "type": "move_to"
     },
     {
      "type": "exit"
     }
-   ]
+   ],
+   "name": "fastest approach",
+   "ticks": 44
   },
   {
-   "name": "time the camera sweep",
-   "ticks": 49,
    "actions": [
     {
-     "type": "move_to",
      "cell": [
-      4,
-      1
-     ]
-    },
-    {
-     "type": "wait",
-     "ticks": 4
-    },
-    {
-     "type": "move_to",
-     "cell": [
-      4,
-      2
-     ]
-    },
-    {
-     "type": "move_to",
-     "cell": [
-      5,
-      2
-     ]
-    },
-    {
-     "type": "move_to",
-     "cell": [
-      5,
+      1,
       3
-     ]
+     ],
+     "type": "move_to"
     },
     {
-     "type": "move_to",
      "cell": [
       7,
       3
-     ]
+     ],
+     "type": "move_to"
     },
     {
-     "type": "move_to",
      "cell": [
       7,
       1
-     ]
-    },
-    {
-     "type": "wait",
-     "ticks": 2
+     ],
+     "type": "move_to"
     },
     {
      "type": "pickup"
     },
     {
-     "type": "move_to",
      "cell": [
-      11,
+      8,
       1
-     ]
+     ],
+     "type": "move_to"
     },
     {
-     "type": "move_to",
+     "ticks": 1,
+     "type": "wait"
+    },
+    {
      "cell": [
-      11,
+      8,
       3
-     ]
+     ],
+     "type": "move_to"
     },
     {
-     "type": "move_to",
+     "cell": [
+      7,
+      3
+     ],
+     "type": "move_to"
+    },
+    {
+     "ticks": 1,
+     "type": "wait"
+    },
+    {
      "cell": [
       16,
       3
-     ]
+     ],
+     "type": "move_to"
     },
     {
      "type": "acquire"
     },
     {
-     "type": "move_to",
      "cell": [
-      11,
+      12,
       3
-     ]
+     ],
+     "type": "move_to"
     },
     {
-     "type": "move_to",
-     "cell": [
-      11,
-      4
-     ]
+     "ticks": 1,
+     "type": "wait"
     },
     {
-     "type": "move_to",
      "cell": [
       9,
-      4
-     ]
+      3
+     ],
+     "type": "move_to"
     },
     {
-     "type": "move_to",
+     "cell": [
+      9,
+      5
+     ],
+     "type": "move_to"
+    },
+    {
+     "ticks": 1,
+     "type": "wait"
+    },
+    {
      "cell": [
       9,
       6
-     ]
+     ],
+     "type": "move_to"
     },
     {
-     "type": "move_to",
      "cell": [
       1,
       6
-     ]
+     ],
+     "type": "move_to"
     },
     {
      "type": "exit"
     }
-   ]
+   ],
+   "name": "without: no camera panel",
+   "ticks": 49
   },
   {
-   "name": "through the corridor, no lobby door",
-   "ticks": 56,
    "actions": [
     {
-     "type": "move_to",
      "cell": [
-      3,
-      1
-     ]
+      1,
+      4
+     ],
+     "type": "move_to"
     },
     {
-     "type": "move_to",
+     "cell": [
+      3,
+      4
+     ],
+     "type": "move_to"
+    },
+    {
      "cell": [
       3,
       6
-     ]
+     ],
+     "type": "move_to"
     },
     {
-     "type": "move_to",
      "cell": [
       9,
       6
-     ]
+     ],
+     "type": "move_to"
     },
     {
-     "type": "move_to",
      "cell": [
       9,
-      1
-     ]
+      3
+     ],
+     "type": "move_to"
     },
     {
-     "type": "wait",
-     "ticks": 2
+     "cell": [
+      7,
+      3
+     ],
+     "type": "move_to"
     },
     {
-     "type": "move_to",
      "cell": [
       7,
       1
-     ]
-    },
-    {
-     "type": "wait",
-     "ticks": 1
+     ],
+     "type": "move_to"
     },
     {
      "type": "pickup"
     },
     {
-     "type": "move_to",
      "cell": [
-      11,
+      8,
       1
-     ]
+     ],
+     "type": "move_to"
     },
     {
-     "type": "move_to",
      "cell": [
-      11,
-      3
-     ]
+      8,
+      2
+     ],
+     "type": "move_to"
     },
     {
-     "type": "move_to",
+     "ticks": 2,
+     "type": "wait"
+    },
+    {
+     "cell": [
+      8,
+      3
+     ],
+     "type": "move_to"
+    },
+    {
      "cell": [
       16,
       3
-     ]
+     ],
+     "type": "move_to"
     },
     {
      "type": "acquire"
     },
     {
-     "type": "move_to",
      "cell": [
-      11,
+      12,
       3
-     ]
+     ],
+     "type": "move_to"
     },
     {
-     "type": "move_to",
-     "cell": [
-      11,
-      4
-     ]
+     "ticks": 1,
+     "type": "wait"
     },
     {
-     "type": "move_to",
      "cell": [
       9,
-      4
-     ]
+      3
+     ],
+     "type": "move_to"
     },
     {
-     "type": "move_to",
      "cell": [
       9,
       6
-     ]
+     ],
+     "type": "move_to"
     },
     {
-     "type": "move_to",
      "cell": [
       1,
       6
-     ]
+     ],
+     "type": "move_to"
     },
     {
      "type": "exit"
     }
-   ]
+   ],
+   "name": "without: no lobby-office door",
+   "ticks": 56
   }
- ]
+ ],
+ "rules": {
+  "acquire_ticks": 2,
+  "close_range": 2,
+  "max_ticks": 150,
+  "suspicion_threshold": 3
+ }
 }

@@ -38,6 +38,7 @@ func _run() -> void:
 	test_contact()
 	test_validator()
 	test_determinism_and_replay()
+	test_guard_states()
 	test_cameras_doors_keys()
 	test_missions()
 	await test_app_layer()
@@ -84,7 +85,7 @@ func test_guard_patrol() -> void:
 	check(g.cells.size() == 8, "loop has 8 cells")
 	check(g.facing == Vector2i(1, 0), "initial facing along first segment")
 	for i in 8:
-		g.advance()
+		g.advance(m.grid)
 	check(g.pos == Vector2i(1, 1), "returns to start after one loop")
 	check(g.facing == Vector2i(0, -1), "facing = last move direction")
 
@@ -324,3 +325,51 @@ func test_app_layer() -> void:
 	main._execute(); main._advance_to(100000.0)
 	check(main.message.text == "MISSION FAILED" and main.detail.text.contains("First critical mistake"), "UI shows failure debrief")
 	main.queue_free()
+
+func test_guard_states() -> void:
+	print("guard state machine")
+	var rows := ["#########", "#.......#", "#####.###", "#####.###", "#####S###", "#########"]
+	# Guard patrols (1,1)<->(3,1), facing east. Player starts in a side alcove at (5,4).
+	var m = small_mission(rows, [{"id": "g", "patrol": [[1, 1], [3, 1]], "vision_range": 6}], {"suspicion_threshold": 3, "close_range": 0})
+	var s = Simulation.new(m)
+	var g = s.guards[0]
+	# Walk up to the corridor (5,1): guard must freeze while it sees us.
+	s.step({"type": "wait"}); s.step({"type": "wait"})   # time it so the guard is walking east when we step out
+	for d in [Vector2i(0, -1), Vector2i(0, -1)]:
+		s.step({"type": "move", "dir": d})
+	s.step({"type": "move", "dir": Vector2i(0, -1)})   # now at (5,1), in the guard's corridor
+	check(g.sees_player, "setup: guard sees the player in the corridor (freeze test is not vacuous)")
+	if g.sees_player:
+		var p1 = g.pos
+		s.step({"type": "wait"})
+		check(g.pos == p1 or s.done, "guard freezes in place while it sees the player")
+		check(g.state_name(3) in ["SUSPICIOUS", "ALERT"], "state is SUSPICIOUS while seen")
+	# Fresh scenario for investigation: build suspicion 2, then hide.
+	var s2 = Simulation.new(m)
+	var g2 = s2.guards[0]
+	g2.suspicion = 2
+	g2.sees_player = true
+	g2.last_seen = Vector2i(5, 1)
+	s2.step({"type": "wait"})   # player at (5,4): unseen -> suspicion 1, lost sight -> investigation starts
+	check(g2.is_investigating(), "guard starts investigating after losing sight with suspicion left")
+	check(g2.state_name(3) == "INVESTIGATE", "state is INVESTIGATE")
+	check(s2.events.any(func(e): return e["type"] == "investigating" and e["target"] == Vector2i(5, 1)), "investigation event logged with target")
+	var ticks := 0
+	var visited_target := false
+	while g2.is_investigating() and ticks < 40 and not s2.done:
+		s2.step({"type": "wait"})
+		visited_target = visited_target or g2.pos == Vector2i(5, 1)
+		ticks += 1
+	check(not s2.done, "player stayed hidden: no detection")
+	check(visited_target, "guard walked to the last seen cell")
+	check(ticks < 40 and not g2.is_investigating(), "investigation terminates")
+	check(g2.pos == g2.cells[g2.idx], "guard is back on its patrol loop")
+	check(g2.state_name(3) == "PATROL", "state returns to PATROL")
+	# Determinism of the whole thing.
+	var a = Simulation.new(m); var b = Simulation.new(m)
+	for i in 30:
+		a.step({"type": "wait"}); b.step({"type": "wait"})
+	check(str(a.trace) == str(b.trace), "guard state machine is deterministic")
+	# Preview (no player) never triggers detours.
+	var snap: Dictionary = Preview.snapshot(m, 10)
+	check(snap["guards"][0]["state"] == "PATROL", "preview guards just patrol")
