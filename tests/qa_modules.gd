@@ -937,7 +937,13 @@ func _sec_recovery() -> void:
 			d.phase = "done"
 			d.result = {},
 		"bowler figures that do not add up to the balls": func(d: Dictionary) -> void: d.inn[0].wc[0].balls = int(d.inn[0].wc[0].balls) + 5,
-		"a dismissed batter at the crease": func(d: Dictionary) -> void: d.inn[d.cur].bc[int(d.inn[d.cur].striker)].state = "out",
+		"a dismissed batter at the crease": func(d: Dictionary) -> void:
+			var ic: Dictionary = d.inn[d.cur]
+			for j in 11:
+				if String(ic.bc[j].state) == "out":
+					ic.bc[j].state = "in"                              # keep the wicket count right: swap a dismissed batter with the striker
+					ic.bc[int(ic.striker)].state = "out"
+					return,
 		"a bowler who is not in the XI": func(d: Dictionary) -> void: d.inn[d.cur].bowler = 11,
 		"a score that is text": func(d: Dictionary) -> void: d.inn[0].runs = "40",
 		"an unknown phase": func(d: Dictionary) -> void: d.phase = "paused",
