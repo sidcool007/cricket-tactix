@@ -65,5 +65,6 @@ static func describe(a: Dictionary) -> String:
 		"acquire": return "Take the target"
 		"pickup": return "Pick up keycard"
 		"disable": return "Disable camera %s" % a["camera"]
+		"throw": return "Throw noisemaker at (%d, %d)" % [a["cell"][0], a["cell"][1]]
 		"exit": return "Exit"
 	return str(a)

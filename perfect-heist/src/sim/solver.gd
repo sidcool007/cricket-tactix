@@ -88,6 +88,12 @@ static func _moves(mission, sim, banned: Array) -> Array:
 			out.append({"type": "move", "dir": d})
 	if sim.player == mission.grid.target and not sim.target_acquired:
 		out.append({"type": "acquire"})
+	if sim.noise_left > 0:
+		var spots: Array = mission.data.get("noise_spots", [])   # designer-declared throw targets keep the search small
+		for sp in spots:
+			var tc := Vector2i(int(sp[0]), int(sp[1]))
+			if absi(tc.x - sim.player.x) + absi(tc.y - sim.player.y) <= mission.throw_range and not banned.has(tc):
+				out.append({"type": "throw", "cell": tc})
 	if sim.player == mission.grid.key_cell and not sim.has_key:
 		out.append({"type": "pickup"})
 	for c in sim.cameras:
@@ -122,6 +128,9 @@ static func to_plan_actions(mission, prims: Array) -> Array:
 			"acquire":
 				if acts.is_empty() or acts[-1]["type"] != "acquire":
 					acts.append({"type": "acquire"})
+				last_dir = Vector2i.ZERO
+			"throw":
+				acts.append({"type": "throw", "cell": [p["cell"].x, p["cell"].y]})
 				last_dir = Vector2i.ZERO
 			_:
 				var a: Dictionary = p.duplicate()

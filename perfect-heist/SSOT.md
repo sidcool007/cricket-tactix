@@ -38,6 +38,12 @@ INVESTIGATE (detour), ALERT (suspicion >= threshold = failure). When a guard los
 resumes the loop. Detours are finite, so search always terminates. Update order: guards act in step 2 from last tick's
 perception, so a guard reacts one tick after it sees you. Not yet modelled: alert propagation between guards, hearing/noise.
 
+## Equipment: noisemaker (Milestone 3.6)
+`equipment.noisemaker` = stock. `throw` costs 1 tick, needs a floor cell within `throw_range` (Manhattan, default 6); every guard
+within `noise_radius` (default 8) of that cell that is not already alerted starts an investigation of it (same detour as a
+sighting). Missions may list `noise_spots` to bound the solver's search. `m4_loading_dock` proves it is a choice, not a
+requirement: solvable with the noisemaker (42 ticks) and without (52).
+
 ## Plans
 Structured actions: `move_to` (shortest path, fixed N,E,S,W tie-break), `wait`, `acquire` (needs `acquire_ticks` ticks on the
 target), `exit` (needs the target). The validator rejects only rule violations (walls, unreachable cells, off-target acquire,

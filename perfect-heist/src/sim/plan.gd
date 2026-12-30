@@ -4,6 +4,7 @@
 ##   {"type":"acquire"}                  must be standing on the target; takes mission.acquire_ticks
 ##   {"type":"pickup"}                   must be standing on the keycard cell
 ##   {"type":"disable","camera":"c1"}    must be standing on that camera's panel cell
+##   {"type":"throw","cell":[x,y]}       throw a noisemaker (limited stock, range mission.throw_range)
 ##   {"type":"exit"}                     must be standing on the exit with the target
 extends RefCounted
 
@@ -42,6 +43,8 @@ func compile(mission) -> Array:
 				key = true
 			"disable":
 				prims.append({"type": "disable", "camera": a["camera"]})
+			"throw":
+				prims.append({"type": "throw", "cell": cell_of(a)})
 			"exit":
 				prims.append({"type": "exit"})
 	return prims

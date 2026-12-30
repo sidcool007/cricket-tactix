@@ -1,0 +1,315 @@
+{
+ "alt_bans": [
+  {
+   "cells": [],
+   "name": "no noisemaker",
+   "no_equipment": true
+  }
+ ],
+ "briefing": "One guard watches the loading bay on the other side of the only door. You have one noisemaker: thrown at a spot within 6 tiles, it sends every guard within 8 tiles to investigate it. Use it to pull him away, or time the patrol yourself.",
+ "difficulty": 3,
+ "equipment": {
+  "noisemaker": 1
+ },
+ "guards": [
+  {
+   "id": "g1",
+   "patrol": [
+    [
+     10,
+     1
+    ],
+    [
+     17,
+     1
+    ],
+    [
+     17,
+     5
+    ],
+    [
+     10,
+     5
+    ]
+   ],
+   "vision_range": 7
+  }
+ ],
+ "id": "m4_loading_dock",
+ "known_failures": [
+  {
+   "actions": [
+    {
+     "cell": [
+      9,
+      3
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      16,
+      1
+     ],
+     "type": "move_to"
+    },
+    {
+     "type": "acquire"
+    },
+    {
+     "cell": [
+      1,
+      5
+     ],
+     "type": "move_to"
+    },
+    {
+     "type": "exit"
+    }
+   ],
+   "expect_reason": "detected",
+   "name": "walk straight in"
+  }
+ ],
+ "learning_outcome": "Equipment is a decision, not a skip button: spend the noisemaker where the guard's detour opens a window.",
+ "map": [
+  "####################",
+  "#S......#.......T..#",
+  "#.......#..........#",
+  "#.......D..........#",
+  "#.......#..........#",
+  "#X......#..........#",
+  "####################"
+ ],
+ "name": "The Loading Dock",
+ "noise_spots": [
+  [
+   9,
+   1
+  ],
+  [
+   9,
+   3
+  ],
+  [
+   9,
+   5
+  ],
+  [
+   11,
+   1
+  ],
+  [
+   11,
+   3
+  ],
+  [
+   11,
+   5
+  ],
+  [
+   13,
+   1
+  ],
+  [
+   13,
+   3
+  ],
+  [
+   13,
+   5
+  ],
+  [
+   15,
+   1
+  ],
+  [
+   15,
+   3
+  ],
+  [
+   15,
+   5
+  ],
+  [
+   17,
+   1
+  ],
+  [
+   17,
+   3
+  ],
+  [
+   17,
+   5
+  ]
+ ],
+ "reference_solutions": [
+  {
+   "actions": [
+    {
+     "cell": [
+      5,
+      1
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      9,
+      1
+     ],
+     "type": "throw"
+    },
+    {
+     "cell": [
+      5,
+      3
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      16,
+      3
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      16,
+      1
+     ],
+     "type": "move_to"
+    },
+    {
+     "type": "acquire"
+    },
+    {
+     "cell": [
+      9,
+      1
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      9,
+      3
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      1,
+      3
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      1,
+      5
+     ],
+     "type": "move_to"
+    },
+    {
+     "type": "exit"
+    }
+   ],
+   "name": "fastest approach",
+   "ticks": 42
+  },
+  {
+   "actions": [
+    {
+     "cell": [
+      1,
+      3
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      9,
+      3
+     ],
+     "type": "move_to"
+    },
+    {
+     "ticks": 1,
+     "type": "wait"
+    },
+    {
+     "cell": [
+      7,
+      3
+     ],
+     "type": "move_to"
+    },
+    {
+     "ticks": 6,
+     "type": "wait"
+    },
+    {
+     "cell": [
+      16,
+      3
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      16,
+      1
+     ],
+     "type": "move_to"
+    },
+    {
+     "type": "acquire"
+    },
+    {
+     "cell": [
+      9,
+      1
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      9,
+      3
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      1,
+      3
+     ],
+     "type": "move_to"
+    },
+    {
+     "cell": [
+      1,
+      5
+     ],
+     "type": "move_to"
+    },
+    {
+     "type": "exit"
+    }
+   ],
+   "name": "without: no noisemaker",
+   "ticks": 52
+  }
+ ],
+ "rules": {
+  "acquire_ticks": 2,
+  "close_range": 2,
+  "max_ticks": 150,
+  "noise_radius": 8,
+  "suspicion_threshold": 3,
+  "throw_range": 6
+ }
+}

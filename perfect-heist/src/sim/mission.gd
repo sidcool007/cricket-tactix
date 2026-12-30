@@ -12,6 +12,9 @@ var suspicion_threshold := 3
 var close_range := 2      # Manhattan distance at or below which suspicion builds twice as fast
 var max_ticks := 150
 var acquire_ticks := 2
+var noise_radius := 8     # guards within this Manhattan distance of a thrown noisemaker go to investigate it
+var throw_range := 6      # max Manhattan distance the player can throw
+var noisemakers := 0
 
 static func load_file(path: String):
 	var f := FileAccess.open(path, FileAccess.READ)
@@ -30,6 +33,9 @@ static func from_dict(d: Dictionary):
 	m.close_range = int(rules.get("close_range", 2))
 	m.max_ticks = int(rules.get("max_ticks", 150))
 	m.acquire_ticks = int(rules.get("acquire_ticks", 2))
+	m.noise_radius = int(rules.get("noise_radius", 8))
+	m.throw_range = int(rules.get("throw_range", 6))
+	m.noisemakers = int(d.get("equipment", {}).get("noisemaker", 0))
 	return m
 
 func make_guards() -> Array:
@@ -43,3 +49,9 @@ func make_cameras() -> Array:
 	for cd in data.get("cameras", []):
 		out.append(Camera.create(cd))
 	return out
+
+## Copy of this mission with equipment removed (used to prove an approach exists without it).
+func without_equipment():
+	var d: Dictionary = data.duplicate(true)
+	d["equipment"] = {}
+	return load("res://src/sim/mission.gd").from_dict(d)

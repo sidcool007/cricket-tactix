@@ -6,7 +6,7 @@ const Planner = preload("res://src/app/planner.gd")
 const Preview = preload("res://src/app/preview.gd")
 const Board = preload("res://src/ui/board.gd")
 
-const MISSIONS := ["m1_gallery", "m2_back_office", "m3_vault"]
+const MISSIONS := ["m1_gallery", "m2_back_office", "m3_vault", "m4_loading_dock"]
 const PREVIEW_MAX := 60
 
 enum Mode { PLAN, RUN, RESULT }
@@ -30,6 +30,7 @@ var detail: RichTextLabel
 var plan_box: Control
 var run_box: Control
 var cam_pick: OptionButton
+var pending_throw := false
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -84,6 +85,7 @@ func _ready() -> void:
 	cam_pick = OptionButton.new()
 	row2.add_child(cam_pick)
 	row2.add_child(_btn("Disable cam", _add_disable))
+	row2.add_child(_btn("Throw noise", func(): pending_throw = true; message.text = "Tap a floor cell within throwing range to throw the noisemaker."))
 	row2.add_child(_btn("Exit", func(): _add({"type": "exit"})))
 	var row3 := HBoxContainer.new()
 	plan_box.add_child(row3)
@@ -164,7 +166,9 @@ func _add_disable() -> void:
 
 func _on_cell_clicked(cell: Vector2i) -> void:
 	if mode == Mode.PLAN:
-		_add({"type": "move_to", "cell": [cell.x, cell.y]})
+		var kind := "throw" if pending_throw else "move_to"
+		pending_throw = false
+		_add({"type": kind, "cell": [cell.x, cell.y]})
 
 func _refresh_plan() -> void:
 	plan_list.clear()

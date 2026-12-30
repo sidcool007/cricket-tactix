@@ -20,6 +20,7 @@ var cameras: Array = []
 var tick := 0
 var player := Vector2i.ZERO
 var has_key := false
+var noise_left := 0
 var acquire_progress := 0
 var target_acquired := false
 var done := false
@@ -37,6 +38,7 @@ func _init(m, rec := true, fresh := true) -> void:
 	guards = m.make_guards()
 	cameras = m.make_cameras()
 	player = m.grid.entry
+	noise_left = m.noisemakers
 	_snapshot()
 
 func clone():
@@ -57,7 +59,7 @@ func clone():
 		c2.suspicion = cam.suspicion; c2.sees_player = cam.sees_player
 		c2.disabled = cam.disabled; c2.phase = cam.phase
 		s.cameras.append(c2)
-	s.tick = tick; s.player = player; s.has_key = has_key; s.acquire_progress = acquire_progress
+	s.tick = tick; s.player = player; s.has_key = has_key; s.noise_left = noise_left; s.acquire_progress = acquire_progress
 	s.target_acquired = target_acquired; s.done = done; s.outcome = outcome
 	s.cause = cause.duplicate(true)
 	if record:
@@ -68,7 +70,7 @@ func clone():
 
 ## Compact key for solver state de-duplication. Includes everything that affects the future.
 func state_key() -> String:
-	var parts := [player.x, player.y, int(target_acquired), acquire_progress, int(has_key)]
+	var parts := [player.x, player.y, int(target_acquired), acquire_progress, int(has_key), noise_left]
 	for g in guards:
 		parts.append(g.key())
 	for c in cameras:
@@ -130,6 +132,21 @@ func step(primitive: Dictionary) -> void:
 			if not has_key:
 				has_key = true
 				_log("key_acquired", {"player_pos": player})
+		"throw":
+			var tc: Vector2i = primitive["cell"]
+			var td: int = absi(tc.x - player.x) + absi(tc.y - player.y)
+			if noise_left <= 0 or td > mission.throw_range or not mission.grid.is_walkable(tc, true):
+				_fail("illegal_throw", {"cell": tc})
+				return
+			noise_left -= 1
+			var lured := []
+			for g in guards:
+				var gd: int = absi(tc.x - g.pos.x) + absi(tc.y - g.pos.y)
+				if gd <= mission.noise_radius and g.suspicion < mission.suspicion_threshold:
+					g.begin_investigation(mission.grid, tc)
+					if g.is_investigating():
+						lured.append(g.id)
+			_log("noise", {"cell": tc, "lured": lured})
 		"disable":
 			var cam = null
 			for c in cameras:
@@ -210,4 +227,4 @@ func _snapshot() -> void:
 	for c in cameras:
 		cs.append(c.snapshot())
 	trace.append({"tick": tick, "player": player, "guards": gs, "cameras": cs,
-		"acquired": target_acquired, "has_key": has_key})
+		"acquired": target_acquired, "has_key": has_key, "noise_left": noise_left})

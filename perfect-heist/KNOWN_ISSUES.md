@@ -13,7 +13,7 @@
 - `move_to` uses a fixed shortest path; routes needing a specific longer path must be expressed with intermediate waypoints.
 - Replay: execution playback with pause/step/speed exists; no event-by-event jump list or guard-state inspector yet.
 - UI is desktop/landscape mouse-driven; touch ergonomics, portrait layout and Android export are untested. Board is small on wide maps.
-- No audio, no equipment/intelligence systems, no saves or campaign screen (mission picker is a dropdown).
+- No audio, no intelligence-points system (equipment is only the noisemaker), no saves or campaign screen (mission picker is a dropdown).
 
 ## Open design decisions
 - Whether contingency tokens (GDD §11) ship: requires the A/B experiment in Milestone 4.

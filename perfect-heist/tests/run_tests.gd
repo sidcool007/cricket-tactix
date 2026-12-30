@@ -39,6 +39,7 @@ func _run() -> void:
 	test_validator()
 	test_determinism_and_replay()
 	test_guard_states()
+	test_noisemaker()
 	test_cameras_doors_keys()
 	test_missions()
 	await test_app_layer()
@@ -187,7 +188,7 @@ func test_determinism_and_replay() -> void:
 	check(s.state_key() == c.state_key() and str(s.trace) == str(c.trace), "clone evolves identically")
 
 func test_missions() -> void:
-	for id in ["m1_gallery", "m2_back_office", "m3_vault"]:
+	for id in ["m1_gallery", "m2_back_office", "m3_vault", "m4_loading_dock"]:
 		print("mission ", id)
 		var m = Mission.load_file("res://missions/%s.json" % id)
 		var g = m.grid
@@ -213,7 +214,7 @@ func test_missions() -> void:
 			for c in b["cells"]:
 				cells.append(Vector2i(int(c[0]), int(c[1])))
 			var expect: bool = b.get("expect_solvable", true)
-			check(Solver.solve(m, cells)["solved"] == expect, "%s: '%s' solvable == %s" % [id, b["name"], expect])
+			check(Solver.solve(m.without_equipment() if b.get("no_equipment", false) else m, cells)["solved"] == expect, "%s: '%s' solvable == %s" % [id, b["name"], expect])
 	var odd := Executor.run(Mission.load_file("res://missions/m1_gallery.json"), Plan.from_array([{"type": "move_to", "cell": [1, 1]}, {"type": "move_to", "cell": [1, 7]}, {"type": "exit"}]))
 	check(odd["outcome"] == "invalid", "exit without target is invalid, not merely 'different'")
 
@@ -373,3 +374,19 @@ func test_guard_states() -> void:
 	# Preview (no player) never triggers detours.
 	var snap: Dictionary = Preview.snapshot(m, 10)
 	check(snap["guards"][0]["state"] == "PATROL", "preview guards just patrol")
+
+func test_noisemaker() -> void:
+	print("noisemaker")
+	var m = Mission.load_file("res://missions/m4_loading_dock.json")
+	var V = PlanValidator
+	check(not V.validate(m, Plan.from_array([{"type": "throw", "cell": [18, 5]}])).is_empty(), "throw out of range rejected")
+	check(not V.validate(m, Plan.from_array([{"type": "throw", "cell": [0, 0]}])).is_empty(), "throw at wall rejected")
+	check(not V.validate(m, Plan.from_array([{"type": "throw", "cell": [9, 1]}, {"type": "throw", "cell": [9, 1]}])).is_empty(), "second throw rejected (stock of 1)")
+	var s = Simulation.new(m)
+	s.player = Vector2i(7, 3)
+	s.step({"type": "throw", "cell": Vector2i(9, 1)})
+	check(s.noise_left == 0 and s.events.any(func(e): return e["type"] == "noise" and e["lured"] == ["g1"]), "noise lures the guard and consumes the item")
+	check(s.guards[0].is_investigating(), "lured guard investigates")
+	var s2 = Simulation.new(m.without_equipment())
+	s2.step({"type": "throw", "cell": Vector2i(2, 1)})
+	check(s2.done and s2.cause["reason"] == "illegal_throw", "runtime refuses throw with no stock")

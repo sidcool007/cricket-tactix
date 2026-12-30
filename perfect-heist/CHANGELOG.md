@@ -1,5 +1,8 @@
 # Changelog — Perfect Heist
 
+## 0.4.0 — Equipment
+- Noisemaker (`throw`), validator/solver/planner/UI support, mission `m4_loading_dock` (solvable with and without it). 192 tests.
+
 ## 0.3.0 — Guard state machine, A* solver
 - Guards now freeze while they see you, and investigate (walk to last-seen cell, search 2 ticks, return to patrol) when they
   lose sight with suspicion left. Deterministic, always terminates. Board shows `!` / `?` glyphs.

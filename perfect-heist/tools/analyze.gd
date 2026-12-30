@@ -19,11 +19,11 @@ func _init() -> void:
 		var cells: Array = []
 		for c in b["cells"]:
 			cells.append(Vector2i(int(c[0]), int(c[1])))
-		var r2 = Solver.solve(m, cells)
+		var r2 = Solver.solve(m.without_equipment() if b.get("no_equipment", false) else m, cells)
 		print("ban ", b["name"], ": ", r2.solved, " ticks=", r2.ticks)
 		if r2.solved:
 			print("  plan: ", JSON.stringify(Solver.to_plan_actions(m, r2.primitives)))
-			if r2.ticks != r.ticks or true:
+			if true:
 				refs.append({"name": "without: " + b["name"], "ticks": r2.ticks, "actions": Solver.to_plan_actions(m, r2.primitives)})
 	for k in m.data.get("known_failures", []):
 		var e = Executor.run(m, Plan.from_array(k["actions"]))

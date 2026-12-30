@@ -12,6 +12,7 @@ static func validate(mission, plan) -> Array:
 	var pos: Vector2i = mission.grid.entry
 	var acquired := false
 	var key := false
+	var noise := int(mission.noisemakers)
 	var exited := false
 	if plan.actions.is_empty():
 		return ["Plan is empty."]
@@ -48,6 +49,19 @@ static func validate(mission, plan) -> Array:
 					errs.append("Step %d: pickup requires standing on the keycard (%d,%d); you are at (%d,%d)." % [n, mission.grid.key_cell.x, mission.grid.key_cell.y, pos.x, pos.y])
 				else:
 					key = true
+			"throw":
+				if not a.has("cell") or a["cell"].size() != 2:
+					errs.append("Step %d: throw needs a cell [x, y]." % n)
+					continue
+				var tc := Plan.cell_of(a)
+				if noise <= 0:
+					errs.append("Step %d: no noisemakers left." % n)
+				elif absi(tc.x - pos.x) + absi(tc.y - pos.y) > mission.throw_range:
+					errs.append("Step %d: (%d,%d) is out of throwing range (%d) from (%d,%d)." % [n, tc.x, tc.y, mission.throw_range, pos.x, pos.y])
+				elif not mission.grid.is_walkable(tc, true):
+					errs.append("Step %d: (%d,%d) is a wall; a noisemaker needs a floor cell." % [n, tc.x, tc.y])
+				else:
+					noise -= 1
 			"disable":
 				var cam_ok := false
 				for cd in mission.data.get("cameras", []):
