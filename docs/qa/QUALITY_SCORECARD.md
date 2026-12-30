@@ -30,3 +30,13 @@ Scores are 0 to 10 per dimension. Status: **V** verified (executed evidence), **
 |---|---|---|---|
 | 0.3.5 audit | 2026-12 | not scored on this scale | Gates G1 to G4 |
 | 5 | 2026-12-28 | 7.5 | Gate G7 green (146+5 module checks incl. fault injection, 56 mutations caught, 25 simulated careers, 60 focus matches, 240 league matches, 150-match profile soak, 101-screen layout audit). First scoring on this framework. Simulation round found 6 defects (QA-D024..D029), all fixed with regression checks |
+
+## Round 6 (2026-12-30, correctness programme, gate G11)
+No new score is awarded this round: scores follow executed evidence and the product still lacks the evidence a 9 needs (a physical device, a human playtest, release signing, verified official rules).
+
+| Dimension | Effect of this round | Status |
+|---|---|---|
+| Cricket simulation and rule correctness | Hundred ends/strike/bowler limits/tie-break corrected; scorecards reconcile after every ball in 240 matches; deterministic replay verified; official rules still unchecked | V for the project's own rules, U for the official playing conditions |
+| AI and difficulty balance | probability model now matches the resolver; sweeps still pass with narrower margins on small samples; adaptive field choice no better than fixed presets; difficulty fairness not re-measured | P |
+| Stability and persistence | semantic save validation, impossible saves set aside and reported | V (match saves), P (career, Cup, profile) |
+| Gameplay depth, UI/UX, audio, performance, Android release | not re-assessed | unchanged: P or U |

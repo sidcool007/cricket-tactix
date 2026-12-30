@@ -26,3 +26,8 @@ Status: V verified by executed tests and inspection, P partly, U unverified. "La
 | Animation, trails, confetti | R5 | P | animation cannot change outcome (tests) | feel unjudged |
 | Performance | R5 | U | draw-call budget, emulator timings | no device |
 | Android build, signing, permissions | R5 | P | `ci/check_apk.sh`, signature v2 and v3, VIBRATE only, 4 emulators | debug-signed; no release build; no device |
+| Hundred rules: ends, strike, consecutive bowling, super over (`cricket_match.gd`, `rules.gd`) | R9 | V | Q-FMT-11, Q-FMT-12, event-sequence referee, M98, M99, M102 | official playing conditions not checked (FORMAT_RULES.md "verify" cells) |
+| AI probability model (`ai.gd`, `resolver.gd`) | R9 | P | `tests/ai_resolver.gd`: distance to observed 0.043 against 0.087 (T20) and 0.076 (Hundred); exploit sweeps | benchmarked for T20 and the Hundred only; fielding sweep shows no benefit from the adaptive field choice (EXPLOIT_REPORT E4c) |
+| Match save validation (`CricketMatch.save_problem`) | R9 | V | Q-REC-09 (13 kinds of damage), Q-REC-10, fuzz assertion after every ball in 240 matches, M100, M101, M103, M104 | career, Cup and profile validators not deepened |
+| Scorecard and event consistency | R9 | V | `tests/event_sequence.gd` 240 matches, 1,682,929 checks; byte-identical replay | career and tournament statistics not reconciled against the event history |
+| Daily challenge clock handling (`game.gd` 607-632) | R9 | P | inspection only | EXPLOIT_REPORT E1 (clock set forward locks the daily), E2 |
