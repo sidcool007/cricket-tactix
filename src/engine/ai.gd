@@ -243,7 +243,11 @@ static func choose_field(m: CricketMatch, best_only: bool = false) -> String:
 	if best_only:
 		return Field.IDS[vals.find(vals.max())]
 	var L := lvl(m)
-	return Field.IDS[_softmax_pick(vals, L.tau * 3.0, _rng(m, 3), L.blunder)]
+	# The presets differ by about 0.12 in value where intents and deliveries differ by about 0.7, so the same absolute temperature made this choice close to a
+	# random pick at every level (measured: the seeded choice equalled the best preset in 13 to 17% of draws, one in seven by chance). The temperature is
+	# relative to the spread of the options, as sharp as the intent choice (0.74 is the typical spread of the intent values) at the same level.
+	var spread: float = maxf(float(vals.max()) - float(vals.min()), 0.02)
+	return Field.IDS[_softmax_pick(vals, L.tau * 4.0 * spread / 0.74, _rng(m, 3), L.blunder)]
 
 static func choose_bowler(m: CricketMatch) -> int:
 	var inn := m.cur()

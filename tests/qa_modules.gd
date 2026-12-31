@@ -3786,6 +3786,36 @@ func _sec_calfmt() -> void:
 	var so_t: Dictionary = Rules.super_over(Rules.t20(20))
 	req("Q-FMT-12", "A tied Hundred is settled by a super over of five balls (one set), a tied T20 by one of six; neither inherits the main innings' ten-ball end change",
 		Rules.bpo(so_h) == 5 and int(so_h.overs) == 1 and Rules.bpo(so_t) == 6 and Rules.end_balls(so_h) == 5 and Rules.end_balls(so_t) == 6, "hundred bpo=%d end=%d t20 bpo=%d" % [Rules.bpo(so_h), Rules.end_balls(so_h), Rules.bpo(so_t)])
+	# the AI's field choice is as sharp as its other choices: the temperature is relative to the spread of the presets' values (it was absolute, and so close to a random pick)
+	var fld_hit := [0, 0]
+	var fld_n := 0
+	for fk in 8:
+		var mf := _fmt_match("T20", 200 + fk)
+		mf.toss(true)
+		if mf.s.phase == "toss":
+			mf.elect("bat")
+		var gf := 0
+		while not mf.is_over() and gf < 400 and not (mf.cur().balls >= 12 + fk * 9 and mf.cur().bowler >= 0 and not mf.cur().done):
+			gf += 1
+			if mf.s.phase == "break":
+				mf.continue_after_break()
+				continue
+			mf.step_quick()
+		if mf.is_over() or mf.cur().bowler < 0:
+			continue
+		mf.s["diff"] = 3
+		var bestf: String = AI.choose_field(mf, true)
+		var basef: int = int(mf.s.ball_counter)
+		for lvl_i in [0, 1]:
+			mf.s["diff"] = 0 if lvl_i == 0 else 3
+			for jf in 10:
+				mf.s["ball_counter"] = basef + jf * 13
+				if AI.choose_field(mf) == bestf:
+					fld_hit[lvl_i] += 1
+		mf.s["ball_counter"] = basef
+		fld_n += 10
+	req("Q-FMT-13", "The AI's field choice gets sharper with difficulty: over 8 positions the Legend's seeded choice equals the best preset at least 30% of the time (it was 13%, one in seven by chance) and at least 15 points more often than Rookie's",
+		fld_n >= 40 and 100 * fld_hit[1] >= 30 * fld_n and 100 * (fld_hit[1] - fld_hit[0]) >= 15 * fld_n, "rookie %d legend %d of %d" % [fld_hit[0], fld_hit[1], fld_n])
 	var mi := _fmt_match("ODI", 33)
 	_play_quick(mi)
 	var i0: Dictionary = mi.s.inn[0]
