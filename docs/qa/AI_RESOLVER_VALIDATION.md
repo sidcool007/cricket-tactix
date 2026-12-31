@@ -42,6 +42,18 @@ Limits of this evidence: one run of 24 states per format (the intent-disagreemen
 560-605 cells are the firmer result); only T20 and the Hundred, only the batting-intent choice (delivery and field choice use the same models but were
 not ranked separately); the "observed best" is itself estimated from 1,500 samples per cell.
 
+## The other formats (same method, 1,500 samples per cell)
+
+| | ODI (24 states, 565 cells) | T10 (17 states, 395 cells) | T5 (8 states, 155 cells) | Test (24 states, 545 cells) |
+|---|---|---|---|---|
+| Distance to observed, `probs()` / `expected()` | 0.087 / 0.037 | 0.079 / 0.042 | 0.083 / 0.042 | 0.072 / 0.032 |
+| Sampling noise alone | 0.053 | 0.060 | 0.056 | 0.046 |
+| Error in expected runs off the bat, `probs()` / `expected()` | 0.087 / 0.032 | 0.071 / 0.033 | 0.083 / 0.036 | 0.088 / 0.029 |
+| Best intent differs from observed best, `probs()` / `expected(fast)` | 2 of 24 / 1 of 24 | 3 of 17 / 0 of 17 | 4 of 8 / 2 of 8 | 5 of 24 / 3 of 24 |
+| Mean value lost, `probs()` / `expected(fast)` | 0.0181 / 0.0017 | 0.0335 / 0.0000 | 0.0665 / 0.0142 | 0.0190 / 0.0013 |
+
+In every format the full model sits at the sampling-noise level (distance close to noise divided by the square root of two) and the old model is about twice as far off; following the full model loses between 4 and 25 times less value (T5 least, because 8 states is very little). T10 and T5 have few states because their innings end early; read the intent-disagreement counts as indications and the distance figures over hundreds of cells as the firmer result. The Test benchmark covers the batting-intent choice only, not declarations or follow-on, which are rules of thumb and not driven by these probabilities. Not yet measured: difficulty levels on identical states, and the choice of delivery and field (they use the same model but were not ranked separately).
+
 ## Decision and change
 The difference is material, so the AI now judges every strategic choice on `Resolver.expected(c, true)` (`AI._pr`, `AI.prob_model = "full"`). The 3-point
 version was used because the 5-point costs 1.6 times more and the benchmark shows the 3-point result is already within noise. The old model stays selectable
@@ -49,6 +61,6 @@ version was used because the 5-point costs 1.6 times more and the benchmark show
 makes on the order of 100 such calls for a field choice, so about 30 ms per field decision on this container. **Not measured on a phone.**
 
 ## Unverified and still to do
-- ODI, T10, T5 and Test were not benchmarked; difficulty levels not compared on identical states (Phase C).
+- Difficulty levels have not been compared on identical states (Phase C, next).
 - No-ball frequency is in neither model (small, about 0.5% to 1%).
 - The effect on AI strength and match balance is covered by the strategy sweeps and the calibration checks in `tests/all.sh`; results are in `CHANGELOG_QUALITY.md`.
