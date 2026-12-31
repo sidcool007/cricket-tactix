@@ -1,0 +1,3 @@
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+
+SOAK SUMMARY worlds matches=240 L0_T5 rpo=9.49 wkts/100b=5.83 | L1_T5 rpo=9.12 wkts/100b=5.28 | L2_T5 rpo=9.05 wkts/100b=6.94 | L3_T5 rpo=8.10 wkts/100b=5.46 | L0_T10 rpo=8.86 wkts/100b=6.44 | L1_T10 rpo=8.79 wkts/100b=4.55 | L2_T10 rpo=8.46 wkts/100b=5.33 | L3_T10 rpo=8.75 wkts/100b=5.95 | L0_T20 rpo=8.70 wkts/100b=5.24 | L1_T20 rpo=8.52 wkts/100b=4.91 | L2_T20 rpo=8.67 wkts/100b=4.77 | L3_T20 rpo=8.26 wkts/100b=5.20 violations=0

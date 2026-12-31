@@ -40,3 +40,5 @@ No new score is awarded this round: scores follow executed evidence and the prod
 | AI and difficulty balance | probability model now matches the resolver; sweeps still pass with narrower margins on small samples; adaptive field choice no better than fixed presets; difficulty fairness not re-measured | P |
 | Stability and persistence | semantic save validation, impossible saves set aside and reported | V (match saves), P (career, Cup, profile) |
 | Gameplay depth, UI/UX, audio, performance, Android release | not re-assessed | unchanged: P or U |
+
+Round 6 update (2026-12-31): the gate evidence for the dimensions above is now G12-final (commit 6c919f9), which includes the AI field-choice fix (AI and difficulty balance stays P: fielding now sharper, Test batting still ignores difficulty, K-07). No score is awarded.

@@ -1,0 +1,9 @@
+QA gate G12-final  2026-12-31T21:55:14Z  commit 6c919f9
+all-full-a                         PASS  (3317s)
+all-full-c                         PASS  (1548s)
+all-full-b                         PASS  (727s)
+journeys                           PASS  (304s)
+journey-kill                       PASS  (148s)
+qa-mutation-1                      PASS  (2905s)
+qa-mutation-2                      PASS  (3496s)
+engine-mutation                    PASS  (7s)

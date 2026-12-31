@@ -1,0 +1,23 @@
+Gate G12-final: the full gate on the latest source (it supersedes G11-correctness, which predates the AI field-choice fix in src/engine/ai.gd).
+Headless Linux container; no physical device; no human playtest. No APK was built for this gate.
+
+One commit
+- Every part ran at commit 6c919f9 (the gate scripts are the last thing that commit changed). git diff --stat 6c919f9 HEAD over src/ and tests/ is empty at the time of writing: only documentation commits follow.
+- The gate refuses to start with modified tracked files and recorded its start in build/qa-final/START.txt (copied into MANIFEST.txt).
+
+Parts and durations (each fits the two-hour job limit)
+- Part 1, all.sh segment a (checks, calibrations, long career, format and calendar simulations): 3317 s
+- Part 2, segment c (exploit sweeps, soak simulations): 1548 s
+- Part 3, segment b (UI bots, audits, screenshots) 727 s, journeys 304 s, kill/resume journeys 148 s
+- Part 4, mutations M01-M60: 2905 s, 60 of 60 caught (mutation/qa_mutation_part1.log)
+- Part 5, mutations M61-M105: 3496 s, 45 of 45 caught (mutation/qa_mutation_part2.log); engine mutations 7 s, all caught
+- 105 of 105 re-introduced defects caught; none missed, broken or skipped.
+
+Notes
+- The engine unit test count differs between runs (13,678 earlier, 13,671 here): some of its checks loop over simulated matches, whose content changed when the AI's field choice changed. 0 failures in both.
+- Module QA: 222 checks, 0 failed (includes Q-FMT-11, 12, 13 and Q-REC-09, 10).
+- Earlier attempts at this evidence set are not counted.
+
+Not covered by this gate
+- Physical-device validation, human playtesting, release signing, the official playing conditions (docs/qa/FORMAT_RULES.md "verify" cells).
+- Open known items: K-06 (one low-end emulator phase-2 failure in 13 CI runs, passed on re-run), K-07 (Test batting ignores difficulty), K-08 (the quick field rule behind the coach's field advice is weak), E1 (device clock set forward locks the daily; deliberate trade-off against clock farming, owner decision).
