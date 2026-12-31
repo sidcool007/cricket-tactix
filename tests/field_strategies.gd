@@ -6,7 +6,7 @@ func _init() -> void:
 	var n := int(a[0]) if a.size() > 0 else 30
 	var overs := int(a[1]) if a.size() > 1 else 20
 	var diff := int(a[2]) if a.size() > 2 else 2
-	var list: Array = ["adaptive_ai", "attacking", "balanced", "defensive", "powerplay", "death", "spin_attack", "boundary"]
+	var list: Array = ["adaptive_ai", "choose_field", "attacking", "balanced", "defensive", "powerplay", "death", "spin_attack", "boundary"]
 	if OS.get_environment("FIELDS") != "":
 		list = OS.get_environment("FIELDS").split(",")
 	for st in list:
@@ -31,7 +31,9 @@ func _init() -> void:
 				if inn.bowl == 0:
 					if inn.bowler < 0: m.set_bowler(AI.quick_bowler(m, rng))
 					if st == "adaptive_ai":
-						if inn.field_stale: m.set_field(AI.quick_field(m))
+						if inn.field_stale: m.set_field(AI.quick_field(m))          # the quick rule Field.suggest_for (what background fixtures use)
+					elif st == "choose_field":
+						if inn.field_stale: m.set_field(AI.choose_field(m))         # the full AI's choice (value model, difficulty-dependent)
 					else:
 						m.set_field(st)
 					m.play_ball(AI.choose_intent(m), AI.quick_delivery(m, rng))
