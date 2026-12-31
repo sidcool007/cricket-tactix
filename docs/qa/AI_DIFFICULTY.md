@@ -15,6 +15,8 @@ level and position). Regret is the state value lost against the best intent unde
 | Hundred | Rookie / Pro / Veteran / Legend | 0.444 / 0.340 / 0.194 / 0.070 | 22% / 30% / 43% / 67% | 8% / 11% / 18% / 33% | 19% / 22% / 22% / 26% |
 | Test | Rookie / Pro / Veteran / Legend | 0.275 / 0.275 / 0.275 / 0.275 | 9% / 9% / 9% / 9% | 9% / 9% / 12% / 23% | 18% / 17% / 17% / 27% |
 
+**Field column after the field-choice fix (T20 re-run):** best field chosen 19% / 23% / 32% / 47% for Rookie / Pro / Veteran / Legend (it was 17% / 19% / 22% / 29% before). The field columns for ODI, the Hundred and Test in the table above predate the fix and were not re-measured.
+
 In T20, ODI and the Hundred the ordering is monotonic: regret falls from Rookie to Legend and the best choice is made more often. Rookie and Pro are close
 in T20 and ODI (the gap is mainly Veteran and Legend). "Best" here means the best one-ply value under the full model, not the best way to win the match.
 

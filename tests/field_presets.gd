@@ -19,6 +19,8 @@ func _init() -> void:
 	var spread_val := 0.0
 	var n := 0
 	var ai_best := 0
+	var rule_best := 0
+	var regret_rule := 0.0
 	var ai_lvl := [0, 0, 0, 0]
 	var regret_ai := 0.0
 	for k in states:
@@ -68,6 +70,10 @@ func _init() -> void:
 			rmin = minf(rmin, runs_of[id])
 			rmax = maxf(rmax, runs_of[id])
 		best_count[best_id] += 1
+		var rule_pick: String = Field.suggest_for(m.bowler_p(inn.bowler), inn.balls / Rules.bpo(inn.rules), inn.rules)      # the quick rule: coach advice base and fallback recommendation
+		if rule_pick == best_id:
+			rule_best += 1
+		regret_rule += float(val[rule_pick]) - float(val[best_id])
 		spread_runs += rmax - rmin
 		spread_val += worst_val - float(val[best_id])
 		n += 1
@@ -92,5 +98,6 @@ func _init() -> void:
 		print("FIELDS %-12s expected runs off the bat a ball %.4f, wicket chance %.4f, best field in %d of %d positions" % [id, sum_runs[id] / nn, sum_wk[id] / nn, best_count[id], n])
 	print("FIELDS mean spread between the best and worst preset in a position: %.4f runs a ball, %.4f in state value" % [spread_runs / nn, spread_val / nn])
 	print("FIELDS the AI's best-only choice is the best preset in %d of %d positions (mean state value lost against the best preset %.4f)" % [ai_best, n, regret_ai / nn])
+	print("FIELDS the quick rule Field.suggest_for (coach advice base, fallback recommendation) is the best preset in %d of %d positions (mean state value lost %.4f)" % [rule_best, n, regret_rule / nn])
 	print("FIELDS the AI's seeded choice equals the best preset: Rookie %.0f%%, Pro %.0f%%, Veteran %.0f%%, Legend %.0f%%" % [10.0 * ai_lvl[0] / nn, 10.0 * ai_lvl[1] / nn, 10.0 * ai_lvl[2] / nn, 10.0 * ai_lvl[3] / nn])
 	quit(0)
