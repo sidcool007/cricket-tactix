@@ -12,8 +12,7 @@ if [ -n "$(git status --porcelain --untracked-files=no)" ]; then echo "refusing:
 # A background job is limited to two hours, so the gate runs in parts that each fit; stage rows accumulate in stages.txt:
 #   PART=0 everything in one go                    PART=1 all.sh segment a (checks, long career, format and calendar simulations)
 #   PART=2 all.sh segment c (exploit sweeps, soaks)   PART=3 all.sh segment b (UI bots, audits, screenshots), journeys, kill journeys
-#   PART=4 mutations M01-M89 as far as the two-hour limit allows (its log is kept as qa_mutation_part1.log), PART=5 mutations M90-M104 and the engine mutations, then GATE.txt and the archive
-#   (PART=5 judges part 1 from its log: every mutation line caught, none missed, broken or skipped, and none missing from the first 89)
+#   PART=4 mutations M01-M60 (log qa_mutation_part1.log), PART=5 mutations M61 onward and the engine mutations, then GATE.txt and the archive
 [ "$PART" = 0 ] || [ "$PART" = 1 ] && rm -rf $F
 mkdir -p $F
 [ "$PART" = 0 ] || [ "$PART" = 1 ] && { echo "commit $(git rev-parse HEAD)"; echo "tracked_files_modified 0"; echo "godot $(godot --version 2>/dev/null)"; echo "command PART=$PART tests/qa_full.sh $L"; echo "started $(date -u +%FT%TZ)"; echo "environment headless Linux container, no physical device"; } > $F/START.txt
@@ -39,18 +38,15 @@ printf '%s\n' "${ST[@]}" > $F/stages.txt
 [ "$PART" = 3 ] && exit 0
 fi
 if [ "$PART" = 0 ]; then
-stage qa-mutation       tests/qa_mutation.sh build/qa-final/qa_mutation.log
+stage qa-mutation       tests/qa_mutation.sh build/qa-final/qa_mutation_part1.log
 fi
 if [ "$PART" = 4 ]; then
-stage qa-mutation-1     tests/qa_mutation.sh build/qa-final/qa_mutation_part1.log
+stage qa-mutation-1     env FROM=1 TO=60 tests/qa_mutation.sh build/qa-final/qa_mutation_part1.log
+printf '%s\n' "${ST[@]}" > $F/stages.txt
 exit 0
 fi
 if [ "$PART" = 5 ]; then
-P1=$F/qa_mutation_part1.log
-N1=$(grep -c '^MUTATION M' $P1); C1=$(grep -c 'caught by' $P1); LAST=$(grep '^MUTATION M' $P1 | tail -n 1 | sed 's/^MUTATION M0*\([0-9]*\)-.*/\1/')
-if [ "$N1" = "$C1" ] && [ "$N1" -ge 1 ] && ! grep -qE 'MISSED|BROKEN|SKIPPED' $P1 && [ "$N1" = "$LAST" ]; then R1=PASS; else R1=FAIL; fi
-ST+=("$(printf '%-34s %s  (M01-M%s: %s caught; the job limit ended this part, its log is complete up to there)' qa-mutation-1 $R1 "$LAST" "$C1")")
-stage qa-mutation-2     env FROM=$((LAST+1)) TO=999 tests/qa_mutation.sh build/qa-final/qa_mutation_part2.log
+stage qa-mutation-2     env FROM=61 TO=999 tests/qa_mutation.sh build/qa-final/qa_mutation_part2.log
 fi
 if [ "$PART" = 0 ] || [ "$PART" = 5 ]; then
 stage engine-mutation   tests/mutation_check.sh
