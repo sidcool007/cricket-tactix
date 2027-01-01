@@ -1679,6 +1679,28 @@ func _shows_text(n: Node, part: String) -> bool:
 			return true
 	return false
 
+func _collect_meta_buttons(n: Node, key: String, out: Array) -> void:
+	if n is BaseButton and n.has_meta(key):
+		out.append(n)
+	for c in n.get_children():
+		_collect_meta_buttons(c, key, out)
+
+func _labels_in(n: Node, out: Array) -> void:
+	for c in n.get_children():
+		if c is Label:
+			out.append((c as Label).text)
+		_labels_in(c, out)
+
+func _all_text(n: Node) -> String:
+	## The button's own text followed by the text of every label inside it, in tree order (the bowler cards keep the name in a label).
+	var t := str(n.get("text")) if n is BaseButton else ""
+	for c in n.get_children():
+		if c is Label:
+			t += (c as Label).text + " "
+		else:
+			t += _all_text(c)
+	return t
+
 func _press_text(root_node: Node, text: String) -> bool:
 	var bs: Array = []
 	_buttons_in(root_node, bs)
@@ -1731,7 +1753,7 @@ func _sec_overlay() -> void:
 	var b2: Array = bs2.filter(func(b): return _shows_text(b, " ov left"))
 	var pick_text := ""
 	if b2.size() > 1:
-		pick_text = str(b2[1].get("text"))
+		pick_text = _all_text(b2[1])
 		b2[1].pressed.emit()
 	_press_text(ov2, "DEFENSIVE")
 	_press_text(ov2, "START OVER")
@@ -2054,27 +2076,29 @@ func _sec_ux() -> void:
 	scr._open_plan(true)
 	await process_frame
 	var cards: Array = []
-	_collect_buttons_with(scr.overlay, "rated ", cards)
-	var ok := cards.size() >= 4
+	_collect_meta_buttons(scr.overlay, "i", cards)
+	var avail: Array = m.available_bowlers()
+	var ok_cards: Array = cards.filter(func(c): return not c.disabled)
+	var ok := ok_cards.size() >= 4
 	var detail := ""
 	var ratings: Array = []
-	var avail: Array = m.available_bowlers()
-	for c in cards:
-		var txt: String = str(c.get("text"))
-		var first_line: String = txt.split("\n")[0]
+	for c in ok_cards:
+		var bi: int = int(c.get_meta("i"))
+		var labs: Array = []
+		_labels_in(c, labs)
 		var matched := false
 		for b in avail:
-			var nm: String = Pl.short_name(b.p)
-			if first_line.begins_with(nm.left(6)) and b.ok:
-				var mu: Dictionary = m.bowler_matchup(int(b.i))
-				var want := "rated %d  ·  out %d%%  ·  %.1f a ball" % [int(mu.bowl), roundi(float(mu.W) * 100.0), float(mu.rpb)]
-				if txt.contains(want):
-					matched = true
+			if int(b.i) == bi and b.ok:
+				var mu: Dictionary = m.bowler_matchup(bi)
+				var want: Array = [str(int(mu.bowl)), "%d%%" % roundi(float(mu.W) * 100.0), "%.1f" % float(mu.rpb)]
+				matched = "RATED" in labs and "OUT" in labs and "PER BALL" in labs
+				for w in want:
+					matched = matched and (w in labs)
+				if matched:
 					ratings.append(int(mu.bowl))
-					break
 		if not matched:
 			ok = false
-			detail += " card '%s' does not match the engine;" % txt.replace("\n", " | ").left(70)
+			detail += " card for bowler %d does not match the engine (%s);" % [bi, str(labs).left(80)]
 	var sorted_ok := true
 	for i in range(1, ratings.size()):
 		sorted_ok = sorted_ok and ratings[i] <= ratings[i - 1]
@@ -2106,7 +2130,7 @@ func _sec_ux() -> void:
 	var menu_src := FileAccess.get_file_as_string("res://src/ui/screens/menu_screen.gd")
 	var modes_src := FileAccess.get_file_as_string("res://src/ui/screens/modes_screen.gd")
 	req("Q-UX-04", "The menu has no duplicated entry: PLAY leads to the mode choice (Quick Match, Cup, Challenges) and the card grid holds only Teams, My Stats, How To Play and Settings; a Cup in progress is one tap away",
-		menu_src.contains('Game.go("modes")') and not menu_src.contains('"Quick Match"') and menu_src.contains('"My Stats"') and menu_src.contains("HowTo.open") and menu_src.contains("TACTIX CUP") and modes_src.contains("QUICK MATCH"))
+		menu_src.contains('Game.go("modes")') and not menu_src.contains('"Quick Match"') and menu_src.contains('"TEAMS"') and menu_src.contains('"STATS"') and menu_src.contains('"SETTINGS"') and menu_src.contains("HowTo.open") and menu_src.contains("TACTIX CUP") and modes_src.contains("QUICK MATCH"))
 	_sec_tips()
 
 func _sec_tips() -> void:
@@ -2119,7 +2143,7 @@ func _sec_tips() -> void:
 	var menu_src := FileAccess.get_file_as_string("res://src/ui/screens/menu_screen.gd")
 	var ms_src := FileAccess.get_file_as_string("res://src/ui/screens/match_screen.gd")
 	req("Q-UX-05", "Tips are shown once, at the moment they matter (first batting decision, first bowler choice), are remembered on disk and survive a career reset; the menu offers the career in progress",
-		first and not again and on_disk.tips.has("t_test") and kept and ms_src.contains('show_tip("bat"') and ms_src.contains('show_tip("bowl"') and menu_src.contains('"CAREER  ·  %s  ·  %s"'))
+		first and not again and on_disk.tips.has("t_test") and kept and ms_src.contains('show_tip("bat"') and ms_src.contains('show_tip("bowl"') and menu_src.contains('"CAREER\\n%s  ·  %s"'))
 
 func _collect_buttons_with(n: Node, needle: String, out: Array) -> void:
 	if n == null:
