@@ -27,5 +27,16 @@
 5. Result: cinematic (player of the match portrait, big numerals, a celebration).
 6. Teams, squad, career, stats: portraits and the same hierarchy.
 
+## Status (what has shipped and what is still open)
+Shipped, each checked on real screenshots at four sizes, the layout audit (121 screens, 0 errors in the latest run) and the UI bots:
+- **Menu:** night-ground scene with a ball bowled toward the camera, one large PLAY, Cup and Career side by side, a four-button dock, a compact captain-level card.
+- **Backdrop everywhere:** a soft stadium strip, baked once into a texture (the first layered version made the software-rendered UI bots much slower: see `docs/qa/PERFORMANCE_SECURITY.md`).
+- **Portraits (`Avatar`):** matchup strip, bowler picker, squad rows and the player of the match; every player looks different and always the same.
+- **Moments (`Moment`):** team-colour band, headline slam and screen shake for FOUR, SIX, WICKET, FIFTY, CENTURY, WIDE and NO BALL.
+- **Bowler picker:** a single-column list with a portrait and three comparison numbers per bowler.
+- **Result:** team-tinted hero, large scores, a player-of-the-match portrait.
+- **Tiles (formats, difficulty, intents):** calm dark panels, a check badge and accent bar on the selected one, a threat meter on difficulty.
+Still open: shot icons on the five intent cards, fielder tokens on the field view, count-up numerals, screen transitions, a crowd roar and light flare on big moments, a splash refresh, and the career, stats, challenges and settings screens are consistent but plain. None of it has been seen by a player.
+
 ## Limits
 This is my reading of what will attract players; nothing here has been seen by a player. Human taste testing remains a separate step.

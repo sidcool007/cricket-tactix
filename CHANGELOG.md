@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased (UI overhaul, performance and saves)
+- **Look.** A night-ground broadcast style (`docs/UX_OVERHAUL.md`): floodlit menu scene, drawn player portraits, team-colour moment banners with screen shake (four, six, wicket, fifty, century, wide, no ball), a matchup strip, a portrait bowler picker, a tinted result hero, calmer selectable tiles.
+- **Saves.** Checkpoints are zstd-compressed (save format version 3; versions 1 and 2 still load): a five-day Test checkpoint falls from 1.3 MB to about 70 KB (Q-REC-11, M106).
+- **Performance.** The backdrop is baked to one texture (menu draw calls about 240 to 76; the full-Test UI bot 9+ minutes and timing out, to 296 s). Measurements and a security review are in `docs/qa/PERFORMANCE_SECURITY.md`; `tests/perf_session.gd` times a long session.
+- **Fixes.** A detached layout container on the menu (leaked an object), the bowling card overflowing on long names, and the gate's screenshot stage reading an earlier run's log.
+- **Not yet re-gated.** The full gate (G12) predates these changes; a new full gate is required before any release claim.
+
 ## 0.7.0 (every format, a calendar, dual duty)
 The match engine and the careers grow up: six formats, a season calendar, and the rule that a person can only be in one place in a week. Rules and numbers are in `docs/FORMATS.md` and `docs/CALENDAR.md`.
 - **Formats.** T5, T10, T20, **The Hundred** (100 balls in sets of five), **ODI** (50 overs, field limits 2/4/5 by phase, ten-over bowler quota) and **Test** (four innings, no overs limit, about 72 overs of play a day over five days, declarations, follow-on at a lead of 200, wins by an innings, runs or wickets, draws). A format is a rules dictionary (`Rules.make`); the engine reads balls per over, quotas, field limits and a scoring tempo from it, and an old save loads as T20. The setup screen starts all six.
