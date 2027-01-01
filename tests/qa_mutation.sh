@@ -207,4 +207,5 @@ mut M103-impossible-save-silent src/app/game.gd '	if d.is_empty() or not d.has("
 mut M104-batter-runs-unreconciled src/engine/cricket_match.gd '			if bat_runs + extra_total != int(inn.runs):' '			if false:' recovery Q-REC-09
 mut M105-field-choice-absolute-temperature src/engine/ai.gd 'L.tau * 4.0 * spread / 0.74' 'L.tau * 3.0' calfmt Q-FMT-13
 mut M106-checkpoint-not-compressed src/engine/save_store.gd '"body": body.compress(Z)}' '"body": body}' recovery Q-REC-11
+mut M107-hint-reason-ignores-recommendation src/engine/ai.gd "	var attack: bool = best >= 4" "	var attack: bool = false" odds Q-HINT-01
 echo; [ $FAILS -eq 0 ] && echo "ALL QA MUTATIONS CAUGHT" || echo "$FAILS NOT CAUGHT"; exit $((FAILS>0))

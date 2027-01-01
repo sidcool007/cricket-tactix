@@ -1969,6 +1969,42 @@ func _sec_odds() -> void:
 	G.discard_match()
 	req("Q-ODDS-07", "While bowling, each delivery tile shows the engine's wicket chance and runs a ball for the chosen line and plan, and the button reads FIELD", bowl_ok and field_btn_ok and dodds.size() >= 2, bdetail + " field_btn=%s deliveries=%d" % [str(field_btn_ok), dodds.size()])
 
+	# ---- the coach's written reason never argues against the intent it recommends (a defect found by tests/hint_honesty.gd: "Comfortable rate ... rotate"
+	# was shown while the model recommended a 4, and "Need 12 an over, take the game on" while it preferred a safe shot)
+	var hq_bad: Array = []
+	var hq_seen := {"need": 0, "comfortable": 0, "aggressive": 0, "cautious": 0}
+	for hk in 3:
+		var hm := SimLib.make_match(8100 + hk, hk, hk + 3, 1, 20, -1)
+		hm.toss(true)
+		if hm.s.phase == "toss":
+			hm.elect("bat")
+		var hg := 0
+		while not hm.is_over() and hg < 4000 and not (int(hm.cur().idx) == 1 and int(hm.cur().balls) >= 84 and hm.s.phase == "play"):
+			hg += 1
+			if hm.s.phase == "break":
+				hm.continue_after_break()
+				continue
+			hm.step_quick()
+		if hm.is_over() or int(hm.cur().idx) != 1:
+			continue
+		hm.ai_prepare()
+		var hinn: Dictionary = hm.cur()
+		var hleft: int = hm.balls_left(hinn)
+		for hneed in [int(ceil(12.0 * hleft / 6.0)), hleft]:          # a hard chase (12 an over) and an easy one (6 an over)
+			hinn.target = int(hinn.runs) + hneed
+			var hh: Dictionary = AI.hint_intent(hm)
+			var hi: int = int(hh.intent)
+			var hw: String = String(hh.why)
+			hq_seen["need" if hneed > hleft else "comfortable"] += 1
+			var attack: bool = hi >= 4
+			hq_seen["aggressive" if attack else "cautious"] += 1
+			if attack and (hw.contains("rotate") or hw.contains("Protect your wickets") or hw.contains("Rotating") or String(hh.stance) == "cautious"):
+				hq_bad.append("recommends %d but says: %s" % [hi, hw])
+			if (not attack) and (hw.contains("take the game on") or hw.contains("Swing hard") or hw.contains("favours aggression") or hw.contains("worth the risk") or String(hh.stance) == "aggressive"):
+				hq_bad.append("recommends %d but says: %s" % [hi, hw])
+	req("Q-HINT-01", "The coach's written reason never argues against the intent it recommends: in forced hard and easy chases, an attacking pick (4 or 6) is never explained with 'rotate' or 'protect your wickets', and a cautious pick (1 to 3) never with 'take the game on', 'swing hard' or 'favours aggression'",
+		hq_bad.is_empty() and hq_seen.need >= 2 and hq_seen.comfortable >= 2, "contradictions=%s seen=%s" % [str(hq_bad), str(hq_seen)])
+
 func _collect_tiles(n: Node, out: Array) -> void:
 	if n is Button and n.get("odds_lines") != null and n.is_visible_in_tree() and str(n.get("title")) in ["1", "2", "3", "4", "6"]:
 		out.append(n)          # duck-typed: naming the Tile class here would compile it before the autoloads exist
@@ -1984,6 +2020,7 @@ func _collect_label_text(n: Node, out: Array) -> void:
 		_collect_label_text(c, out)
 
 # ================================================================================================== PLAYER-FACING CLARITY (picker, result, menu, text)
+
 func _sec_ux() -> void:
 	# possessives
 	req("Q-UX-01", "Possessives are written correctly: Kulkar's, Titans', Hossen's (no \"Titans's\")",

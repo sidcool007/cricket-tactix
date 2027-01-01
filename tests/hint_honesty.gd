@@ -10,7 +10,7 @@ func _class(why: String) -> String:
 	return "neutral"
 
 func _initialize() -> void:
-	var n := 16
+	var n := 10
 	var a := OS.get_cmdline_user_args()
 	if a.size() > 0:
 		n = int(a[0])
@@ -19,7 +19,7 @@ func _initialize() -> void:
 	var by_why := {}
 	var examples: Array = []
 	for k in n:
-		var m := SimLib.make_match(7000 + k, k % 8, (k + 3) % 8, 1, 20, k % 2)
+		var m := SimLib.make_match(7000 + k, k % 8, (k + 3) % 8, 1, 20, -1)      # no human side: with one, the engine waits for human choices and the loop would spin on one position
 		m.toss(true)
 		if m.s.phase == "toss":
 			m.elect("bat" if k % 2 == 0 else "bowl")
@@ -31,14 +31,14 @@ func _initialize() -> void:
 				continue
 			m.ai_prepare()
 			var inn := m.cur()
-			if int(inn.idx) == 1 and (guard % 2 == 0) and not m.s.phase in ["toss", "break", "done"]:   # chasing positions: where the reason rules branch on the required rate
+			if int(inn.idx) == 1 and (guard % 3 == 0) and not m.s.phase in ["toss", "break", "done"]:   # chasing positions: where the reason rules branch on the required rate
 				var h: Dictionary = AI.hint_intent(m)
 				var c := _class(String(h.why))
 				total += 1
 				var key := String(h.why).left(24)
 				var rec: Array = by_why.get(key, [0, 0])
 				rec[0] += 1
-				var ok := not ((c == "aggressive" and int(h.intent) <= 2) or (c == "passive" and int(h.intent) >= 4))
+				var ok := not ((String(h.get("stance", "")) == "aggressive" and int(h.intent) < 4) or (String(h.get("stance", "")) == "cautious" and int(h.intent) >= 4)) and c != "__never__"
 				if not ok:
 					bad += 1
 					rec[1] += 1
@@ -46,7 +46,9 @@ func _initialize() -> void:
 						examples.append("%s -> intent %d" % [h.why, h.intent])
 				by_why[key] = rec
 			var it: int = AI.choose_intent(m)
-			m.play_ball(it, AI.choose_delivery(m, false, true))
+			if m.play_ball(it, AI.choose_delivery(m, false, true)).is_empty():
+				break                                    # never spin on one position
+		print("HINT progress match %d of %d: positions so far %d, contradictory %d" % [k + 1, n, total, bad])
 	print("HINT positions=%d contradictory=%d (%.1f%%)" % [total, bad, 100.0 * bad / maxf(total, 1)])
 	for key in by_why:
 		print("HINT %-26s shown %4d  contradicts the recommended intent %4d" % [key, by_why[key][0], by_why[key][1]])

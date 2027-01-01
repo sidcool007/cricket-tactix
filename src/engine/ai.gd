@@ -297,26 +297,50 @@ static func choose_bowler(m: CricketMatch) -> int:
 
 # ---- coach hints ---------------------------------------------------------------------------------
 static func hint_intent(m: CricketMatch) -> Dictionary:
+	## The recommended intent comes from the model's values. The written reason is chosen AFTER it and may never argue against it: a reason that
+	## pushes aggression is only given for an aggressive pick (4 or 6) and one that urges caution only for a cautious pick (1 to 3). Where the situation
+	## suggests one thing and the model prefers the other, the reason says so plainly instead of repeating the situation's usual advice.
+	## "stance" is what the reason claims ("aggressive", "cautious" or "neutral"); tests check it against "intent".
 	var inn := m.cur()
 	var vals := intent_values(m, delivery_prior(m, m.s.user == inn.bowl))
 	var best: int = INTENTS[vals.find(vals.max())]
 	var info := m.info()
+	var attack: bool = best >= 4
 	var why := ""
+	var stance := "neutral"
 	if inn.free_hit:
-		why = "Free hit: they cannot dismiss you except by run out. Swing hard."
+		if attack:
+			why = "Free hit: they cannot dismiss you except by run out. Swing hard."
+			stance = "aggressive"
+		else:
+			why = "Free hit: only a run out can dismiss you, but the %d is still the best value here." % best
+			stance = "cautious"
 	elif info.chasing and info.rrr >= 11.0 and info.left <= 36:
-		why = "Need %.1f an over. Time to take the game on." % info.rrr
+		if attack:
+			why = "Need %.1f an over. Time to take the game on." % info.rrr
+			stance = "aggressive"
+		else:
+			why = "Need %.1f an over, but the model rates the big shots as costing more than they gain right now." % info.rrr
+			stance = "cautious"
 	elif info.chasing and info.rrr <= 6.5:
-		why = "Comfortable rate. Keep wickets in hand and rotate."
+		if attack:
+			why = "Comfortable rate, but this matchup rewards attacking: the %d is worth the risk." % best
+			stance = "aggressive"
+		else:
+			why = "Comfortable rate. Keep wickets in hand and rotate."
+			stance = "cautious"
 	elif inn.dot_streak >= 3:
 		why = "%d dots in a row. Pressure is building, find a release." % inn.dot_streak
 	elif inn.wkts >= 6 and best <= 2:
 		why = "Lower order is thin. Protect your wickets."
-	elif best >= 4:
+		stance = "cautious"
+	elif attack:
 		why = "This matchup favours aggression right now."
+		stance = "aggressive"
 	else:
 		why = "Build the innings. Rotating strike keeps the scoreboard ticking."
-	return {"intent": best, "why": why}
+		stance = "cautious"
+	return {"intent": best, "why": why, "stance": stance}
 
 static func hint_delivery(m: CricketMatch) -> Dictionary:
 	var inn := m.cur()
