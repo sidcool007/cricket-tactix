@@ -739,10 +739,12 @@ func _hud() -> void:
 	if inn.bowler >= 0:
 		var bp: Dictionary = wt.xi[inn.bowler]
 		var wc: Dictionary = inn.wc[inn.bowler]
-		bowl_lbl.text = "%s %s-%d-%d-%d" % [Pl.short_name(bp), UI.overs_text(wc.balls), wc.maidens, wc.runs, wc.wkts]
+		var bfont: Font = bowl_lbl.get_theme_font("font")
+		bowl_lbl.text = UI.fit(Pl.short_name(bp), bfont, bowl_lbl.get_theme_font_size("font_size"), 200.0)
+		var fig := "%s-%d-%d-%d" % [UI.overs_text(wc.balls), wc.maidens, wc.runs, wc.wkts]
 		_set_avatar(bowl_av_holder, bp, wt, "cap")
 		var quota: int = int(inn.rules.max_bowler_overs)
-		bowl_sub.text = String(Pl.KIND_LABEL.get(String(bp.kind), ""))
+		bowl_sub.text = UI.fit(fig + "  ·  " + String(Pl.KIND_LABEL.get(String(bp.kind), "")), bowl_sub.get_theme_font("font"), bowl_sub.get_theme_font_size("font_size"), 200.0)
 		bowl_title.text = "BOWLING  ·  %d OF %d OV" % [(wc.balls + Rules.bpo(inn.rules) - 1) / Rules.bpo(inn.rules), quota]
 		if Rules.is_test(inn.rules):
 			bowl_title.text = "BOWLING  ·  %d OV" % ((wc.balls + Rules.bpo(inn.rules) - 1) / Rules.bpo(inn.rules))       # a Test bowler has no quota

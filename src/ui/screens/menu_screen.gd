@@ -71,6 +71,8 @@ func _ready() -> void:
 		modes_row.add_child(cb)
 	if modes_row.get_child_count() > 0:
 		col.add_child(modes_row)
+	else:
+		modes_row.free()                    # nothing to show: never leave a detached container behind
 	var dock := UI.hbox([], 8)
 	var items := [["TEAMS", "teams", "teams"], ["STATS", "stats", "stats"], ["HOW TO", "target", "help"], ["SETTINGS", "gear", "settings"]]
 	for it in items:
