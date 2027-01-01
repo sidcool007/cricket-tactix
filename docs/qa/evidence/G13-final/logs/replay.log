@@ -1,0 +1,17 @@
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+
+REPLAY pair 0 v 1  wins 5-7 ties 0  chase wins 5 of 12  first-innings mean 169 sd 36.2  second mean 135 sd 21.7  margins mean 37
+REPLAY pair 0 v 1  distinct dismissal kinds 7 { "caught": 74, "bowled": 28, "hit_wicket": 2, "run_out": 19, "caught_behind": 12, "lbw": 12, "stumped": 5 }  distinct top scorers 13  distinct match awards 9  repeated scorelines 0
+REPLAY PASS pair 0 v 1: neither side wins everything  side one won 42% of 12 decided matches
+REPLAY PASS pair 0 v 1: totals spread  first-innings standard deviation 36.2 (guardrail >= 18)
+REPLAY PASS pair 0 v 1: several ways of getting out  7 kinds seen (guardrail >= 5)
+REPLAY PASS pair 0 v 1: different heroes  13 distinct top scorers, 9 distinct match awards (guardrail >= 6 and >= 5)
+REPLAY PASS pair 0 v 1: no repeated scoreline  0 repeats among 12 matches (guardrail <= 1)
+REPLAY pair 2 v 3  wins 8-4 ties 0  chase wins 5 of 12  first-innings mean 170 sd 26.0  second mean 146 sd 30.4  margins mean 26
+REPLAY pair 2 v 3  distinct dismissal kinds 6 { "caught": 71, "run_out": 13, "lbw": 33, "bowled": 39, "caught_behind": 17, "stumped": 3 }  distinct top scorers 13  distinct match awards 7  repeated scorelines 0
+REPLAY PASS pair 2 v 3: neither side wins everything  side one won 67% of 12 decided matches
+REPLAY PASS pair 2 v 3: totals spread  first-innings standard deviation 26.0 (guardrail >= 18)
+REPLAY PASS pair 2 v 3: several ways of getting out  6 kinds seen (guardrail >= 5)
+REPLAY PASS pair 2 v 3: different heroes  13 distinct top scorers, 7 distinct match awards (guardrail >= 6 and >= 5)
+REPLAY PASS pair 2 v 3: no repeated scoreline  0 repeats among 12 matches (guardrail <= 1)
+REPLAY SUMMARY 0 guardrail failures []

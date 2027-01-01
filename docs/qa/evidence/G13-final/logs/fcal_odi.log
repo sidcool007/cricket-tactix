@@ -1,0 +1,4 @@
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+
+FCAL fmt=ODI n=80 ms/match=272 rpo=5.65 dot%=54.4 boundary%=9.2 wkts/100b=2.58 inn_avg=265.7 inn_sd=72.1 inn_min=67 inn_max=434 allout%=28.8 chase%=43.8 ties=0 draws=0
+FCAL phases fmt=ODI pp_rpo=6.04 mid_rpo=5.30 death_rpo=6.58

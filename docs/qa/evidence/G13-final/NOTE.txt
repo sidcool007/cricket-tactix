@@ -1,0 +1,35 @@
+G13-final: full QA gate on the source of the UI overhaul, save compression and explainability work.
+
+Evidence commit: 53b37e5 (MANIFEST.txt). Parts 1 to 3 (all-full-a, all-full-c, all-full-b, journeys, journey-kill) ran on 3d3c065; the only tracked file
+that differs between 3d3c065 and 53b37e5 is tests/qa_mutation.sh (mutation M36 retargeted, see below). src/ is byte-identical to cea7cce.
+Result: all 8 rows PASS: 13,671 unit checks, 65 spec requirements, 224 module QA checks, 240-match format fuzzer and referee, calibration and replayability
+guardrails, calendar/career/job sims, exploit sweeps and soaks, UI bots for every format and the Cup, 3,000-action chaos soak, draw-call budget, layout audit
+(121 screens, four sizes, 0 errors), real-app journeys, kill -9 journeys, 107 of 107 QA mutations caught, 3 of 3 engine mutations caught.
+
+What changed since G12-final (commit 6c919f9):
+- UI overhaul ("Floodlit", docs/UX_OVERHAUL.md): runtime player portraits, team-colour moment banners, matchup strip, portrait bowler picker, floodlit menu,
+  tinted result hero, calmer selectable tiles, baked backdrop texture.
+- Saves: zstd-compressed checkpoints (SaveStore v3; v1 and v2 still load), strict length check (Q-REC-11, M106).
+- Explainability: the coach's written reason no longer argues against the recommended intent (QA-D039, Q-HINT-01, M107).
+- New guardrails and records: replayability study in the gate (docs/qa/REPLAYABILITY.md), performance and security review (docs/qa/PERFORMANCE_SECURITY.md),
+  statistics credibility (docs/qa/STATISTICS_CREDIBILITY.md, open finding K-09), explainability (docs/qa/EXPLAINABILITY.md).
+- Gate fixes: the screenshot/audit stage starts from an empty log; tools/qa_coverage.py reads the split mutation logs.
+
+Attempts that failed before this set (kept in attempt1-failed/ and described here; the logs of the first part-1 failure were overwritten by the restart):
+1. Part 1 on 2ab59de failed three rows and hid five more module failures behind the first:
+   - unit lint "UI chrome uses tokens": my new illustration files and one banner literal (test allow-list and a token fix);
+   - spec R-PERSIST-CORRUPT-SAFE: a save cut by one byte still loaded, because the compressed body is padded to four bytes and the decoder accepted a cut inside
+     the padding. A real strictness gap of the compression change; fixed in SaveStore.unpack (canonical length) and covered by Q-REC-11;
+   - module QA Q-OVL-01, Q-OVL-02, Q-UX-02, Q-UX-04, Q-UX-05: test helpers read text on the bowler-card buttons and the old menu labels, which the redesign moved
+     into labels inside the card and new menu labels. Updated to assert the same intent against the new structure.
+   The whole module suite (224 checks) and the unit and spec suites were then re-run green before the gate restarted from part 1.
+2. Mutation part 1 missed M36 (picker shows a wrong figure) in its first run: the mutation targeted the one-line "rated, out, a ball" text that the redesign
+   left as dead code, so it changed code nothing displays (an equivalent mutant, not a gap in Q-UX-02). Retargeted at the displayed OUT % figure, proven
+   caught, and the part re-run (59 caught in the first run, 60 in the re-run; the first run's logs are in attempt1-failed/).
+
+Known minor cleanup (not done, because a source change would require a new full gate): match_screen.gd still computes an unused line per bowler card
+(`line3`), one extra bowler_matchup call per card.
+
+What this gate does not show: the four emulator jobs of CI were not re-run locally (they run on the pushed commit); no physical device was used; no person has
+played or judged the new look or the numbers; release signing, the privacy-policy contact address and the official playing conditions are owner-side;
+K-06 (one unexplained emulator failure), K-07, K-08 and K-09 and the clock item E1 remain open.

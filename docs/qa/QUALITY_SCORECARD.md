@@ -42,3 +42,11 @@ No new score is awarded this round: scores follow executed evidence and the prod
 | Gameplay depth, UI/UX, audio, performance, Android release | not re-assessed | unchanged: P or U |
 
 Round 6 update (2026-12-31): the gate evidence for the dimensions above is now G12-final (commit 6c919f9), which includes the AI field-choice fix (AI and difficulty balance stays P: fielding now sharper, Test batting still ignores difficulty, K-07). No score is awarded.
+
+Round 7 update (2027-01-01): gate evidence is now G13-final (evidence commit 53b37e5). No score is awarded here. What the new evidence supports, dimension by dimension:
+- UI and presentation: the look was rebuilt; layout audit (121 screens, four sizes, 0 errors), UI bots, draw-call budget (worst 398 of 600) and screenshots pass. Partly verified: nobody has judged whether it attracts players, and no physical device was used.
+- Performance: measured on a desktop-class CPU only (`docs/qa/PERFORMANCE_SECURITY.md`); a phone is expected to be 3 to 10 times slower for AI decisions and is unmeasured. A real save-size problem (1.3 MB per ball checkpoint in a Test) and a renderer cost were found and fixed.
+- Explainability: a real contradiction between the coach's reason and its recommendation was found and fixed and is guarded by a forced-position check; other reason branches were not sampled at scale.
+- Replayability: AI-versus-AI guardrails pass (varied winners, totals, dismissals and heroes); this is a floor, not a fun score.
+- Statistics: stored figures are consistent with the simulated events; the simulated individual spread looks too wide against rough public ranges (K-09, open, not tuned).
+- Security: no dynamic code, safe decode, no network permission; saves are checksummed, not signed, so a rooted user can edit them (accepted for an offline game).

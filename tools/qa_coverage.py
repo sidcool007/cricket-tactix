@@ -8,6 +8,11 @@ def read(*p):
     return open(f, errors="replace").read() if os.path.exists(f) else ""
 summary = read("summary.txt"); qa = read("logs", "qa.log"); spec = read("spec_report.md"); gate = read("GATE.txt")
 mut = read("mutation", "qa_mutation.log"); emut = read("mutation", "engine_mutation.txt")
+_md = os.path.join(ev, "mutation")
+if os.path.isdir(_md):        # the gate runs the QA mutations in parts (qa_mutation_part1.log, qa_mutation_part2.log): read them all
+    for _fn in sorted(os.listdir(_md)):
+        if _fn.startswith("qa_mutation_part"):
+            mut += "\n" + open(os.path.join(_md, _fn), errors="replace").read()
 jr = read("journeys", "summary.txt"); kill = read("journey6-kill-resume", "summary.txt"); ci = read("ci", "android_emulators.txt")
 dc = read("logs", "drawcalls.check"); drive = read("logs", "drive.log"); pacing = read("logs", "pacing.log"); calib = read("logs", "calib.log")
 label = os.path.basename(ev.rstrip("/"))

@@ -31,3 +31,7 @@ Status: V verified by executed tests and inspection, P partly, U unverified. "La
 | Match save validation (`CricketMatch.save_problem`) | R9 | V | Q-REC-09 (13 kinds of damage), Q-REC-10, fuzz assertion after every ball in 240 matches, M100, M101, M103, M104 | career, Cup and profile validators not deepened |
 | Scorecard and event consistency | R9 | V | `tests/event_sequence.gd` 240 matches, 1,682,929 checks; byte-identical replay | career and tournament statistics not reconciled against the event history |
 | Daily challenge clock handling (`game.gd` 607-632) | R9 | P | inspection only | EXPLOIT_REPORT E1 (clock set forward locks the daily), E2 |
+| Save format and compression (`save_store.gd`, v3 zstd) | R7 | V | Q-REC-09/10/11, spec R-PERSIST-*, four kill -9 journeys, mutation M106, perf probe (Test checkpoint 1.3 MB to 70 KB) | none |
+| Coach hint reasons (`ai.gd hint_intent`) | R7 | P | Q-HINT-01 forced chases, mutation M107, `tests/hint_honesty.gd`, docs/qa/EXPLAINABILITY.md | other reason branches not sampled at scale; QA-D039 fixed |
+| UI overhaul components (`avatar.gd`, `moment.gd`, `floodlit*.gd`, `tile.gd`, bowler cards, menu, result) | R7 | P | layout audit 121 screens, UI bots, draw-call budget, screenshots, Q-UX/Q-OVL checks, mutation M36 | no human taste test; no physical device |
+| Replayability and individual statistics | R7 | P | `tests/replay_study.gd` in the gate, `tests/individual_stats.gd` (report), docs/qa/REPLAYABILITY.md, STATISTICS_CREDIBILITY.md | K-09 individual spread looks wide; AI-versus-AI only |

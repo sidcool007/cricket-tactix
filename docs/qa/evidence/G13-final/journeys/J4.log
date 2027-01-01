@@ -1,0 +1,51 @@
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 20.1.2, 256 bits)
+ALSA lib confmisc.c:855:(parse_card) cannot find card '0'
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory
+ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory
+ALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory
+ALSA lib conf.c:5731:(snd_config_expand) Evaluate error: No such file or directory
+ALSA lib pcm.c:2721:(snd_pcm_open_noupdate) Unknown PCM default
+ERROR: Condition "status < 0" is true. Returning: ERR_CANT_OPEN
+   at: init_output_device (drivers/alsa/audio_driver_alsa.cpp:97)
+WARNING: All audio drivers failed, falling back to the dummy driver.
+     at: initialize (servers/audio/audio_server.cpp:258)
+
+DRIVE FIRST_DECISION taps=2 ms=1182
+DRIVE IDEMPOTENT ok
+DRIVE MATCH DONE  presses=7  result=CAPE KINGS WIN BY 3 RUNS  ms=1778
+DRIVE MEM objects=2051 nodes=99 orphans=0 static_mb=55.6
+DRIVE IDEMPOTENT ok
+DRIVE MATCH DONE  presses=15  result=INDUS TITANS WIN BY 4 RUNS  ms=2757
+DRIVE MEM objects=2113 nodes=103 orphans=0 static_mb=60.8
+DRIVE IDEMPOTENT ok
+DRIVE MATCH DONE  presses=78  result=CRESCENT FALCONS WIN BY 57 RUNS  ms=9032
+DRIVE MEM objects=2168 nodes=99 orphans=0 static_mb=66.1
+DRIVE IDEMPOTENT ok
+DRIVE MATCH DONE  presses=154  result=INDUS TITANS WIN BY 61 RUNS  ms=15467
+DRIVE MEM objects=2196 nodes=104 orphans=0 static_mb=66.4
+DRIVE IDEMPOTENT ok
+DRIVE MATCH DONE  presses=179  result=ROSE LIONS WIN BY 4 RUNS  ms=17861
+DRIVE MEM objects=2180 nodes=99 orphans=0 static_mb=66.1
+DRIVE IDEMPOTENT ok
+DRIVE MATCH DONE  presses=271  result=INDUS TITANS WIN BY 8 WICKETS  ms=26635
+DRIVE MEM objects=2207 nodes=103 orphans=0 static_mb=70.4
+DRIVE IDEMPOTENT ok
+DRIVE MATCH DONE  presses=283  result=ROSE LIONS WIN BY 2 WICKETS (SUPER OVER)  ms=27978
+DRIVE MEM objects=2161 nodes=82 orphans=2 static_mb=70.6
+DRIVE IDEMPOTENT ok
+DRIVE MATCH DONE  presses=310  result=OUTBACK REDBACKS WIN BY 7 WICKETS  ms=30566
+DRIVE MEM objects=2219 nodes=99 orphans=2 static_mb=71.0
+DRIVE PERF frames=333 process_ms p50=150.28 p95=292.69 p99=417.47 max=417.47 | draw_calls p50=185 p95=292 max=5177 (CPU-side only: software renderer, no GPU/device number)
+DRIVE OK presses=310 matches=8 seen={ "PLAY": 8, "4": 35, "2": 41, "3": 42, "START OVER": 17, "BOWL": 95, "1": 43, "6": 28, "START CHASE": 1 }
+DRIVE STATE stars={ "s2": 2, "s4": 3, "s6": 3 } daily={ "done_day": -1, "streak": 0, "best": 0, "wins": 0 } matches_career=0
+WARNING: 2 RIDs of type "CanvasItem" were leaked.
+   at: _free_rids (servers/rendering/renderer_canvas_cull.cpp:2735)
+WARNING: 32 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+   at: cleanup (core/object/object.cpp:2536)
+ERROR: 10 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:822)
