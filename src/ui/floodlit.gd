@@ -31,15 +31,16 @@ func _draw() -> void:
 	# sky
 	draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w, h), Vector2(0, h)]),
 		PackedColorArray([Color("03100B"), Color("03100B"), Color("0A1F17"), Color("0A1F17")]))
-	var hy := h * (0.27 if scene == "menu" else 0.20)
+	var hy := h * (0.27 if scene == "menu" else 0.075)
 	# light towers and their cones
 	for side in [0.10, 0.90]:
 		var tx: float = w * side
-		var ty := hy - h * 0.16
-		draw_rect(Rect2(tx - 3, ty, 6, h * 0.16), Color("161F22"))
+		var tall := 0.16 if scene == "menu" else 0.05
+		var ty := hy - h * tall
+		draw_rect(Rect2(tx - 3, ty, 6, h * tall), Color("161F22"))
 		for k in 5:
 			draw_rect(Rect2(tx - 22 + k * 9, ty - 10, 7, 7), Color("FFF4D0"))
-		_glow(Vector2(tx, ty - 4), 90.0, Color("FFF0C4", 0.55))
+		_glow(Vector2(tx, ty - 4), 90.0 if scene == "menu" else 46.0, Color("FFF0C4", 0.55 if scene == "menu" else 0.35))
 		var cone := PackedVector2Array([Vector2(tx - 10, ty), Vector2(tx + 10, ty), Vector2(w * 0.5 + (tx - w * 0.5) * -0.2 + 160, hy + h * 0.42), Vector2(w * 0.5 + (tx - w * 0.5) * -0.2 - 160, hy + h * 0.42)])
 		draw_colored_polygon(cone, Color("FFF0C4", 0.035))
 	# stands and crowd
@@ -48,7 +49,7 @@ func _draw() -> void:
 		var cx: float = c[0] * w
 		var cy: float = hy - h * 0.052 + c[1] * h * 0.046
 		var cols := [Color("E0524F", 0.55), Color("F2C94C", 0.5), Color("FFFFFF", 0.4), Color("4C8DDB", 0.5), Color("55B985", 0.45)]
-		draw_circle(Vector2(cx, cy), c[2], cols[c[3]])
+		draw_circle(Vector2(cx, cy), c[2], Color(cols[c[3]], cols[c[3]].a * (1.0 if scene == "menu" else 0.55)))
 	if scene != "menu":
 		draw_polygon(PackedVector2Array([Vector2(0, hy), Vector2(w, hy), Vector2(w, h), Vector2(0, h)]), PackedColorArray([Color("0E2A1E"), Color("0E2A1E"), Color("071A12"), Color("071A12")]))
 		_vignette(w, h)

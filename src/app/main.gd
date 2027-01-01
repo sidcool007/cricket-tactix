@@ -16,7 +16,8 @@ func _ready() -> void:
 	bg.color = Tok.BG
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
-	var bd := Backdrop.new()
+	var bd := Floodlit.new()
+	bd.scene = "soft"
 	bd.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bd)
 	holder = MarginContainer.new()

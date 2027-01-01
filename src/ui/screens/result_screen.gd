@@ -24,12 +24,14 @@ func setup(a: Dictionary) -> void:
 	var won: bool = info.get("won", false)
 	var user: int = m.s.user
 	# --- hero banner
-	var hero := UI.panel(null, Color(Tok.SURFACE, 0.94), 18, 14, won_color(won, r))
+	var win_side: int = int(r.get("winner", user)) if r.type == "win" else user
+	var win_col := Color(String(m.team(win_side).c1))
+	var hero := UI.panel(null, Color(Tok.SURFACE, 0.94).lerp(Color(win_col, 0.94), 0.22 if won else 0.08), 18, 14, won_color(won, r))
 	var hv := UI.vbox([], 6)
 	hero.add_child(hv)
 	var head_txt := "VICTORY" if won else ("MATCH TIED" if r.type == "tie" else ("MATCH DRAWN" if r.type == "draw" else "DEFEAT"))
 	var hc := Tok.GOLD if won else (Tok.WARN if (r.type == "tie" or r.type == "draw") else Tok.DANGER)
-	hv.add_child(UI.label(head_txt, 60, hc, "display", HORIZONTAL_ALIGNMENT_CENTER))
+	hv.add_child(UI.label(head_txt, 72, hc, "display", HORIZONTAL_ALIGNMENT_CENTER))
 	var rt := UI.label(String(r.text), 24, Tok.TEXT, "bold", HORIZONTAL_ALIGNMENT_CENTER)
 	rt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rt.custom_minimum_size = Vector2(300, 0)
@@ -39,7 +41,7 @@ func setup(a: Dictionary) -> void:
 		var tm: Dictionary = m.team(side)
 		var nl := UI.label(String(tm.name).to_upper(), 20, Tok.TEXT, "display")
 		nl.clip_text = true
-		var blk := UI.hbox([Crest.make(tm, 44), UI.vbox([nl, UI.label(Game._score_text(m, side), 28, Tok.GOLD_LIGHT, "display"), UI.label(_overs_line(side), 16, Tok.TEXT_2, "bold")], -4)], 10)
+		var blk := UI.hbox([Crest.make(tm, 44), UI.vbox([nl, UI.label(Game._score_text(m, side), 40, Tok.GOLD_LIGHT, "display"), UI.label(_overs_line(side), 16, Tok.TEXT_2, "bold")], -4)], 10)
 		blk.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		blk.get_child(1).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sc.add_child(blk)
@@ -259,8 +261,12 @@ func _tab_summary() -> Control:
 	var mom: Dictionary = r.get("mom", {})
 	if not mom.is_empty():
 		var p: Dictionary = m.team(mom.side).xi[mom.i]
-		left.add_child(_card(UI.vbox([UI.label("PLAYER OF THE MATCH", 16, Tok.GOLD, "bold"), UI.label(String(p.name).to_upper(), 30, Tok.TEXT, "display"),
-			UI.label("%s  ·  %s" % [m.team(mom.side).name, _mom_line(mom)], 18, Tok.TEXT_2, "bold")], 2)))
+		var mom_av := Avatar.make(p, m.team(mom.side), 104.0, "bare" if String(p.get("role", "BAT")) == "BOWL" else "cap")
+		mom_av.ring = Tok.GOLD
+		var mom_txt := UI.vbox([UI.label("PLAYER OF THE MATCH", 16, Tok.GOLD, "bold"), UI.label(String(p.name).to_upper(), 30, Tok.TEXT, "display"),
+			UI.label("%s  ·  %s" % [m.team(mom.side).name, _mom_line(mom)], 18, Tok.TEXT_2, "bold")], 2)
+		mom_txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		left.add_child(_card(UI.hbox([mom_av, mom_txt], 14)))
 	var hl := _highlights()
 	if hl != "":
 		left.add_child(_card(UI.vbox([UI.label("MATCH HIGHLIGHTS", 16, Tok.GOLD, "bold"), _wrapped(hl, 19)], 2)))

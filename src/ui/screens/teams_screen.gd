@@ -60,7 +60,7 @@ func _fill() -> void:
 		var p: Dictionary = t.squad[i]
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(0, UI.TOUCH)
+		b.custom_minimum_size = Vector2(0, 88)
 		var sb := Tok.box(Color(Tok.ELEVATED, 0.95), 8, Tok.DIVIDER, 1, 0, 4)
 		for s in ["normal", "pressed", "focus"]:
 			b.add_theme_stylebox_override(s, sb)
@@ -71,14 +71,19 @@ func _fill() -> void:
 		var st := UI.label(Pl.style_text(p).replace("Right-hand bat", "RHB").replace("Left-hand bat", "LHB") + "  ·  %dy" % int(p.get("age", 0)), 20, Tok.TEXT_2, "body")   # full wording lives on the player card
 		st.clip_text = true
 		var chip := Frame.chip(String(p.role), rc)
-		chip.custom_minimum_size = Vector2(70, 0)          # one width for every role so the names line up
-		var h := UI.hbox([chip, UI.vbox([nm, st], -3), UI.spacer(), UI.label("%d" % Pl.overall(p), 28, Tok.GOLD, "display")], 12)
+		chip.custom_minimum_size = Vector2(58, 0)          # one width for every role so the styles line up
+		var av := Avatar.make(p, t, 64.0, "bare")
+		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		chip.custom_minimum_size = Vector2(52, 0)
+		var sub := UI.hbox([nm, chip], 8)
+		var h := UI.hbox([av, UI.vbox([sub, st], -2), UI.spacer(), UI.label("%d" % Pl.overall(p), 32, Tok.GOLD, "display")], 12)
 		h.get_child(1).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.set_anchors_preset(Control.PRESET_FULL_RECT)
 		h.offset_left = 10
 		h.offset_right = -10
 		for c in h.get_children():
 			c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(h)
 		var pp: Dictionary = p
