@@ -10,7 +10,7 @@ func _class(why: String) -> String:
 	return "neutral"
 
 func _initialize() -> void:
-	var n := 6
+	var n := 16
 	var a := OS.get_cmdline_user_args()
 	if a.size() > 0:
 		n = int(a[0])
@@ -19,7 +19,7 @@ func _initialize() -> void:
 	var by_why := {}
 	var examples: Array = []
 	for k in n:
-		var m := SimLib.make_match(7000 + k, k % 8, (k + 3) % 8, 1, 20, 0)
+		var m := SimLib.make_match(7000 + k, k % 8, (k + 3) % 8, 1, 20, k % 2)
 		m.toss(true)
 		if m.s.phase == "toss":
 			m.elect("bat" if k % 2 == 0 else "bowl")
@@ -31,7 +31,7 @@ func _initialize() -> void:
 				continue
 			m.ai_prepare()
 			var inn := m.cur()
-			if int(inn.bat) == int(m.s.user) and not m.s.phase in ["toss", "break", "done"]:
+			if int(inn.idx) == 1 and (guard % 2 == 0) and not m.s.phase in ["toss", "break", "done"]:   # chasing positions: where the reason rules branch on the required rate
 				var h: Dictionary = AI.hint_intent(m)
 				var c := _class(String(h.why))
 				total += 1
