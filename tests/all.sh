@@ -180,6 +180,7 @@ verdict "touch targets >= 82 px" "$R/logs/chaos.log" "small touch targets \(<82 
 
 # Screenshot matrix: every screen at every brief size, then automated sanity (not blank, nothing painted past the safe bottom margin)
 SIZES="540x960 720x1280 720x1560 800x1066"
+: > "$R/logs/shots.log"        # this stage only: an earlier run's lines must never decide this run's verdict
 for sz in $SIZES; do
   for s in menu setup tournament challenges teams stats settings; do tests/shot.sh $s "$R/shots/${sz}_$s.png" $sz 1.2 >> "$R/logs/shots.log" 2>&1; done
   tests/shot.sh result "$R/shots/${sz}_result.png" $sz 1.0 '{}' result >> "$R/logs/shots.log" 2>&1
