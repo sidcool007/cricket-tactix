@@ -37,6 +37,8 @@ static func unpack(bytes: PackedByteArray) -> Dictionary:
 	var ver := int(w.get("version", 0))
 	if ver < 1 or ver > VERSION:
 		return {}
+	if ver >= 3 and var_to_bytes(w).size() != bytes.size():
+		return {}      # the compressed body is padded to a multiple of four, and the decoder accepts a file cut inside that padding: refuse any file that is not exactly what it decodes to
 	var body = w.get("body", PackedByteArray())
 	if typeof(body) != TYPE_PACKED_BYTE_ARRAY:
 		return {}

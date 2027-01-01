@@ -5,7 +5,7 @@ extends Control
 
 var title := ""
 var sub := ""
-var band_col := Color("D8B45A")
+var band_col := Tok.GOLD
 var text_col := Color.WHITE
 var edge_col := Color.WHITE
 var title_size := 92

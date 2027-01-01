@@ -988,7 +988,10 @@ func _sec_recovery() -> void:
 	var zback: Dictionary = SaveStore.unpack(zpacked)
 	var z_same: bool = var_to_bytes(zback) == var_to_bytes(zdata)
 	var z_small: bool = zpacked.size() * 4 < zraw
-	var z_torn: bool = SaveStore.unpack(zpacked.slice(0, zpacked.size() / 2)).is_empty()
+	var z_torn: bool = SaveStore.unpack(zpacked.slice(0, zpacked.size() / 2)).is_empty() and SaveStore.unpack(zpacked.slice(0, zpacked.size() - 1)).is_empty()
+	var z_trail := zpacked.duplicate()
+	z_trail.append(0)
+	z_torn = z_torn and SaveStore.unpack(z_trail).is_empty()           # a file that is one byte short, or has a byte added, is refused (the padding of the compressed body must not hide it)
 	var z_flip := zpacked.duplicate()
 	z_flip[z_flip.size() / 2] = z_flip[z_flip.size() / 2] ^ 0x10
 	var z_flipped: bool = SaveStore.unpack(z_flip).is_empty()
@@ -1665,6 +1668,17 @@ func _buttons_in(n: Node, out: Array) -> void:
 	for c in n.get_children():
 		_buttons_in(c, out)
 
+func _shows_text(n: Node, part: String) -> bool:
+	## True if the button's own text or any label inside it contains `part` (the bowler cards are buttons with labels inside, not text on the button).
+	if str(n.get("text")).contains(part):
+		return true
+	for c in n.get_children():
+		if c is Label and (c as Label).text.contains(part):
+			return true
+		if _shows_text(c, part):
+			return true
+	return false
+
 func _press_text(root_node: Node, text: String) -> bool:
 	var bs: Array = []
 	_buttons_in(root_node, bs)
@@ -1698,7 +1712,7 @@ func _sec_overlay() -> void:
 	var shown: bool = ov != null and is_instance_valid(ov) and m.cur().bowler < 0
 	var bs: Array = []
 	_buttons_in(ov, bs)
-	var bowler_btns: Array = bs.filter(func(b): return str(b.get("text")).contains(" ov left"))
+	var bowler_btns: Array = bs.filter(func(b): return _shows_text(b, " ov left"))
 	if bowler_btns.size() > 2:
 		bowler_btns[2].pressed.emit()
 	_press_text(ov, "DEFENSIVE")
@@ -1714,7 +1728,7 @@ func _sec_overlay() -> void:
 	var ov2: Control = scr.overlay
 	var bs2: Array = []
 	_buttons_in(ov2, bs2)
-	var b2: Array = bs2.filter(func(b): return str(b.get("text")).contains(" ov left"))
+	var b2: Array = bs2.filter(func(b): return _shows_text(b, " ov left"))
 	var pick_text := ""
 	if b2.size() > 1:
 		pick_text = str(b2[1].get("text"))
