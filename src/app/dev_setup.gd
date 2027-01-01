@@ -174,6 +174,15 @@ static func after(kind: String, main: Node) -> void:
 			scr._show_break()
 		"simover":
 			scr._toggle_auto()
+		"moment_six", "moment_four", "moment_wicket", "moment_fifty":
+			var hst: Control = scr.fv.get_parent()
+			var tcol := Color(String(scr.m.s.teams[scr.m.cur().bat].c1))
+			match kind:
+				"moment_six": Moment.show_on(hst, "SIX!", "U. Trivedi", tcol.darkened(0.15), Tok.readable_on(tcol.darkened(0.15)), 110, 3.0, scr.fv, 0.0)
+				"moment_four": Moment.show_on(hst, "FOUR!", "U. Trivedi", tcol.darkened(0.3), Tok.readable_on(tcol.darkened(0.3)), 96, 3.0, scr.fv, 0.0)
+				"moment_wicket": Moment.show_on(hst, "WICKET!", "D. Ranade  ·  b Bexley", Tok.BTN_DANGER.darkened(0.1), Color.WHITE, 96, 3.0, scr.fv, 0.0)
+				_: Moment.show_on(hst, "FIFTY!", "U. TRIVEDI", Tok.GOLD_DARK, Tok.ON_GOLD, 92, 3.0, scr.fv, 0.0)
+			await main.get_tree().create_timer(0.5).timeout
 		"playercard":
 			for bb in _buttons(scr):
 				if bb.get_parent() != null and bb.get_parent().get_child_count() > 6 and bb.size.y > 70 and bb.size.x > 500:

@@ -9,7 +9,7 @@ const SCREENS := {
 	"match": "res://src/ui/screens/match_screen.gd", "result": "res://src/ui/screens/result_screen.gd",
 	"teams": "res://src/ui/screens/teams_screen.gd", "stats": "res://src/ui/screens/stats_screen.gd",
 	"settings": "res://src/ui/screens/settings_screen.gd", "tournament": "res://src/ui/screens/tournament_screen.gd",
-	"challenges": "res://src/ui/screens/challenges_screen.gd", "credits": "res://src/ui/screens/credits_screen.gd",
+	"challenges": "res://src/ui/screens/challenges_screen.gd", "gallery": "res://src/ui/screens/gallery_screen.gd", "credits": "res://src/ui/screens/credits_screen.gd",
 	"roster": "res://src/ui/screens/roster_screen.gd", "career": "res://src/ui/screens/career_screen.gd", "calendar": "res://src/ui/screens/calendar_screen.gd",
 }
 const ACHIEVEMENTS := {

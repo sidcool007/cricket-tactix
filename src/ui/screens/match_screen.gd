@@ -37,7 +37,10 @@ var tension: Control
 var pp_badge: Label
 var bat_lbls: Array = []
 var bowl_lbl: Label
+var bat_av_holder: Control
+var bowl_av_holder: Control
 var bowl_sub: Label
+var bowl_title: Label
 var part_lbl: Label
 var over_row: Container
 var over_title: Label
@@ -121,6 +124,18 @@ func _build() -> void:
 	var mm := root.get_child(0)
 	mm.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 
+func _set_avatar(holder: Control, p: Dictionary, team: Dictionary, gear: String) -> void:
+	## A portrait of whoever is at the crease or bowling; rebuilt only when the person (or the side) changes.
+	var key := String(p.get("id", "")) + "|" + String(team.get("id", ""))
+	if holder.has_meta("av") and String(holder.get_meta("av")) == key:
+		return
+	holder.set_meta("av", key)
+	for c in holder.get_children():
+		c.queue_free()
+	var av := Avatar.make(p, team, 80.0, gear)
+	av.ring = Color(team.c2) if gear == "helmet" else Color(1, 1, 1, 0.0)
+	holder.add_child(av)
+
 func _build_top() -> Control:
 	var p := PanelContainer.new()
 	top_panel = p
@@ -180,15 +195,30 @@ func _build_info() -> Control:
 		c1[1].add_child(sl)
 		bat_lbls.append([l, sl])
 	part_lbl = c1[1].get_child(0)   # the card title carries the partnership: one row less
+	part_lbl.clip_text = true
+	bat_av_holder = Control.new()
+	bat_av_holder.custom_minimum_size = Vector2(80, 80)
+	bat_av_holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	c1[1].size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c1[0].remove_child(c1[1])
+	c1[0].add_child(UI.hbox([bat_av_holder, c1[1]], 10))
 	row.add_child(c1[0])
 	var c2 := _card("BOWLING")
 	c2[0].size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bowl_title = c2[1].get_child(0)
+	bowl_title.clip_text = true
 	bowl_lbl = UI.label("", 20, Tok.TEXT, "bold")
 	bowl_lbl.clip_text = true
 	bowl_sub = UI.label("", 16, Tok.TEXT_2, "body")
 	bowl_sub.clip_text = true
 	c2[1].add_child(bowl_lbl)
 	c2[1].add_child(bowl_sub)   # style and overs used share this row
+	bowl_av_holder = Control.new()
+	bowl_av_holder.custom_minimum_size = Vector2(80, 80)
+	bowl_av_holder.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	c2[1].size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c2[0].remove_child(c2[1])
+	c2[0].add_child(UI.hbox([bowl_av_holder, c2[1]], 10))
 	row.add_child(c2[0])
 	# One strip: this over's balls, then the last resolved ball (kept until the next ball resolves).
 	var c3 := PanelContainer.new()
@@ -604,22 +634,27 @@ func _sfx(ev: Dictionary) -> void:
 
 func _after(ev: Dictionary) -> void:
 	_hud()
+	var host: Control = fv.get_parent()
+	var inn_ev: Dictionary = m.s.inn[ev.inn] if ev.has("inn") else m.cur()
+	var team_col := Color(String(m.s.teams[inn_ev.bat].c1))
+	var who := Pl.short_name(_batter_of(ev))
 	if not ev.wicket.is_empty():
-		_show_banner("WICKET!", Tok.DANGER)
+		var how := String(ev.wicket.get("how", ""))
+		Moment.show_on(host, "WICKET!", ("%s  ·  %s" % [String(ev.wicket.get("out_name", who)), how]) if how != "" else String(ev.wicket.get("out_name", who)), Tok.BTN_DANGER.darkened(0.1), Color.WHITE, 96, 0.85, fv, 9.0)
 		_stop_auto()
 	elif ev.milestone != "":
-		_show_banner(("CENTURY! " if ev.milestone == "100" else "FIFTY! ") + Pl.short_name(_batter_of(ev)).to_upper(), Tok.GOLD_LIGHT)
+		Moment.show_on(host, "CENTURY!" if ev.milestone == "100" else "FIFTY!", who.to_upper(), Tok.GOLD_DARK, Tok.ON_GOLD, 92, 0.9, fv, 4.0)
 		Sfx.play("cheer")
 		Haptics.play("milestone")
 	elif ev.boundary == 6:
-		_show_banner("SIX!", Tok.GOLD_LIGHT)
-		Confetti.burst(fv.get_parent(), fv.get_parent().size * 0.5, 40)
+		Moment.show_on(host, "SIX!", who, team_col.darkened(0.15), Tok.readable_on(team_col.darkened(0.15)), 110, 0.75, fv, 7.0)
+		Confetti.burst(host, host.size * 0.5, 40)
 	elif ev.boundary == 4:
-		_show_banner("FOUR!", Tok.GOLD)
+		Moment.show_on(host, "FOUR!", who, team_col.darkened(0.3), Tok.readable_on(team_col.darkened(0.3)), 96, 0.55, fv, 3.0)
 	elif ev.extra == "wide":
-		_show_banner("WIDE", Tok.WARN, 56)
+		Moment.show_on(host, "WIDE", "", Tok.WARN_DARK, Tok.WARN, 64, 0.3)
 	elif ev.extra == "noball":
-		_show_banner("NO BALL · FREE HIT", Tok.WARN, 56)
+		Moment.show_on(host, "NO BALL", "FREE HIT NEXT", Tok.WARN_DARK, Tok.WARN, 70, 0.45)
 	var delay := Pacing.after_delay(ev, 0.0 if _focus_auto else _speed(), auto_until >= 0 or _focus_auto)    # presentation timing, shared with tests/experience.gd
 	await get_tree().create_timer(delay).timeout
 	if dead:
@@ -697,18 +732,22 @@ func _hud() -> void:
 		bat_lbls[k][0].text = "%s%s  %d (%d)" % ["› " if k == 0 else "   ", Pl.short_name(p), bc.runs, bc.balls]
 		bat_lbls[k][0].add_theme_color_override("font_color", Tok.GOLD_LIGHT if k == 0 else Tok.TEXT)
 		bat_lbls[k][1].text = ("%s · %d×4 %d×6 · SR %s" % ["RHB" if String(p.hand) == "R" else "LHB", bc.fours, bc.sixes, UI.sr(bc.runs, bc.balls)]) if bc.balls > 0 else ("%s · yet to face" % ("RHB" if String(p.hand) == "R" else "LHB"))
-	part_lbl.text = "AT THE CREASE  ·  PARTNERSHIP %d (%d)" % [inn.part.runs, inn.part.balls]
+	part_lbl.text = "BATTING  ·  STAND %d (%d)" % [inn.part.runs, inn.part.balls]
+	_set_avatar(bat_av_holder, xi[inn.striker], bt, "helmet")
 	# bowler
 	var wt: Dictionary = m.s.teams[inn.bowl]
 	if inn.bowler >= 0:
 		var bp: Dictionary = wt.xi[inn.bowler]
 		var wc: Dictionary = inn.wc[inn.bowler]
 		bowl_lbl.text = "%s %s-%d-%d-%d" % [Pl.short_name(bp), UI.overs_text(wc.balls), wc.maidens, wc.runs, wc.wkts]
+		_set_avatar(bowl_av_holder, bp, wt, "cap")
 		var quota: int = int(inn.rules.max_bowler_overs)
-		bowl_sub.text = "%s · %d of %d ov" % [String(Pl.KIND_LABEL.get(String(bp.kind), "")), (wc.balls + Rules.bpo(inn.rules) - 1) / Rules.bpo(inn.rules), quota]
+		bowl_sub.text = String(Pl.KIND_LABEL.get(String(bp.kind), ""))
+		bowl_title.text = "BOWLING  ·  %d OF %d OV" % [(wc.balls + Rules.bpo(inn.rules) - 1) / Rules.bpo(inn.rules), quota]
 		if Rules.is_test(inn.rules):
-			bowl_sub.text = "%s · %d ov this innings" % [String(Pl.KIND_LABEL.get(String(bp.kind), "")), (wc.balls + Rules.bpo(inn.rules) - 1) / Rules.bpo(inn.rules)]       # a Test bowler has no quota
+			bowl_title.text = "BOWLING  ·  %d OV" % ((wc.balls + Rules.bpo(inn.rules) - 1) / Rules.bpo(inn.rules))       # a Test bowler has no quota
 	else:
+		bowl_title.text = "BOWLING"
 		bowl_lbl.text = "Next over…"
 		bowl_sub.text = "You choose the bowler" if m.user_is_bowling() else "Opposition captain choosing"
 	_hud_over()
@@ -1345,7 +1384,7 @@ func _open_plan(new_over: bool) -> void:
 	v.add_child(UI.label(title, 30, Tok.GOLD, "display"))
 	var coach_b := (Coach.pick_bowler(m) if _coach_available() else AI.choose_bowler(m)) if pick_bowler and (_hints_on() or _coach_available()) else -1
 	var blist := GridContainer.new()
-	blist.columns = 2
+	blist.columns = 1
 	blist.add_theme_constant_override("h_separation", 8)
 	blist.add_theme_constant_override("v_separation", 8)
 	var bbtns := {}
@@ -1362,22 +1401,47 @@ func _open_plan(new_over: bool) -> void:
 				line2 = "%s-%d-%d-%d  ·  %d ov left" % [UI.overs_text(wc.balls), wc.maidens, wc.runs, wc.wkts, maxi(int(b.left) / Rules.bpo(inn.rules), 0)]
 				if Rules.is_test(inn.rules):
 					line2 = "%s-%d-%d-%d" % [UI.overs_text(wc.balls), wc.maidens, wc.runs, wc.wkts]          # no quota in a Test
-				if b.i == coach_b:
-					line2 += "  ·  COACH"
 				var mu: Dictionary = m.bowler_matchup(int(b.i))        # what he is worth against the batter now on strike
 				if not mu.is_empty():
 					line3 = "rated %d  ·  out %d%%  ·  %.1f a ball" % [int(mu.bowl), roundi(float(mu.W) * 100.0), float(mu.rpb)]
 			else:
 				line2 = String(b.reason)
-			var btn := GButton.make("", "tab", 17)
-			var bf := btn.get_theme_font("font")
-			var bfs := btn.get_theme_font_size("font_size")
-			var tail := "  ·  " + String(Pl.KIND_LABEL.get(String(b.p.kind), ""))
-			# a very long name is trimmed with an ellipsis so the style and figures always stay readable inside the card
-			btn.text = "%s%s\n%s" % [UI.fit(nm, bf, bfs, 296.0 - bf.get_string_size(tail, HORIZONTAL_ALIGNMENT_LEFT, -1, bfs).x), tail, UI.fit(line2, bf, bfs, 296.0)]
-			if line3 != "":
-				btn.text += "\n" + UI.fit(line3, bf, bfs, 296.0)
-			btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			var btn := GButton.make("", "secondary", 17)
+			btn.custom_minimum_size = Vector2(0, 84)
+			var name_l := UI.label(nm, 22, Tok.TEXT if b.ok else Tok.TEXT_2, "bold")
+			name_l.clip_text = true
+			name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var style_l := UI.label(String(Pl.KIND_LABEL.get(String(b.p.kind), "")) + ("  ·  " + line2 if b.ok else "  ·  " + line2), 15, Tok.TEXT_2, "body")
+			style_l.clip_text = true
+			var head_row := UI.hbox([name_l], 6)
+			if b.i == coach_b and b.ok:
+				var cb := UI.label("COACH", 13, Tok.INK, "bold", HORIZONTAL_ALIGNMENT_CENTER)
+				cb.add_theme_stylebox_override("normal", Tok.box(Tok.GOLD, 6, Color(0, 0, 0, 0), 0, 0, 3))
+				head_row.add_child(cb)
+			var left := UI.vbox([head_row, style_l], 1)
+			left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			left.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			var cols := UI.hbox([left], 8)
+			if b.ok:
+				var mu2: Dictionary = m.bowler_matchup(int(b.i))
+				if not mu2.is_empty():
+					for stat in [[str(int(mu2.bowl)), "RATED", Tok.GOLD_LIGHT], ["%d%%" % roundi(float(mu2.W) * 100.0), "OUT", Tok.TEXT], ["%.1f" % float(mu2.rpb), "PER BALL", Tok.TEXT]]:
+						var sv := UI.vbox([UI.label(String(stat[0]), 28, stat[2], "display", HORIZONTAL_ALIGNMENT_CENTER), UI.label(String(stat[1]), 12, Tok.TEXT_2, "bold", HORIZONTAL_ALIGNMENT_CENTER)], -4)
+						sv.custom_minimum_size = Vector2(74, 0)
+						sv.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+						cols.add_child(sv)
+			var host := MarginContainer.new()
+			host.set_anchors_preset(Control.PRESET_FULL_RECT)
+			host.add_theme_constant_override("margin_left", 82)
+			host.add_theme_constant_override("margin_right", 12)
+			host.add_theme_constant_override("margin_top", 6)
+			host.add_theme_constant_override("margin_bottom", 6)
+			host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			host.add_child(cols)
+			for node in [host, cols, left, head_row, name_l, style_l]:
+				node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			btn.add_child(host)
+			btn.set_portrait(Avatar.make(b.p, m.s.teams[inn.bowl], 64.0, "cap"), 64.0)
 			btn.clip_text = true
 			btn.disabled = not b.ok
 			btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL

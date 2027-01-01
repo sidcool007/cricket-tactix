@@ -7,6 +7,7 @@ var selected := false : set = set_selected
 var glyph := "" : set = set_glyph
 var _t := 0.0
 var _apply_glyph_margin := false
+var lead_margin := 0.0       # room kept at the left for a portrait (see set_portrait)
 
 static func make(txt: String, k: String = "secondary", size: int = 24) -> GButton:
 	var b := GButton.new()
@@ -36,6 +37,20 @@ func _down() -> void:
 
 func _up() -> void:
 	create_tween().tween_property(self, "scale", Vector2.ONE, 0.10).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+func set_portrait(av: Control, sz: float) -> void:
+	## A player portrait at the left edge of the button, vertically centred; the text starts after it.
+	lead_margin = sz + 16.0
+	av.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+	av.anchor_top = 0.5
+	av.anchor_bottom = 0.5
+	av.offset_left = 8.0
+	av.offset_right = 8.0 + sz
+	av.offset_top = -sz * 0.5
+	av.offset_bottom = sz * 0.5
+	av.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(av)
+	restyle()
 
 func set_glyph(g: String) -> void:
 	glyph = g
@@ -94,6 +109,9 @@ func restyle() -> void:
 	if glyph != "":
 		for st in [n, h, p, d]:
 			st.content_margin_left = 44.0
+	if lead_margin > 0.0:
+		for st in [n, h, p, d]:
+			st.content_margin_left = lead_margin
 	add_theme_stylebox_override("normal", n)
 	add_theme_stylebox_override("hover", h)
 	add_theme_stylebox_override("pressed", p)
