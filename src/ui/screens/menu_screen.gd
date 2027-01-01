@@ -9,7 +9,8 @@ func _ready() -> void:
 		return
 	Game.leave_career()                  # the menu always shows the base world
 	Sfx.music_menu()
-	var hero := MenuHero.new()
+	var hero := Floodlit.new()
+	hero.scene = "menu"
 	hero.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(hero)
 	var col := UI.vbox([], 12)
@@ -21,9 +22,8 @@ func _ready() -> void:
 	logo.texture = load("res://assets/brand/logo.png")
 	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	logo.custom_minimum_size = Vector2(0, 236)
+	logo.custom_minimum_size = Vector2(0, 196)
 	col.add_child(logo)
-	col.add_child(_captain_card())
 	col.add_child(UI.spacer())
 	Game.check_save_health()
 	if Game.profile_damaged:
@@ -49,40 +49,43 @@ func _ready() -> void:
 		play.glyph = "play"
 		play.pressed.connect(func(): Game.go("modes"))
 		col.add_child(play)
-	# a Cup in progress is one tap away from the menu; everything else about modes lives behind PLAY
+	# a Cup in progress and the career are one tap away from the menu; everything else about modes lives behind PLAY
+	var modes_row := UI.hbox([], 10)
 	var tour: Dictionary = Game.profile.tournament
 	if not tour.is_empty() and tour.stage != "done":
 		var where: String = ("Round %d of 7" % (int(tour.round) + 1)) if tour.stage == "league" else ("Semi-finals" if tour.stage == "semi" else "The Final")
-		var cup := GButton.make("TACTIX CUP  ·  %s" % where.to_upper(), "secondary", 24)
-		cup.custom_minimum_size = Vector2(0, UI.TOUCH)
+		var cup := GButton.make("TACTIX CUP\n%s" % where.to_upper(), "secondary", 20)
+		cup.custom_minimum_size = Vector2(0, 84)
+		cup.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cup.glyph = "trophy"
 		cup.pressed.connect(func(): Game.go("tournament"))
-		col.add_child(cup)
+		modes_row.add_child(cup)
 	if not Game.career.is_empty():
 		var cr: Dictionary = Game.career
 		var ph := "RETIRED" if cr.phase == "retired" else ("OFF-SEASON" if cr.phase == "offseason" else "SEASON %d" % int(cr.season))
-		var cb := GButton.make("CAREER  ·  %s  ·  %s" % [String(Career.LEVELS[int(cr.level)].short), ph], "secondary", 24)
-		cb.custom_minimum_size = Vector2(0, UI.TOUCH)
+		var cb := GButton.make("CAREER\n%s  ·  %s" % [String(Career.LEVELS[int(cr.level)].short), ph], "secondary", 20)
+		cb.custom_minimum_size = Vector2(0, 84)
+		cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cb.glyph = "stats"
 		cb.pressed.connect(func(): Game.go("career"))
-		col.add_child(cb)
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 12)
-	var items := [
-		["Teams", "Squads and stars", "teams", "teams"], ["My Stats", "Records and awards", "stats", "stats"],
-		["How To Play", "The rules in a minute", "target", "help"], ["Settings", "Sound and play", "gear", "settings"]]
+		modes_row.add_child(cb)
+	if modes_row.get_child_count() > 0:
+		col.add_child(modes_row)
+	var dock := UI.hbox([], 8)
+	var items := [["TEAMS", "teams", "teams"], ["STATS", "stats", "stats"], ["HOW TO", "target", "help"], ["SETTINGS", "gear", "settings"]]
 	for it in items:
-		var mc := MenuCard.make(it[0], it[1], it[2])
-		mc.custom_minimum_size = Vector2(0, 136)
-		var scr: String = it[3]
+		var db := GButton.make(it[0], "ghost", 17)
+		db.custom_minimum_size = Vector2(0, 76)
+		db.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		db.glyph = it[1]
+		var scr: String = it[2]
 		if scr == "help":
-			mc.pressed.connect(func(): HowTo.open(self))
+			db.pressed.connect(func(): HowTo.open(self))
 		else:
-			mc.pressed.connect(func(): Game.go(scr, {}))
-		grid.add_child(mc)
-	col.add_child(grid)
+			db.pressed.connect(func(): Game.go(scr, {}))
+		dock.add_child(db)
+	col.add_child(dock)
+	col.add_child(_captain_card())
 	col.add_child(_daily_card())
 	var foot := UI.hbox([UI.label(Brand.STUDIO, 16, Tok.TEXT_2, "bold"), UI.spacer(), UI.label("v" + Brand.version(), 16, Tok.TEXT_2, "bold")], 8)
 	col.add_child(foot)
@@ -120,15 +123,12 @@ func _captain_card() -> Control:
 	badge.custom_minimum_size = Vector2(84, 84)
 	var bar := XpBar.new()
 	bar.frac = float(lv.xp) / float(lv.need)
-	bar.custom_minimum_size = Vector2(0, 16)
+	bar.custom_minimum_size = Vector2(0, 12)
 	var rec := "%d matches  ·  %d wins  ·  %d stars" % [st.matches, st.wins, Game.total_stars()]
 	var mid := UI.vbox([UI.label(String(lv.title).to_upper(), 26, Tok.GOLD_LIGHT, "display"), bar,
-		UI.label("%d / %d XP to level %d" % [lv.xp, lv.need, lv.level + 1], 16, Tok.TEXT_2, "bold"), UI.label(rec, 16, Tok.TEXT_2, "body")], 4)
+		UI.label("%d / %d XP to level %d  ·  %s" % [lv.xp, lv.need, lv.level + 1, rec], 15, Tok.TEXT_2, "bold")], 4)
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var hb := GButton.make("?", "ghost", 24)
-	hb.custom_minimum_size = Vector2(UI.TOUCH, UI.TOUCH)
-	hb.pressed.connect(func(): HowTo.open(self))
-	return UI.panel(UI.hbox([badge, mid, hb], 14), Color(Tok.SURFACE, 0.92), 14, 16, Tok.GOLD_DARK)
+	return UI.panel(UI.hbox([badge, mid], 14), Color(Tok.BG_DEEP, 0.62), 14, 10, Color(Tok.GOLD_DARK, 0.6))
 
 class LevelBadge extends Control:
 	var level := 1
