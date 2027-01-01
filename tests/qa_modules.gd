@@ -974,6 +974,29 @@ func _sec_recovery() -> void:
 	var healed_again: bool = G.check_save_health()                                  # reported once only
 	req("Q-REC-10", "A match save that reads cleanly but describes an impossible match is set aside and reported once (not silently dropped), and the profile is untouched",
 		wrote_bad and had_file and not offered_before and healed10 and after_10 and not healed_again and int(G.profile.xp) == 4321, "wrote=%s read=%s offered=%s healed=%s after=%s again=%s xp=%d" % [str(wrote_bad), str(had_file), str(offered_before), str(healed10), str(after_10), str(healed_again), int(G.profile.xp)])
+	# 4d. the checkpoint written after every ball is compressed (a five-day Test reached 1.3 MB per ball), and nothing about recovery changes
+	var zm := _fmt_match("TEST", 88, 0)
+	zm.toss(true)
+	zm.elect("bat")
+	for zk in 500:
+		if zm.s.phase == "break":
+			zm.continue_after_break()
+		zm.step_quick()
+	var zdata := {"m": zm.s, "ctx": {"mode": "quick"}}
+	var zraw: int = var_to_bytes(zdata).size()
+	var zpacked: PackedByteArray = SaveStore.pack(zdata)
+	var zback: Dictionary = SaveStore.unpack(zpacked)
+	var z_same: bool = var_to_bytes(zback) == var_to_bytes(zdata)
+	var z_small: bool = zpacked.size() * 4 < zraw
+	var z_torn: bool = SaveStore.unpack(zpacked.slice(0, zpacked.size() / 2)).is_empty()
+	var z_flip := zpacked.duplicate()
+	z_flip[z_flip.size() / 2] = z_flip[z_flip.size() / 2] ^ 0x10
+	var z_flipped: bool = SaveStore.unpack(z_flip).is_empty()
+	var zbody := var_to_bytes(zdata)
+	var z_v2: bool = var_to_bytes(SaveStore.unpack(var_to_bytes({"magic": SaveStore.MAGIC, "version": 2, "sha": SaveStore._sha(zbody), "len": zbody.size(), "body": zbody}))) == var_to_bytes(zdata)
+	var z_huge: bool = SaveStore.unpack(var_to_bytes({"magic": SaveStore.MAGIC, "version": 3, "sha": "x", "len": 1 << 40, "body": PackedByteArray([1, 2, 3])})).is_empty()
+	req("Q-REC-11", "A saved match is compressed at least four-fold yet reads back byte-identical, a torn or bit-flipped file is still refused, an older uncompressed (v2) file still loads, and a file claiming an absurd size is refused before it reaches the decompressor",
+		z_same and z_small and z_torn and z_flipped and z_v2 and z_huge, "same=%s small=%s (%d of %d KB) torn=%s flipped=%s v2=%s huge=%s" % [str(z_same), str(z_small), zpacked.size() / 1024, zraw / 1024, str(z_torn), str(z_flipped), str(z_v2), str(z_huge)])
 	# 5. continuing a resumed match gives the same result as never stopping (checked on the real engine, with a real save file in between)
 	var shared_venue: Dictionary = G.new_match_for(2, 5, {"seed": 1, "diff": 1, "overs": 5}).s.venue.duplicate(true)     # new_match_for picks a random venue unless given one
 	var a: CricketMatch = G.new_match_for(2, 5, {"seed": 8300, "diff": 1, "overs": 5, "venue": shared_venue.duplicate(true)})

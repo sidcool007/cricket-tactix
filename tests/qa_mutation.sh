@@ -206,4 +206,6 @@ mut M103-impossible-save-silent src/app/game.gd '	if d.is_empty() or not d.has("
 		notify("A saved match was found' recovery Q-REC-10
 mut M104-batter-runs-unreconciled src/engine/cricket_match.gd '			if bat_runs + extra_total != int(inn.runs):' '			if false:' recovery Q-REC-09
 mut M105-field-choice-absolute-temperature src/engine/ai.gd 'L.tau * 4.0 * spread / 0.74' 'L.tau * 3.0' calfmt Q-FMT-13
+mut M106-checkpoint-not-compressed src/engine/save_store.gd '"body": body.compress(Z)}' '"body": body}' recovery Q-REC-11
+mut M107-decompress-size-unchecked src/engine/save_store.gd 'if plain_len < 8 or plain_len > 64 * 1024 * 1024 or body.size() < 1:' 'if false:' recovery Q-REC-11
 echo; [ $FAILS -eq 0 ] && echo "ALL QA MUTATIONS CAUGHT" || echo "$FAILS NOT CAUGHT"; exit $((FAILS>0))

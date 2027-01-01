@@ -2,7 +2,11 @@ class_name SaveStore
 extends RefCounted
 ## Atomic, checksummed, versioned persistence. A match is saved after every fully resolved delivery.
 
-const VERSION := 2          # v2: SHA-256 checksum (v1 used the engine's hash(), which is not guaranteed stable across engine versions)
+const VERSION := 3          # v2: SHA-256 checksum (v1 used the engine's hash(), which is not guaranteed stable across engine versions); v3: the body is zstd-compressed
+const Z := FileAccess.COMPRESSION_ZSTD
+# Why v3: a match is saved after every ball and most of a long match's state is the repetitive per-ball log, so a five-day Test checkpoint reached 1.3 MB
+# (about 1.5 GB of writes over one match). Compressed it is about a tenth of that. The checksum stays over the uncompressed body, so it still proves the
+# state itself; v1 and v2 files still load.
 const MAGIC := "CTX1"
 
 static func _path(slot: String) -> String:
@@ -20,7 +24,7 @@ static func digest(data: Dictionary) -> String:
 
 static func pack(data: Dictionary) -> PackedByteArray:
 	var body := var_to_bytes(data)
-	var wrapped := {"magic": MAGIC, "version": VERSION, "sha": _sha(body), "len": body.size(), "body": body}
+	var wrapped := {"magic": MAGIC, "version": VERSION, "sha": _sha(body), "len": body.size(), "body": body.compress(Z)}
 	return var_to_bytes(wrapped)
 
 static func unpack(bytes: PackedByteArray) -> Dictionary:
@@ -34,7 +38,14 @@ static func unpack(bytes: PackedByteArray) -> Dictionary:
 	if ver < 1 or ver > VERSION:
 		return {}
 	var body = w.get("body", PackedByteArray())
-	if typeof(body) != TYPE_PACKED_BYTE_ARRAY or body.size() != int(w.get("len", -1)):
+	if typeof(body) != TYPE_PACKED_BYTE_ARRAY:
+		return {}
+	if ver >= 3:
+		var plain_len := int(w.get("len", -1))
+		if plain_len < 8 or plain_len > 64 * 1024 * 1024 or body.size() < 1:
+			return {}                      # a size that cannot be a match save: never hand it to the decompressor
+		body = body.decompress(plain_len, Z)
+	if body.size() != int(w.get("len", -1)):
 		return {}
 	if ver == 1:
 		if hash(body) != int(w.get("crc", 0)):
