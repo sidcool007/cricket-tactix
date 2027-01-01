@@ -192,7 +192,8 @@ func _step_match() -> void:
 	for lv in Difficulty.LEVELS:
 		var t2 := Tile.make(String(lv.name).to_upper(), lv.desc, [Tok.SUCCESS, Tok.BLUE, Tok.WARN, Tok.DANGER][lv.id])
 		t2.title_size = 32
-		t2.custom_minimum_size = Vector2(0, UI.TOUCH + 6)
+		t2.custom_minimum_size = Vector2(0, 104)
+		t2.risk = [1, 2, 4, 5][int(lv.id)]        # a threat meter: how sharp the opposition is (pips turn red as they rise)
 		t2.selected = lv.id == diff
 		if t2.selected:
 			t2.tag = "SELECTED"

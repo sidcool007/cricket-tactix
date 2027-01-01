@@ -40,13 +40,14 @@ func set_selected(v: bool) -> void:
 	queue_redraw()
 
 func restyle() -> void:
-	var tint := Tok.ELEVATED.lerp(accent, 0.16)
-	var n := Tok.box(tint, 12, Color(accent, 0.45), 1, 4, 8)
-	var h := Tok.box(tint.lightened(0.08), 12, accent, 2, 4, 8)
+	# calm dark panels with a thin accent edge; the selected tile is the only one that glows
+	var base := Tok.ELEVATED.lerp(accent, 0.06)
+	var n := Tok.box(base, 12, Color(accent, 0.30), 1, 2, 8)
+	var h := Tok.box(base.lightened(0.07), 12, Color(accent, 0.85), 2, 4, 8)
 	var p := Tok.box(Tok.PANEL_PRESSED, 12, accent, 2, 0, 8)
 	var d := Tok.box(Tok.PANEL_DEEP, 12, Tok.PANEL_DEEP_EDGE, 1, 0, 8)
 	if selected:
-		n = Tok.box(Tok.ELEVATED.lerp(accent, 0.32), 12, accent, 3, 10, 8)
+		n = Tok.box(Tok.ELEVATED.lerp(accent, 0.20), 12, accent, 3, 14, 8)
 		h = n
 		d = n
 	add_theme_stylebox_override("normal", n)
@@ -67,8 +68,10 @@ func _draw() -> void:
 	var total := th + (lh if has_sub else 0.0) + lh * odds_lines.size()
 	var y0 := (size.y - total) * 0.5 - (6.0 if risk > 0 else 0.0)
 	# gloss + accent bar
-	if not disabled:
-		draw_rect(Rect2(size.x * 0.5 - 18, 6, 36, 4), accent if selected else Color(accent, 0.55))
+	if selected:
+		draw_rect(Rect2(10, 0, size.x - 20, 5), accent)
+	elif not disabled:
+		draw_rect(Rect2(size.x * 0.5 - 14, 6, 28, 3), Color(accent, 0.40))
 	draw_string(f, Vector2(0, y0 + f.get_ascent(fs) + 4), title, HORIZONTAL_ALIGNMENT_CENTER, size.x, fs, tc)
 	if has_sub:
 		var sc: Color = accent.lerp(Tok.TEXT, 0.35) if not disabled else Color(Tok.TEXT_2, 0.4)
@@ -87,7 +90,11 @@ func _draw() -> void:
 			if disabled and not selected:
 				col = Color(col, 0.4)
 			draw_rect(Rect2(x0 + i * (pw + gap), size.y - 20, pw, 7), col)
-	if tag != "":
+	if tag == "SELECTED":
+		var cc := Vector2(size.x - 22, 24)
+		draw_circle(cc, 13, accent)
+		draw_polyline(PackedVector2Array([cc + Vector2(-6, 0), cc + Vector2(-2, 5), cc + Vector2(7, -5)]), Tok.ON_GOLD, 3.0, true)
+	elif tag != "":
 		var tf := Tok.font("bold")
 		var tw := tf.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, UI.MIN_FONT).x
 		draw_rect(Rect2(size.x - tw - 14, 4, tw + 10, 26), Tok.SUCCESS, true)
