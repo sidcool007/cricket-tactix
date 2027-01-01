@@ -1,6 +1,6 @@
 extends SceneTree
 ## Replayability study: does a run of matches between the SAME two sides keep producing different games?   godot --headless --script tests/replay_study.gd -- [matches per pair]
-## Plays consecutive T20 matches (different seeds, everything else equal) for three pairings and measures the variety a player would feel over a 20-match stretch:
+## Plays consecutive T20 matches (different seeds, everything else equal) for two pairings and measures the variety a player would feel over a 20-match stretch:
 ## who wins, how far totals spread, how many distinct ways a batter is out, how many different players top-score or take the match award, how often a
 ## scoreline repeats exactly. These are GUARDRAILS against a stale game (always the same winner, the same score, the same hero); they are not a fun score
 ## and not evidence of realism. Decisions are made by the AI for both sides; human play adds more variety, so this is a floor, not a ceiling.
@@ -32,7 +32,7 @@ func _chk(name: String, ok: bool, detail: String) -> void:
 func _initialize() -> void:
 	var a := OS.get_cmdline_user_args()
 	var n := int(a[0]) if a.size() > 0 else 20
-	var pairs := [[0, 1], [2, 3], [4, 5]]
+	var pairs := [[0, 1], [2, 3]]          # two pairings: sixty full-AI matches took over 15 minutes
 	for pr in pairs:
 		var wins := [0, 0]
 		var ties := 0

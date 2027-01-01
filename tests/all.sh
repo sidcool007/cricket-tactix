@@ -56,6 +56,7 @@ PY
 verdict "calibration bands (150 matches)" "$R/logs/calib.check" "CALIB OK" "CALIB FAIL"
 T=600 gd strength tests/strength_probe.gd -- 100;  verdict "team strength spread (best v worst 50-78%)" "$R/logs/strength.log" "team 0 beats team 7: (5[0-9]|6[0-9]|7[0-8])% of" "SCRIPT ERROR"
 T=1800 gd experience tests/experience.gd -- 500;  verdict "experience guardrails (tension, boredom)" "$R/logs/experience.log" "EXPERIENCE SUMMARY 0 guardrails failed" "EXPERIENCE FAIL|SCRIPT ERROR"
+T=1500 gd replay tests/replay_study.gd -- 12;  verdict "replayability guardrails (12 matches x 2 pairings)" "$R/logs/replay.log" "REPLAY SUMMARY 0 guardrail" "REPLAY FAIL|SCRIPT ERROR"
 
 
 # Long-horizon simulations (full run only): whole careers, interrupted seasons, focus-mode matches, every league and format, hundreds of recorded matches
