@@ -1,0 +1,12 @@
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+
+VARIETY lines=7138 matches=30 longest run of an identical line=2
+VARIETY dot        lines  2839 distinct  535 (19%) most repeated x36: {P} to {P}, stock ball, dug out from the crease.
+VARIETY run        lines  2442 distinct  353 (14%) most repeated x68: {P} to {P}, stock ball, {P} steers it down to third man for a single.
+VARIETY four       lines   759 distinct  197 (26%) most repeated x35: {P} to {P}, stock ball, {P} drives through the covers for FOUR!
+VARIETY noball     lines    57 distinct   42 (74%) most repeated x5: {P} to {P}, stock ball, NO BALL and 1 off the bat! Free hit next.
+VARIETY wicket     lines   344 distinct  271 (79%) most repeated x5: {P} to {P}, good length, CAUGHT BEHIND! {P} nicks it and the keeper takes it.
+VARIETY six        lines   298 distinct  117 (39%) most repeated x16: {P} to {P}, stock ball, {P} lofts it over extra cover. SIX!
+VARIETY wide       lines   258 distinct   32 (12%) most repeated x26: Wide! {P} sends it across the batter and down leg.
+VARIETY bye        lines   141 distinct   53 (38%) most repeated x9: {P} to {P}, yorker, beats everything, and they scamper a bye.
+VARIETY SUMMARY 0 guardrail failures [] (guardrails: no outcome kind with 100+ lines has one line above 15% of them; no line repeated more than 3 times in a row)

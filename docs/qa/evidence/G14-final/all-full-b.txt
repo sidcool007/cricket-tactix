@@ -1,0 +1,55 @@
+Cricket Tactix test report (full) 2027-01-02T06:19:51Z
+import / compile                   PASS  cannot connect to daemon at tcp:5037: Address family not supported by protocol
+engine unit tests                  PASS  13635 checks, 0 failures
+engine fuzzer (100 matches)        PASS  FUZZ RESULT: no violations
+Cup integrity (no free retries)    PASS  CUP INTEGRITY OK
+executable rules and design spec   PASS  SPEC SUMMARY 65 requirements, 0 failed
+module QA checks (cup, daily, career, challenges, settings, data, profile) PASS  QA SUMMARY 225 checks, 0 failed
+event-sequence referee + deterministic replay (18 matches, every format) PASS  EVSEQ RESULT: no violations
+smoke (one full simulated match)   PASS  done in 10018ms { "type": "win", "winner": 1, "by": "wickets", "margin": 5, "balls_left": 
+calibration bands (150 matches)    PASS  CALIB OK runs/over 8.06, dot% 41.3, boundary% 15.8, wkts/inn 5.95, chase win% 53.3
+team strength spread (best v worst 50-78%) PASS  team 0 beats team 7: 56% of 100 decided
+experience guardrails (tension, boredom) PASS  EXPERIENCE SUMMARY 0 guardrails failed
+replayability guardrails (12 matches x 2 pairings) PASS  REPLAY SUMMARY 0 guardrail failures []
+commentary variety guardrails (30 matches) PASS  VARIETY SUMMARY 0 guardrail failures [] (guardrails: no outcome kind with 100+ lines has o
+individual statistics guardrails (240 innings) PASS  INDIVIDUAL SUMMARY 0 guardrail failures []
+coach jobs sim: ambitious, 5 x 18 seasons PASS  SIMJ SUMMARY policy=ambitious careers=5 seasons=90 sacked=5 jobless_seasons=0 dual_careers
+coach jobs sim: loyal, 4 x 18 seasons PASS  SIMJ SUMMARY policy=loyal careers=4 seasons=72 sacked=3 jobless_seasons=2 dual_careers=3 n
+coach jobs sim: rover, 4 x 18 seasons PASS  SIMJ SUMMARY policy=rover careers=4 seasons=72 sacked=6 jobless_seasons=0 dual_careers=2 n
+captaincy sim: batter, 4 x 22 seasons PASS  SIMC2 SUMMARY role=BAT careers=4 seasons=88 offers=4 first_captaincy_season=[12, 18, 0, 0]
+captaincy sim: bowler, 3 x 22 seasons PASS  SIMC2 SUMMARY role=BOWL careers=3 seasons=66 offers=5 first_captaincy_season=[16, 18, 20] 
+career sim: captain, 6 x 25 seasons PASS  SIMC SUMMARY kind=captain role=BAT careers=6 seasons_played=150 level_share={ 0: 57, 1: 57
+career sim: batter, 3 x 25 seasons PASS  SIMC SUMMARY kind=player role=BAT careers=3 seasons_played=66 level_share={ 0: 12, 1: 4, 2
+career sim: bowler, 3 x 25 seasons PASS  SIMC SUMMARY kind=player role=BOWL careers=3 seasons_played=66 level_share={ 0: 13, 1: 10,
+career sim: all-rounder, 3 x 25 seasons PASS  SIMC SUMMARY kind=player role=AR careers=3 seasons_played=66 level_share={ 0: 20, 1: 11, 2
+format calibration bands (ODI quick+full, Hundred, Test) PASS  FCAL OK ODI rpo 5.44 avg 254.5; ODI rpo 5.94 avg 262.2; H100 rpo 6.94 avg 140.7; TEST rpo 
+format fuzzer: every format, Test referee (240 matches) PASS  FUZZF RESULT: no violations
+event-sequence referee + deterministic replay (240 matches) PASS  EVSEQ RESULT: no violations
+calendar sim: player with several teams, 4 x 14 seasons PASS  SIMCAL SUMMARY kind=player careers=4 seasons=14 dual_team_seasons=43 fixtures_played_witho
+calendar sim: coach with a club and a country, 3 x 12 seasons PASS  SIMCAL SUMMARY kind=coach careers=3 seasons=12 dual_team_seasons=25 fixtures_played_withou
+import / compile                   PASS  cannot connect to daemon at tcp:5037: Address family not supported by protocol
+batting exploit sweep              PASS  STRAT OK smart 23 vs best fixed 10
+bowling exploit sweep              PASS  BOWL OK best fixed 15 vs hint 45
+focus-mode matches (60, every role) PASS  SOAK SUMMARY focus matches=60 decisions=839 of 8141 balls involvement(role: played/total)=
+interrupted seasons equal uninterrupted (24) PASS  SOAK SUMMARY resume seasons=24 violations=0
+profile soak (150 recorded matches) PASS  SOAK SUMMARY profile matches=150 final_level=17 xp_total=21572 violations=0
+assistant coach plays whole matches (4 plans x 8) PASS  SOAK SUMMARY coach defend: win 88% rpo 8.54 wkts/100b 3.85 (n=8) | balanced: win 75% rpo 9
+fault injection (bad saves, wrong-phase calls) PASS  SOAK SUMMARY faults careers=8 matches=5 profiles=5 violations=0
+all leagues and formats (240 matches) PASS  SOAK SUMMARY worlds matches=240 L0_T5 rpo=9.02 wkts/100b=5.87 | L1_T5 rpo=8.97 wkts/100b=5
+import / compile                   PASS  cannot connect to daemon at tcp:5037: Address family not supported by protocol
+UI bot: full match                 PASS  DRIVE OK presses=232 matches=1 seen={ "NEXT": 2, "START MATCH": 1, "HEADS": 1, "BAT FIRST"
+new player: taps to first decision (<= 14) PASS  DRIVE FIRST_DECISION taps=6 ms=1198
+UI bot: full match with the assistant coach PASS  DRIVE OK presses=26 matches=1 seen={ "NEXT": 2, "START MATCH": 1, "HEADS": 1, "PLAY BALL":
+pacing (match duration at 1x/2x)   PASS  PACING OK guardrails: T20 at 5 s thinking 20-45 min (got 27.7), T5 under 10 min (got 6.9),
+UI bot: full ODI                   PASS  DRIVE OK presses=677 matches=1 seen={ "NEXT": 2, "START MATCH": 1, "HEADS": 1, "PLAY BALL"
+UI bot: full Hundred               PASS  DRIVE OK presses=223 matches=1 seen={ "NEXT": 2, "START MATCH": 1, "HEADS": 1, "BAT FIRST"
+UI bot: full Test (declarations, break panels, four innings) PASS  DRIVE OK presses=1292 matches=1 seen={ "NEXT": 2, "START MATCH": 1, "HEADS": 1, "PLAY BALL
+UI bot: Tactix Cup                 PASS  DRIVE OK presses=261 matches=1 seen={ "START THE CUP": 1, "PLAY MATCH": 2, "HEADS": 1, "BA
+UI chaos soak (3000 actions)       PASS  CHAOS actions=3001 screens={ "menu": 282, "modes": 97, "career": 270, "tournament": 181, "
+touch targets >= 82 px             PASS  CHAOS small touch targets (<82 px tall at 720 wide): 0
+draw calls per frame (<= 600)      PASS  DRAWCALLS OK 121 screens measured, worst 720x1560_teams = 315 per frame (budget 600)
+layout audit (touch, clip, overlap, size) PASS  AUDIT OK 121 screens audited, 0 layout errors (5 graceful ellipsis warnings under the long
+screenshot matrix (4 sizes)        PASS  SHOTS OK 119 screenshots, none blank, contact sheets in build/test-report/sheet_*.png
+script errors while rendering      PASS  none
+
+ALL PASS

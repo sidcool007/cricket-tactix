@@ -1,0 +1,4 @@
+Godot Engine v4.7.1.stable.official.a13da4feb - https://godotengine.org
+
+FCAL fmt=TEST n=100 ms/match=718 rpo=3.28 dot%=69.8 boundary%=5.0 wkts/100b=1.64 inn_avg=294.9 inn_sd=130.8 inn_min=3 inn_max=637 allout%=64.5 chase%=0.0 ties=1 draws=10
+FCAL phases fmt=TEST pp_rpo=0.00 mid_rpo=3.28 death_rpo=0.00

@@ -35,3 +35,7 @@ Status: V verified by executed tests and inspection, P partly, U unverified. "La
 | Coach hint reasons (`ai.gd hint_intent`) | R7 | P | Q-HINT-01 forced chases, mutation M107, `tests/hint_honesty.gd`, docs/qa/EXPLAINABILITY.md | other reason branches not sampled at scale; QA-D039 fixed |
 | UI overhaul components (`avatar.gd`, `moment.gd`, `floodlit*.gd`, `tile.gd`, bowler cards, menu, result) | R7 | P | layout audit 121 screens, UI bots, draw-call budget, screenshots, Q-UX/Q-OVL checks, mutation M36 | no human taste test; no physical device |
 | Replayability and individual statistics | R7 | P | `tests/replay_study.gd` in the gate, `tests/individual_stats.gd` (report), docs/qa/REPLAYABILITY.md, STATISTICS_CREDIBILITY.md | K-09 individual spread looks wide; AI-versus-AI only |
+| Opening screens (studio card, game splash, About page, boot splash) | R8 | P | layout audit and screenshots at three sizes, UI bots, chaos soak | no device; no human judgement |
+| Commentary wording (`commentary.gd`) | R8 | V | R-COMM-TRUTH, Q-COMM-01, commentary variety guardrail row | wording quality unjudged by people |
+| Test batting and difficulty (`ai.gd test_intent`) | R8 | P | Q-FMT-14, mutation M108, full-AI Test UI bot | effect sizes small; no human test |
+| Batter momentum and spread (`resolver.gd` conf knobs) | R8 | P | individual statistics guardrail row, calibration bands all formats | K-09 ducks explained by the tail only; approximate public context |

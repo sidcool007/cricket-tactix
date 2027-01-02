@@ -1,0 +1,24 @@
+G14-final: full QA gate on the final audit pass (version 0.8.0, versionCode 14).
+
+Evidence commit: 966a6c8 (MANIFEST.txt). Parts 1 to 3 (all-full-a, all-full-c, all-full-b, journeys, journey-kill) ran on 048fb4d. The only tracked file that differs between
+048fb4d and 966a6c8 is tests/qa_modules.gd (Q-ASSIST-01 now requires a margin between batting stances, see below); src/ is identical. The whole module suite (225 checks) was re-run
+green after that change, and the mutation parts ran on 966a6c8.
+Result: all 8 rows PASS: 13,635 unit checks, 65 spec requirements, 225 module QA checks, fuzzers and referee, calibration bands for every format, simulations, exploit sweeps and soaks,
+UI bots for every format and the Cup, chaos soak, draw-call budget (worst 315 of 600), layout audit (121 screens, four sizes, 0 errors), real-app and kill -9 journeys,
+108 of 108 QA mutations caught, engine mutations caught. New rows since G13: commentary variety guardrails, individual statistics guardrails.
+
+What changed since G13-final (commit 53b37e5):
+- Opening: the studio card and the game splash stand on the same floodlit ground as the menu; the boot background is the studio navy with no engine logo; the fox mark is on the About page.
+- Dead code removed: the old Backdrop class, the banner label and _show_banner, an unused bowler-card line, career_prepare_next, Career.move_player, the MenuHero art.
+- Commentary: more wordings for wides, no-balls, byes, leg-byes, dots and dismissals; the marker words the truth tests rely on are unchanged (R-COMM-TRUTH, Q-COMM-01 pass).
+- K-07 fixed: a Test batter's choices follow the difficulty level (Q-FMT-14, mutation M108).
+- K-09 retuned: batter momentum cap 7 to 4 and settling in 5 to 3 (hundreds 9.6 to 4.6 per 100 innings; every team band holds); ducks unchanged and explained by the tail.
+- K-08 and E1 decided and documented as accepted (docs/qa/DEFECT_REGISTER.md, EXPLOIT_REPORT.md).
+
+Findings of this gate:
+- Mutation M57 (the coach's defend stance loses its caution) was MISSED in the first run of the first mutation part: Q-ASSIST-01 only required the stances' risk to be strictly ordered, and with the bug
+  defend took 5.59 against balanced 5.63 (correct code 4.74 against 5.63), so the check passed. A weak test, not an equivalent mutant; the retune had only moved the numbers from barely
+  failing to barely passing. The check now requires defend <= 0.92 x balanced and balanced <= 0.92 x attack; M57 is caught. The first run's logs are in attempt1-failed/ and the part was re-run in full.
+
+Not shown by this gate: the four Android emulator jobs run in CI on the pushed commit, not here; no physical device was used; nobody has played or judged the look or the numbers; release signing, the privacy-policy
+contact address and the official playing conditions are owner-side; K-06 (one unexplained emulator failure earlier), K-08 (accepted) and E1 (accepted) remain as documented.

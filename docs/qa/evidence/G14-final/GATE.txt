@@ -1,0 +1,9 @@
+QA gate G14-final  2027-01-02T09:30:23Z  commit 966a6c8
+all-full-a                         PASS  (3767s)
+all-full-c                         PASS  (1455s)
+all-full-b                         PASS  (810s)
+journeys                           PASS  (295s)
+journey-kill                       PASS  (153s)
+qa-mutation-1                      PASS  (2954s)
+qa-mutation-2                      PASS  (4051s)
+engine-mutation                    PASS  (7s)
