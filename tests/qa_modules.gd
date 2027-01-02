@@ -2902,8 +2902,8 @@ func _sec_assist() -> void:
 				m.step_user_bowl(AI.quick_delivery(m, rng))
 			if n >= 30 * (sd - 2):
 				break
-	req("Q-ASSIST-01", "The batting stance changes the coach's risk: over %d real decisions DEFEND takes a lower wicket chance than BALANCED, which takes a lower one than ATTACK, and ATTACK scores faster than DEFEND" % n,
-		legal_bat and n >= 30 and risk.defend < risk.balanced and risk.balanced < risk.attack and gain.attack > gain.defend, "risk d/b/a %.2f/%.2f/%.2f gain d/a %.2f/%.2f legal=%s" % [risk.defend, risk.balanced, risk.attack, gain.defend, gain.attack, str(legal_bat)])
+	req("Q-ASSIST-01", "The batting stance changes the coach's risk: over %d real decisions DEFEND takes a clearly lower wicket chance than BALANCED (at least 8% lower), which takes a clearly lower one than ATTACK, and ATTACK scores faster than DEFEND" % n,
+		legal_bat and n >= 30 and risk.defend <= 0.92 * risk.balanced and risk.balanced <= 0.92 * risk.attack and gain.attack > gain.defend, "risk d/b/a %.2f/%.2f/%.2f gain d/a %.2f/%.2f legal=%s" % [risk.defend, risk.balanced, risk.attack, gain.defend, gain.attack, str(legal_bat)])
 	req("Q-ASSIST-02", "The coach only reads the match: asking for a decision changes nothing and asking twice gives the same answer", pure, "pure=%s" % str(pure))
 	# bowling: the captain's plan, line and ball type are obeyed and every choice is legal
 	var obeyed := true
