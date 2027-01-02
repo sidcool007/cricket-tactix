@@ -33,3 +33,7 @@ Known minor cleanup (not done, because a source change would require a new full 
 What this gate does not show: the four emulator jobs of CI were not re-run locally (they run on the pushed commit); no physical device was used; no person has
 played or judged the new look or the numbers; release signing, the privacy-policy contact address and the official playing conditions are owner-side;
 K-06 (one unexplained emulator failure), K-07, K-08 and K-09 and the clock item E1 remain open.
+
+CI (GitHub Actions) on commit d67b4bd (the gate's evidence commit 53b37e5 plus documentation and evidence files only): all six jobs succeeded:
+Android emulators on Android 10 (Nexus 5, low-end, 1.5 GB RAM), 14, 15 and 16; "Debug APK and release-invariant checks"; "Tests and level validation".
+This is a run of the headless app in emulators, not a physical device. The K-06 flake (one unexplained Android 10 failure on an earlier commit) did not recur here.
