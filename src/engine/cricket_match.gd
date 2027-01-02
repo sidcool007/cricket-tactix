@@ -729,15 +729,15 @@ func _apply(r: Dictionary, c: Dictionary, intent: int, dv: Dictionary) -> Dictio
 		if scored == 0 and r.wicket.is_empty():
 			wcard.dots += 1
 			inn.dot_streak += 1
-			card.conf = maxf(card.conf - 0.3, -4.0)
+			card.conf = maxf(card.conf - float(Resolver.CAL.conf_d), -4.0)
 			ev.kind = "dot"
 		elif batted > 0 or r.extra == "noball":
 			if r.boundary > 0:
 				inn.dot_streak = 0
-				card.conf = minf(card.conf + 1.6, 7.0)
+				card.conf = minf(card.conf + float(Resolver.CAL.conf_b), float(Resolver.CAL.conf_cap))
 			elif batted > 0:
 				inn.dot_streak = 0
-				card.conf = minf(card.conf + 0.5, 7.0)
+				card.conf = minf(card.conf + float(Resolver.CAL.conf_r), float(Resolver.CAL.conf_cap))
 			if ev.kind != "noball":
 				ev.kind = "four" if r.boundary == 4 else ("six" if r.boundary == 6 else "run")
 		elif r.bye + r.legbye > 0:

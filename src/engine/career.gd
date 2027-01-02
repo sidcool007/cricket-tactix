@@ -447,23 +447,6 @@ static func apply_focus(p: Dictionary, focus: String) -> void:
 		if int(p.a[k]) > 20:
 			p.a[k] = clampi(int(p.a[k]) + 2, 18, 97)
 
-static func move_player(c: Dictionary, new_level: int) -> void:
-	## A call-up or a drop: the person's player leaves his team (a teenager takes the place) and joins a team in the new league.
-	var old: Dictionary = user_team(c)
-	var p: Dictionary = {}
-	var slot := -1
-	for i in old.squad.size():
-		if String(old.squad[i].id) == ME:
-			p = old.squad[i]
-			slot = i
-	if p.is_empty():
-		return
-	var rng := RandomNumberGenerator.new()
-	rng.seed = int(c.seed) * 5 + int(c.season) * 211
-	old.squad[slot] = new_youth(old, String(p.role), slot, 200 + int(c.season), int(c.level), rng)
-	var dest: int = rng.randi() % 8
-	place_player(c, new_level, dest, p)
-
 static func new_youth(team: Dictionary, role: String, slot: int, gen: int, level: int, rng: RandomNumberGenerator) -> Dictionary:
 	## A teenager for an empty squad slot: a little below his team's level now, with a high potential.
 	var td := {"id": team.id, "region": team.region, "tier": float(team.tier) - 7.0, "exact": true}

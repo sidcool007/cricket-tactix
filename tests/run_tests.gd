@@ -507,7 +507,7 @@ func test_analysis_consistency() -> void:
 ## Design-system lint: UI chrome must take colours from Tok. Raw Color("...") literals are only allowed in illustration code
 ## (field, hero art, logo mark, coin, backdrops, splash screens) where the colours are part of a drawing, not of the interface.
 func test_ui_token_lint() -> void:
-	var art := ["field_view.gd", "modes_screen.gd", "menu_screen.gd", "fox_mark.gd", "backdrop.gd", "studio_splash.gd", "splash_screen.gd", "coin.gd", "tok.gd", "avatar.gd", "floodlit.gd", "floodlit_art.gd"]
+	var art := ["field_view.gd", "modes_screen.gd", "menu_screen.gd", "fox_mark.gd", "studio_splash.gd", "splash_screen.gd", "coin.gd", "tok.gd", "avatar.gd", "floodlit.gd", "floodlit_art.gd"]
 	var bad: Array = []
 	var stack := ["res://src/ui"]
 	while not stack.is_empty():

@@ -4,6 +4,7 @@ extends Control
 var current_name := ""
 var current_args: Dictionary = {}
 var holder: MarginContainer
+var backdrop: Floodlit
 var screen: Control = null
 var _toast_box: VBoxContainer
 var _busy := false
@@ -17,6 +18,7 @@ func _ready() -> void:
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	var bd := Floodlit.new()
+	backdrop = bd
 	bd.scene = "soft"
 	bd.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bd)
@@ -145,6 +147,7 @@ func show_screen(name: String, args: Dictionary = {}) -> void:
 	_busy = true
 	current_name = name
 	current_args = args
+	backdrop.visible = name != "studio"      # the studio card paints its own full-screen background
 	if screen != null:
 		var old := screen
 		var tw := create_tween()

@@ -59,7 +59,7 @@ Neon or purple gradients, glowing outlines, glossy pills, generic emoji icons, c
 | Button | `gbutton.gd` | Variants: primary (gold), secondary, ghost, danger, tab. Optional vector glyph |
 | Tile | `tile.gd` | Large selectable tile with title, caption, accent, badge ("COACH"), disabled reason |
 | Frame | `frame.gd` | Screen scaffold: BACK button, titled header with gold tick, scrolling body |
-| Backdrop | `backdrop.gd` | Flat stadium-night background shared by screens |
+| Backdrop | `floodlit.gd`, `floodlit_art.gd` | Floodlit stadium night, drawn once into a texture and shared by screens (the menu and the splash use the full ground scene) |
 | Crest | `crest.gd` | Procedural team badge from the team's two colours |
 | Field view | `field_view.gd` | Top-down ground, fielders, pitch, ball path, shot ribbon, hit-stop |
 | Scorecard / player card | `scorecard_view.gd`, `player_card.gd` | Full card; skill bars for every dimension, form, fatigue |

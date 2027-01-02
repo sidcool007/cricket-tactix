@@ -74,7 +74,7 @@ static func bat_eff(c: Dictionary) -> float:
 		_: vs = a.vs_pace if DEL[c.dtype].pace else a.vs_spin
 	s = 0.65 * s + 0.35 * vs
 	var settled := minf(float(c.bat_balls), 18.0) / 18.0
-	s += c.bat_form + settled * 5.0 + c.bat_conf
+	s += c.bat_form + settled * CAL.settle + c.bat_conf
 	var pr: float = c.pressure
 	s -= pr * 13.0
 	var fr: float = float(c.get("frac", float(c.over) / 20.0))
@@ -147,7 +147,9 @@ static func sector_weights(c: Dictionary) -> Array:
 	return w
 
 # Calibration knobs (see docs/CALIBRATION.md). offset recentres skill edge so equal teams are neutral.
-static var CAL := {"offset": 50, "skill": 0.3, "close": 2.2, "b4": 0.84, "b6": 0.85, "w": 0.55, "fit": 0.5, "death": 32.0, "tail": 45.0, "mid": -0.28}
+static var CAL := {"offset": 50, "skill": 0.3, "close": 2.2, "b4": 0.84, "b6": 0.85, "w": 0.55, "fit": 0.5, "death": 32.0, "tail": 45.0, "mid": -0.28,
+	# the batter's momentum and settling in (K-09 knobs: the cap was 7 and settling in 5, which let set batters run away with hundreds about twice as often as cricket does; retuned to 4 and 3, see docs/qa/STATISTICS_CREDIBILITY.md): a boundary, a scoring shot and a dot move his confidence; it is capped; settling in is worth "settle" over his first 18 balls
+	"conf_b": 1.6, "conf_r": 0.5, "conf_d": 0.3, "conf_cap": 4.0, "settle": 3.0}
 static var _neutral_cache: Dictionary = {}
 
 static func _fm(cv: Array, fq: float, intent: int) -> Array:

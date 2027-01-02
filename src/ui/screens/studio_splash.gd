@@ -12,6 +12,10 @@ func _ready() -> void:
 	var bg := ColorRect.new()
 	bg.color = NAVY
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for side in ["offset_left", "offset_top"]:
+		bg.set(side, -400.0)                       # reach under the safe-area margins: no stripes at the screen edges
+	for side in ["offset_right", "offset_bottom"]:
+		bg.set(side, 400.0)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
 	var center := CenterContainer.new()

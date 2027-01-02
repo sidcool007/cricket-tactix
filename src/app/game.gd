@@ -104,19 +104,6 @@ func career_route() -> void:
 	save_career()
 	enter_career()
 
-func career_prepare_next() -> bool:
-	## The person presses PLAY: the calendar picks his next fixture (a team of higher duty wins a clash, the other team's match is played without him now),
-	## and the career points at that Cup.
-	if career.is_empty():
-		return false
-	leave_career()
-	if Cal.exists(career):
-		var i := Cal.next_item(career)
-		if i >= 0:
-			Cal.activate(career, i)
-		save_career()
-	return enter_career()
-
 func career_note_sim(res: Dictionary) -> void:
 	## A season fixture the AI played for the user: the person's player's figures come from the fixture's summary lines.
 	if career_active and String(career.kind) == "player":

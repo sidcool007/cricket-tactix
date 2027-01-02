@@ -208,4 +208,5 @@ mut M104-batter-runs-unreconciled src/engine/cricket_match.gd '			if bat_runs + 
 mut M105-field-choice-absolute-temperature src/engine/ai.gd 'L.tau * 4.0 * spread / 0.74' 'L.tau * 3.0' calfmt Q-FMT-13
 mut M106-checkpoint-not-compressed src/engine/save_store.gd '"body": body.compress(Z)}' '"body": body}' recovery Q-REC-11
 mut M107-hint-reason-ignores-recommendation src/engine/ai.gd "	var attack: bool = best >= 4" "	var attack: bool = false" odds Q-HINT-01
+mut M108-test-intent-ignores-level src/engine/ai.gd 'var habit: float = [1.5, 1.0, 0.75, 0.5][clampi(int(m.s.diff), 0, 3)]' 'var habit: float = 1.0' calfmt Q-FMT-14
 echo; [ $FAILS -eq 0 ] && echo "ALL QA MUTATIONS CAUGHT" || echo "$FAILS NOT CAUGHT"; exit $((FAILS>0))

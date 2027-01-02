@@ -9,7 +9,16 @@ func setup(_a: Dictionary) -> void:
 		UI.label(Brand.TAGLINE, 16, Tok.TEXT_2, "bold", HORIZONTAL_ALIGNMENT_CENTER),
 		UI.label("Version " + Brand.version(), 17, Tok.TEXT_2, "body", HORIZONTAL_ALIGNMENT_CENTER)], 2)
 	col.add_child(UI.panel(head, Color(Tok.SURFACE, 0.95), 18, 14, Tok.GOLD_DARK))
-	col.add_child(_block("MADE BY", Brand.STUDIO + "\n" + Brand.COPYRIGHT))
+	var made := _block("MADE BY", Brand.STUDIO + "\n" + Brand.COPYRIGHT)
+	var fox := FoxMark.new()
+	fox.outline = 1.0
+	fox.fill = 1.0
+	fox.custom_minimum_size = Vector2(84, 80)
+	fox.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	fox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var made_row := UI.hbox([fox, made], 12)
+	made.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_child(made_row)
 	col.add_child(_block("PRIVACY", "Cricket Tactix works fully offline. It has no ads, no accounts, no analytics, no tracking and no purchases, and it never sends data anywhere.\nYour career, settings and any saved match stay on this device. Reset career data in Settings erases them."))
 	col.add_child(_block("PERMISSIONS", "Vibration only, for haptic feedback on boundaries and wickets. It can be switched off in Settings. There is no internet permission."))
 	col.add_child(_block("CONTENT", "All teams, players, venues and crests are fictional and made for this game. Sounds and music were composed and synthesised by the studio for this game. Fonts: Barlow, SIL Open Font License 1.1."))

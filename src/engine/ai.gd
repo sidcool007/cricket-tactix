@@ -151,11 +151,18 @@ static func test_intent(m: CricketMatch, vals: Array, rng: RandomNumberGenerator
 	var card: Dictionary = inn.bc[inn.striker]
 	if int(card.balls) < 12:
 		w = [.66, .22, .07, .04, .01]
+	var L := lvl(m)
+	if float(L.blunder) > 0.0 and rng.randf() < float(L.blunder):
+		return INTENTS[rng.randi() % INTENTS.size()]                 # a mistake, as at every other format (Rookie 12%, Pro 4%, Veteran 1.2%)
+	# The temperature follows the difficulty level: Pro keeps the calibrated 2.2, Rookie is looser and Veteran and Legend sharper (K-07: it used to be 2.2 at every level).
+	var temp: float = 2.2 * float(L.tau) / 0.22
+	# The settled-in rhythm is a habit the model's values can override: a sharper AI leans on it less (Pro keeps the calibrated weights), a Rookie more.
+	var habit: float = [1.5, 1.0, 0.75, 0.5][clampi(int(m.s.diff), 0, 3)]
 	var mx: float = vals.max()
 	var tot := 0.0
 	var mix: Array = []
 	for k in INTENTS.size():
-		var e: float = exp((vals[k] - mx) / 2.2) * w[k]
+		var e: float = exp((vals[k] - mx) / maxf(temp, 0.05)) * pow(float(w[k]), habit)
 		mix.append(e)
 		tot += e
 	return INTENTS[Resolver.sample_weights(mix, rng)]

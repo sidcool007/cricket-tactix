@@ -14,6 +14,8 @@ Targets are broad T20 ranges, not a fit to a specific dataset. **No real match d
 | `w` | 0.58 | Wicket scalar |
 | `fit` | 0.5 | Scales the delivery-versus-intent fit term. At 1.0 a single delivery policy (short ball, good length) beat the AI by far too much. |
 | `death` | 8.0 | Late-innings batting bonus (final quarter) |
+| `conf_b`, `conf_r`, `conf_d`, `conf_cap` | 1.6, 0.5, 0.3, 4.0 | A batter's momentum: a boundary, a scoring shot, a dot, and the cap (was 7.0; retuned 2027-01-02, K-09) |
+| `settle` | 3.0 | Value of being settled over the first 18 balls (was 5.0; retuned with the cap) |
 
 ## Result at current settings (400 T20 matches, quick AI both sides)
 runs/over 8.10 · dots 39.6% · boundaries 17.7% of balls · 13.2 fours + 5.5 sixes per innings · 6.04 wickets per innings ·

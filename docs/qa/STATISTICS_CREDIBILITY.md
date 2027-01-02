@@ -31,6 +31,14 @@ more ducks and more hundreds at once points to batters whose results vary more t
 ability range), and bowlers take three-wicket hauls a little too rarely. This is recorded as **K-09** (open, P3). It was not tuned here: the change would move the
 calibrated team totals, needs a sensitivity study against the calibration gate, and the context figures above are approximate and could themselves be wrong by a few points.
 
+## 2b. Retuning after this review (K-09, 2027-01-02)
+The batter's momentum (`conf_b`, `conf_r`, `conf_d`, `conf_cap`) and settling-in (`settle`) are now calibration knobs (`Resolver.CAL`), and `tests/individual_stats.gd` takes overrides (`settle=3 conf_cap=4`)
+and prints team-level numbers beside the individual ones. Sweep on 240 quick-AI T20 innings (runs per over / wickets per 100 balls / hundreds per 100 innings): current values 8.67 / 4.89 / 9.6; `conf_cap=4`
+8.54 / 4.95 / 6.2; `settle=3` 8.54 / 4.95 / 6.0; **`settle=3 conf_cap=4` 8.41 / 5.06 / 4.6 (adopted)**; `settle=1 conf_cap=4` 8.29 / 5.11 / 3.8. The adopted values keep every team band of the gate
+(T20 runs per over 8.06 with 150 matches, band 7.0 to 9.2; ODI 5.44, band 5.0 to 6.5; Hundred 6.94, band 6.4 to 7.9; Test 3.28, band 2.8 to 3.9). Ducks by batting position
+(share of each slot's dismissals): 1:7% 2:10% 3:10% 4:12% 5:14% 6:17% 7:19% 8:31% 9:35% 10:31% 11:36%; no knob moved the overall 14.7%, and the tail explains most of it. Fifties stayed near 78 per
+100 innings, which may still be high; not changed. Still one run of 240 innings per setting and approximate public context; no real data.
+
 ## 3. What is not known
 - No real match data was used anywhere; "realistic" here means "in a plausible range", never "matches the sport".
 - The full AI's individual numbers were not measured (quick fixture AI only).

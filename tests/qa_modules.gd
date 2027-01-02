@@ -3914,6 +3914,35 @@ func _sec_calfmt() -> void:
 		fld_n += 10
 	req("Q-FMT-13", "The AI's field choice gets sharper with difficulty: over 8 positions the Legend's seeded choice equals the best preset at least 30% of the time (it was 13%, one in seven by chance) and at least 15 points more often than Rookie's",
 		fld_n >= 40 and 100 * fld_hit[1] >= 30 * fld_n and 100 * (fld_hit[1] - fld_hit[0]) >= 15 * fld_n, "rookie %d legend %d of %d" % [fld_hit[0], fld_hit[1], fld_n])
+	# ---- K-07: a Test batter's intent choice follows the difficulty level (it used to use one fixed temperature at every level)
+	var ti_val := [0.0, 0.0, 0.0, 0.0]
+	var ti_n := 0
+	for tk in 4:
+		var tm := _fmt_match("TEST", 300 + tk)
+		tm.toss(true)
+		if tm.s.phase == "toss":
+			tm.elect("bat")
+		var tg := 0
+		while not tm.is_over() and tg < 600 and not (int(tm.cur().balls) >= 30 + tk * 17 and tm.cur().bowler >= 0 and not tm.cur().done):
+			tg += 1
+			if tm.s.phase == "break":
+				tm.continue_after_break()
+				continue
+			tm.step_quick()
+		if tm.is_over() or tm.cur().bowler < 0:
+			continue
+		var tvals: Array = AI.intent_values(tm, AI.delivery_prior(tm, false))
+		var tbase: int = int(tm.s.ball_counter)
+		for tl in 4:
+			tm.s["diff"] = tl
+			for tj in 150:
+				tm.s["ball_counter"] = tbase + tj * 7
+				var chosen: int = AI.choose_intent(tm)
+				ti_val[tl] += float(tvals[AI.INTENTS.find(chosen)])
+		ti_n += 150
+	var ti_mean: Array = ti_val.map(func(x): return x / maxf(ti_n, 1))
+	req("Q-FMT-14", "A Test batter's intent choice follows the difficulty level: the value of the chosen intent over 4 positions rises from Rookie to Pro to Veteran to Legend, by clear margins at the sharp end (it used to be identical at every level)",
+		ti_n >= 400 and ti_mean[0] < ti_mean[1] and ti_mean[2] - ti_mean[1] >= 0.01 and ti_mean[3] - ti_mean[2] >= 0.04, "mean value by level %s over %d draws" % [str(ti_mean), ti_n])
 	var mi := _fmt_match("ODI", 33)
 	_play_quick(mi)
 	var i0: Dictionary = mi.s.inn[0]

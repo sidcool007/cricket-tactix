@@ -49,7 +49,6 @@ var last_text: Label
 var coach_lbl: Label
 var coach_panel: Control
 var action_holder: PanelContainer
-var banner: Label
 var fh_badge: Label
 var btn_tactics: GButton
 var btn_assist: GButton
@@ -100,16 +99,6 @@ func _build() -> void:
 	fv.set_anchors_preset(Control.PRESET_FULL_RECT)
 	fwrap.add_child(fv)
 	fv.gui_input.connect(func(e): if (e is InputEventMouseButton or e is InputEventScreenTouch) and e.pressed and busy: fv.skip())
-	banner = UI.label("", 76, Tok.GOLD, "display", HORIZONTAL_ALIGNMENT_CENTER)
-	banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	banner.anchor_left = 0.0
-	banner.anchor_right = 1.0
-	banner.offset_top = 30
-	banner.offset_bottom = 130
-	banner.add_theme_constant_override("outline_size", 10)
-	banner.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
-	banner.modulate.a = 0.0
-	fwrap.add_child(banner)
 	fh_badge = UI.label("FREE HIT", 24, Tok.INK, "display", HORIZONTAL_ALIGNMENT_CENTER)
 	fh_badge.add_theme_stylebox_override("normal", Tok.box(Tok.WARN, 6, Color(0, 0, 0, 0), 0, 0, 6))
 	fh_badge.position = Vector2(8, 8)
@@ -664,19 +653,6 @@ func _after(ev: Dictionary) -> void:
 func _batter_of(ev: Dictionary) -> Dictionary:
 	var inn: Dictionary = m.s.inn[ev.inn] if ev.has("inn") else m.cur()
 	return m.s.teams[inn.bat].xi[ev.batter_i]
-
-func _show_banner(t: String, col: Color, size: int = 84) -> void:
-	banner.text = t
-	banner.add_theme_font_size_override("font_size", size)
-	banner.add_theme_color_override("font_color", col)
-	banner.pivot_offset = Vector2(banner.size.x * 0.5, 40)
-	banner.scale = Vector2(0.6, 0.6)
-	banner.modulate.a = 0.0
-	var tw := create_tween()
-	tw.tween_property(banner, "modulate:a", 1.0, 0.1)
-	tw.parallel().tween_property(banner, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_interval(0.5)
-	tw.tween_property(banner, "modulate:a", 0.0, 0.25)
 
 # ------------------------------------------------------------------------------------------------ HUD
 func _hud() -> void:
@@ -1398,14 +1374,10 @@ func _open_plan(new_over: bool) -> void:
 			var wc: Dictionary = b.card
 			var nm: String = Pl.short_name(b.p)
 			var line2: String
-			var line3 := ""
 			if b.ok:
 				line2 = "%s-%d-%d-%d  ·  %d ov left" % [UI.overs_text(wc.balls), wc.maidens, wc.runs, wc.wkts, maxi(int(b.left) / Rules.bpo(inn.rules), 0)]
 				if Rules.is_test(inn.rules):
 					line2 = "%s-%d-%d-%d" % [UI.overs_text(wc.balls), wc.maidens, wc.runs, wc.wkts]          # no quota in a Test
-				var mu: Dictionary = m.bowler_matchup(int(b.i))        # what he is worth against the batter now on strike
-				if not mu.is_empty():
-					line3 = "rated %d  ·  out %d%%  ·  %.1f a ball" % [int(mu.bowl), roundi(float(mu.W) * 100.0), float(mu.rpb)]
 			else:
 				line2 = String(b.reason)
 			var btn := GButton.make("", "secondary", 17)
